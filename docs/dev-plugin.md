@@ -346,7 +346,14 @@ is handed into its evaluated string, and the game rebuilds the box from
 that on the next focus-in (ticket 20). The Chat Box tab's readout shows the
 module's strings as text for exactly this kind of question.
 `SetText` alone remains for a cursor that cannot be trusted
-(append-at-end). Nothing is ever sent (ADR-0001): the text sits in the box
+(append-at-end). A Chat Box holding an auto-translate entry (a SeString
+payload, `0x02 … 0x03`) goes through the game's `InsertText` at the game's
+own cursor: the index counts the entry as drawn, not as its bytes, so the
+plan only adds the committed code points to it, and leaves the notice out
+(it would hand the component the raw text as its evaluated text). The drawn
+cursor stays where the splice began until the next key there. `SetText` is
+no fallback for such a box: the module keeps the old text and puts it back
+on the next arrow key or Enter. Nothing is ever sent (ADR-0001): the text sits in the box
 until you press Enter yourself.
 
 - Two drains, both on the game thread: the message hook writes a Commit
@@ -356,9 +363,9 @@ until you press Enter yourself.
   own).
 - A Commit is sanitised before it is counted or spliced: code points below
   `U+0020` and `U+007F` are dropped (ticket 19). fcitx5 can commit any
-  string, `InsertText` sanitises on its own account, and the splice already
-  refuses a buffer holding `0x02` — the SeString payload start byte — so it
-  must not introduce one either. `SplicePlan.Committed` is the text as it
+  string, `InsertText` sanitises on its own account, and the plan tells
+  a buffer holding auto-translate entries by `0x02` — the SeString payload
+  start byte — so a Commit must not introduce one. `SplicePlan.Committed` is the text as it
   goes in and `ControlsDropped` the count, which the Information line carries
   as `text N bytes / M code points (K control characters dropped)`.
 - Overflow is decided before anything is written: the Chat Box's limit is

@@ -27,9 +27,13 @@ internal sealed record WriteReport(DateTime At, string Text, WriteOutcome Outcom
     /// <summary>The text went in as planned; the detail says where, in the Chat Box's own bytes.</summary>
     public static WriteReport Written(string text, SplicePlan plan)
     {
-        var where = plan.AppendedAtEnd
-            ? "appended at the end with SetText (cursor unusable)"
-            : $"InsertText at byte {plan.CursorByteOffset - Encoding.UTF8.GetByteCount(plan.Committed)}";
+        var where = plan.Placement switch
+        {
+            SplicePlacement.AppendedAtEnd => "appended at the end with SetText (cursor unusable)",
+            SplicePlacement.AtGameCursor => $"InsertText at the game's cursor, index {plan.CursorIndexAfter - CursorIndex.CountCodePoints(Encoding.UTF8.GetBytes(plan.Committed))} (the box holds auto-translate entries)",
+            SplicePlacement.AtCursor => $"InsertText at byte {plan.CursorByteOffset - Encoding.UTF8.GetByteCount(plan.Committed)}",
+            _ => throw new ArgumentOutOfRangeException(nameof(plan), plan.Placement, "unknown placement"),
+        };
         return new(DateTime.Now, text, WriteOutcome.Written, where, plan);
     }
 
@@ -60,7 +64,7 @@ internal sealed record WriteReport(DateTime At, string Text, WriteOutcome Outcom
     {
         var line = $"{At:HH:mm:ss.fff} \"{Text}\" {Outcome}: {Detail}";
         return Plan == null ? line : line + Environment.NewLine
-            + $"plan: cursorByteOffset={Plan.CursorByteOffset} appendedAtEnd={Plan.AppendedAtEnd} controlsDropped={Plan.ControlsDropped} charsOver={Plan.CharsOver} bytesOver={Plan.BytesOver}";
+            + $"plan: placement={Plan.Placement} cursorByteOffset={Plan.CursorByteOffset?.ToString() ?? "-"} cursorIndexAfter={Plan.CursorIndexAfter} controlsDropped={Plan.ControlsDropped} charsOver={Plan.CharsOver} bytesOver={Plan.BytesOver}";
     }
 }
 
@@ -139,27 +143,32 @@ internal sealed class NativeWriter
         if (input == null) return WriteReport.Failed(text, "ChatLog addon or its text input not found");
 
         var box = ChatBoxAccess.ReadText(input);
-        var plan = ChatBoxSplice.Plan(box.RawText, box.CursorByteOffset, text, box.Limits);
+        var plan = ChatBoxSplice.Plan(box.RawText, box.CursorIndex, text, box.Limits);
         if (plan.IsOverflow) return WriteReport.Refused(text, plan, box.Limits);
 
-        var expected = CursorIndex.FromByteOffset(plan.Text, plan.CursorByteOffset);
+        var expected = plan.CursorIndexAfter;
         if (plan.AppendedAtEnd)
         {
             ChatBoxAccess.SetText(input, plan.Text); // the cursor cannot be trusted: write the whole planned text
             ChatBoxAccess.SetCursor(input, expected);
+            return WriteReport.Written(text, plan);
         }
-        else
-        {
-            // The game's splice lands at the module's before/after split, which is
-            // where its next keystroke goes too, and rebuilds that split from
-            // CursorPos once done — so the cursor goes in first, so that
-            // the rebuilt split is after the text; the cursor write alone moves the
-            // index and leaves the split, and the drawn cursor, where the splice began.
-            ChatBoxAccess.SetCursor(input, expected);
-            ChatBoxAccess.InsertText(input, plan.Committed);
-            ChatBoxAccess.NotifySelection(input, expected); // draws the cursor there; nothing else does
-            ChatBoxAccess.SetCursor(input, expected);
-        }
+
+        // The game's splice lands at the module's before/after split, which is
+        // where its next keystroke goes too, and rebuilds that split from
+        // CursorPos once done — so the cursor goes in first, so that
+        // the rebuilt split is after the text; the cursor write alone moves the
+        // index and leaves the split, and the drawn cursor, where the splice began.
+        ChatBoxAccess.SetCursor(input, expected);
+        ChatBoxAccess.InsertText(input, plan.Committed);
+        // The notice draws the cursor at the index; nothing else does. It hands
+        // the component the raw text as its evaluated text too, which is right
+        // only without payloads: with an auto-translate entry the two differ,
+        // and the box is rebuilt from the evaluated one on the next focus-in
+        // (.scratch/ffxiv-ime-bridge/issues/20-drawn-cursor-after-native-write.md).
+        // There the drawn cursor stays where the splice began until the next key.
+        if (plan.Placement == SplicePlacement.AtCursor) ChatBoxAccess.NotifySelection(input, expected);
+        ChatBoxAccess.SetCursor(input, expected);
         return WriteReport.Written(text, plan);
     }
 

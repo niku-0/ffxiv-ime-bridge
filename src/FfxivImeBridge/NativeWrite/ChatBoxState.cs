@@ -15,11 +15,7 @@ internal sealed record ModuleStrings(string Before, string Selected, string Afte
 }
 
 /// <summary>What a Native Write reads before it plans: the Chat Box's text, the Cursor and the limits.</summary>
-internal sealed record ChatBoxText(byte[] RawText, int CursorIndex, ChatBoxLimits Limits)
-{
-    /// <summary>The Cursor as a byte offset into <see cref="RawText"/>, or null if the index does not point into it.</summary>
-    public int? CursorByteOffset => NativeWrite.CursorIndex.ToByteOffset(RawText, CursorIndex);
-}
+internal sealed record ChatBoxText(byte[] RawText, int CursorIndex, ChatBoxLimits Limits);
 
 /// <summary>
 /// Everything the Chat Box's text input says about itself at one instant, both

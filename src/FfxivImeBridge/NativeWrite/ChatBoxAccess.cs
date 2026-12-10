@@ -202,7 +202,8 @@ internal static unsafe class ChatBoxAccess
 
     /// <summary>
     /// Replaces the whole text on the component only. The module's copy is not
-    /// refreshed, so this is for a Chat Box whose cursor cannot be trusted,
+    /// refreshed (<c>.scratch/ffxiv-ime-bridge/issues/04-native-buffer-settext-cursor.md</c>), and the game hands that copy back to the component
+    /// (<c>.scratch/ffxiv-ime-bridge/issues/20-drawn-cursor-after-native-write.md</c>), so this is only for a Chat Box whose cursor cannot be trusted,
     /// where the game's own splice would land who knows where.
     /// </summary>
     public static void SetText(AtkComponentTextInput* input, ReadOnlySpan<byte> utf8)
@@ -226,8 +227,9 @@ internal static unsafe class ChatBoxAccess
     /// <c>TextLength</c>: the splice leaves those as the old text plus the new,
     /// and passed on they bring the box back as that, cut to the raw length
     /// (<c>.scratch/ffxiv-ime-bridge/issues/20-drawn-cursor-after-native-write.md</c>).
-    /// Raw and evaluated are the same for the text the splice accepts (no
-    /// payloads). Only while the module targets the Chat Box.
+    /// Raw and evaluated are the same only for text without payloads, so the
+    /// caller leaves the notice out for a Chat Box holding an auto-translate
+    /// entry. Only while the module targets the Chat Box.
     /// </summary>
     public static void NotifySelection(AtkComponentTextInput* input, int index)
     {
