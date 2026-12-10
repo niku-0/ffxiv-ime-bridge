@@ -166,7 +166,6 @@ internal sealed class NativeWriter
         // only without payloads: with an auto-translate entry the two differ,
         // and the box is rebuilt from the evaluated one on the next focus-in
         // (.scratch/ffxiv-ime-bridge/issues/20-drawn-cursor-after-native-write.md).
-        // There the drawn cursor stays where the splice began until the next key.
         if (plan.Placement == SplicePlacement.AtCursor) ChatBoxAccess.NotifySelection(input, expected);
         ChatBoxAccess.SetCursor(input, expected);
         return WriteReport.Written(text, plan);
