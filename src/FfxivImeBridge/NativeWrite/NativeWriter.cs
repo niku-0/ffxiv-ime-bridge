@@ -78,8 +78,9 @@ internal sealed record WriteReport(DateTime At, string Text, WriteOutcome Outcom
 /// split its keystrokes edit at, which the game also hands back to the
 /// component on focus loss (a <c>SetText</c> write would vanish on clicking out
 /// of the box) — and the splice rebuilds that split from the cursor index, so
-/// the index is written before it; the drawn cursor follows only the module's
-/// own <c>UpdateTextSelection</c> notice. Overflow is refused before anything
+/// the index is written before it; in a box without auto-translate entries the
+/// drawn cursor follows only the module's own <c>UpdateTextSelection</c>
+/// notice. Overflow is refused before anything
 /// is written, never truncated. Focus is not required: a Commit that lands
 /// after the Chat Box lost focus is still the user's text and is written if the
 /// box exists; only a missing box loses it, to the log. Nothing is ever sent
@@ -161,8 +162,10 @@ internal sealed class NativeWriter
         // index and leaves the split, and the drawn cursor, where the splice began.
         ChatBoxAccess.SetCursor(input, expected);
         ChatBoxAccess.InsertText(input, plan.Committed);
-        // The notice draws the cursor at the index; nothing else does. It hands
-        // the component the raw text as its evaluated text too, which is right
+        // In a box without payloads the notice is what draws the cursor at the
+        // index; in one holding an auto-translate entry the cursor is drawn
+        // after the text without it. It hands the component the raw text as
+        // its evaluated text too, which is right
         // only without payloads: with an auto-translate entry the two differ,
         // and the box is rebuilt from the evaluated one on the next focus-in
         // (.scratch/ffxiv-ime-bridge/issues/20-drawn-cursor-after-native-write.md).

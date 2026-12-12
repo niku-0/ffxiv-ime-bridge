@@ -217,9 +217,11 @@ internal static unsafe class ChatBoxAccess
     /// The input module's own notice to the component that the selection
     /// changed — the one virtual on <c>AtkTextInputEventInterface</c> besides
     /// <c>GetOwnerNode</c> — with the selection collapsed at
-    /// <paramref name="index"/>. The only call that draws the cursor at the
-    /// index: a bare cursor write never moves the cursor node, and
-    /// <see cref="SetText"/> puts it at the end of the text. The component
+    /// <paramref name="index"/>. In a Chat Box without payloads, the only call
+    /// that draws the cursor at the index: a bare cursor write never moves the
+    /// cursor node, and <see cref="SetText"/> puts it at the end of the text.
+    /// (With an auto-translate entry the game's splice draws it after the
+    /// text on its own, checked in-game.) The component
     /// copies the struct's two strings into its raw and its evaluated string,
     /// and the evaluated one is what the game rebuilds the box from on the next
     /// focus-in — so both are the module's raw input string, which the game's

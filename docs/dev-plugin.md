@@ -350,7 +350,8 @@ module's strings as text for exactly this kind of question.
 payload, `0x02 … 0x03`) goes through the game's `InsertText` at the game's
 own cursor: the index counts the entry as drawn, not as its bytes, so the
 plan only adds the committed code points to it, and leaves the notice out
-(it would hand the component the raw text as its evaluated text). `SetText` is
+(it would hand the component the raw text as its evaluated text); there the
+cursor is drawn after the written text without it. `SetText` is
 no fallback for such a box: the module keeps the old text and puts it back
 on the next arrow key or Enter. Nothing is ever sent (ADR-0001): the text sits in the box
 until you press Enter yourself.
