@@ -206,7 +206,7 @@ public sealed class FcitxConnection : IDisposable
         {
             return null; // no tray on this desktop
         }
-        await foreach (var lookup in Task.WhenEach(registered.Select(entry => FcitxOrNullAsync(TrayItem.Parse(entry), cancellationToken))))
+        await foreach (var lookup in Task.WhenEach(registered.Select(entry => FcitxOrNullAsync(TrayItem.Parse(entry), cancellationToken))).ConfigureAwait(false))
         {
             if (await lookup.ConfigureAwait(false) is { } fcitx) return fcitx;
         }

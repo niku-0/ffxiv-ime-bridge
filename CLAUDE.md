@@ -21,3 +21,11 @@ Releasing a version or writing its changelog: see `docs/agents/release.md`.
 `/code-review`'s Standards and Spec sub-agents are spawned as
 `subagent_type: code-reviewer` (`.claude/agents/code-reviewer.md`:
 Opus 5.5, medium effort).
+
+### Build-enforced rules
+
+The build fails on three rules; the severities are in `.editorconfig` and `BannedSymbols.txt`:
+
+- **Never send chat (ADR-0001).** `BannedSymbols.txt` bans `UIModule.ProcessChatBoxEntry` and `ShellCommandModule.ExecuteCommandInner`. Write into the native input; never call a send path.
+- **The Fcitx library awaits with `ConfigureAwait(false)` (ADR-0002).** CA2007 is an error in `src/FfxivImeBridge.Fcitx` only, not in the tests or the plugin.
+- **A switch over an enum names every member.** IDE0010 and IDE0072 are errors. A switch statement also needs a `default`. A `default` does not stand in for a member: a new member fails each switch that does not name it. No ADR; the rule is in `Directory.Build.props` and `.editorconfig`.

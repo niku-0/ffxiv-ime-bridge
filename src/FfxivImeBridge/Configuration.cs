@@ -61,6 +61,7 @@ internal sealed class Configuration : IPluginConfiguration
     {
         StartupBehaviour.AlwaysOn => true,
         StartupBehaviour.AlwaysOff => false,
+        StartupBehaviour.RememberLast => Forwarding,
         _ => Forwarding,
     };
 

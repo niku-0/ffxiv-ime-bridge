@@ -196,6 +196,8 @@ internal sealed class NativeWriter
                 log.Warning("Native Write: failed, {Detail}; the committed text is lost ({Bytes} bytes)", report.Detail, Encoding.UTF8.GetByteCount(report.Text));
                 log.Debug("Native Write: lost text: {Text}", report.Text);
                 break;
+            default:
+                break;
         }
     }
 }

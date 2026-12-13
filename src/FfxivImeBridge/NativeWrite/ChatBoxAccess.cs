@@ -303,6 +303,13 @@ internal static unsafe class ChatBoxAccess
     {
         AtkValueType.Int => value.Int,
         AtkValueType.UInt => (int)value.UInt,
+#pragma warning disable CS0618 // String8 is the obsolete name of ConstString; naming it keeps this switch total
+        AtkValueType.Undefined or AtkValueType.Null or AtkValueType.Bool or AtkValueType.Int64
+          or AtkValueType.UInt64 or AtkValueType.Float or AtkValueType.String or AtkValueType.WideString
+          or AtkValueType.ConstString or AtkValueType.String8 or AtkValueType.Vector or AtkValueType.Pointer
+          or AtkValueType.AtkValues or AtkValueType.TypeMask or AtkValueType.Managed or AtkValueType.ManagedString
+          or AtkValueType.ManagedVector => null,
+#pragma warning restore CS0618
         _ => null,
     };
 }

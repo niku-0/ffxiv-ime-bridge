@@ -60,6 +60,8 @@ internal sealed class CompositionOverlay(Bridge bridge, IGameGui gui, OverlayFon
                 case Line line:
                     draw.AddLine(line.From, line.To, Colour(line.Paint, preeditInk), 1f);
                     break;
+                default:
+                    break;
             }
         }
     }
@@ -71,6 +73,7 @@ internal sealed class CompositionOverlay(Bridge bridge, IGameGui gui, OverlayFon
         Paint.Highlight or Paint.Selected => Highlight,
         Paint.Muted => Muted,
         Paint.Preedit => preeditInk,
+        Paint.Ink or Paint.Cursor => Ink,
         _ => Ink,
     });
 }

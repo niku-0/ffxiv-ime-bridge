@@ -144,6 +144,7 @@ internal sealed class KeyboardGate
                 return DecideChar(message, modifiers);
             case KeyMessageKind.DeadChar:
                 return DecideDeadChar();
+            case KeyMessageKind.NotKeyboard:
             default:
                 return new GateDecision(GateVerdict.Pass, GateRule.NotKeyboard);
         }
@@ -204,6 +205,7 @@ internal sealed class KeyboardGate
                 presses[vk] = new Press(verdict, Sent: new SentKey(session, key));
                 return new GateDecision(verdict, rule, keyClass, wait);
 
+            case KeyClass.DeadChar:
             default:
                 throw new UnreachableException($"{message} classified as {keyClass}"); // a keydown is never DeadChar
         }
@@ -300,6 +302,7 @@ internal sealed class KeyboardGate
         {
             KeyOutcome.Consumed => (GateVerdict.Swallow, GateRule.Answered, answer.WaitMs),
             KeyOutcome.Declined => (GateVerdict.Pass, GateRule.Answered, answer.WaitMs),
+            KeyOutcome.TimedOut => (GateVerdict.Swallow, GateRule.TimedOut, answer.WaitMs),
             _ => (GateVerdict.Swallow, GateRule.TimedOut, answer.WaitMs),
         };
     }

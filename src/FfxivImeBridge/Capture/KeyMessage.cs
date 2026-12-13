@@ -159,6 +159,7 @@ internal readonly record struct KeyMessage(uint Message, nuint WParam, nint LPar
                 if (CodePoint >= 0x20 && CodePoint != 0x7F && Rune.IsValid(CodePoint))
                     sb.Append($" '{new Rune(CodePoint)}'");
                 break;
+            case KeyMessageKind.NotKeyboard:
             default:
                 return sb.ToString();
         }
