@@ -15,4 +15,9 @@
     <ProjectReference Include="../../src/FfxivImeBridge.Fcitx/FfxivImeBridge.Fcitx.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Key-event helpers both test projects share; the library carries none of them. -->
+    <Compile Include="../Shared/KeyEvents.cs" Link="KeyEvents.cs" />
+  </ItemGroup>
+
 </Project>

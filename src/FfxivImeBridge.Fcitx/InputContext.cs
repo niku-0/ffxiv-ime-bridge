@@ -27,15 +27,13 @@ public sealed class InputContext : IAsyncDisposable
     private CompositionState state = CompositionState.Idle;
     private bool disposed;
 
-    internal InputContext(DBusConnection connection, string path, byte[] uuid)
+    internal InputContext(DBusConnection connection, string path)
     {
         this.connection = connection;
         Path = path;
-        Uuid = uuid;
     }
 
     public string Path { get; }
-    public byte[] Uuid { get; }
 
     /// <summary>Latest snapshot from <c>UpdateClientSideUI</c>.</summary>
     public CompositionState State => Volatile.Read(ref state);

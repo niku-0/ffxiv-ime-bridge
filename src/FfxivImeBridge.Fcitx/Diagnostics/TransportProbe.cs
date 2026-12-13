@@ -227,9 +227,11 @@ public static class TransportProbe
             return $"{current} → {settings.InputMethod}";
         }
 
+        private const uint KeyCodeOfK = 37 + 8; // X keycode of K: evdev 37, plus 8
+
         private async Task<string> KeyAsync(CancellationToken ct)
         {
-            var press = KeyEvent.Char('k');
+            var press = new KeyEvent(KeySym.FromCodePoint('k'), KeyCodeOfK);
             var handled = await context!.ProcessKeyEventAsync(press, ct).ConfigureAwait(false);
             await context.ProcessKeyEventAsync(press.AsRelease(), ct).ConfigureAwait(false);
             return $"ProcessKeyEvent(k) handled={handled}";

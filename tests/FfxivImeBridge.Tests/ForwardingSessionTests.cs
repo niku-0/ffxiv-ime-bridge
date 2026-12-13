@@ -1,3 +1,4 @@
+using FfxivImeBridge.Fcitx.Testing;
 using FfxivImeBridge.Capture;
 using FfxivImeBridge.Fcitx;
 using FfxivImeBridge.Session;
@@ -13,7 +14,7 @@ namespace FfxivImeBridge.Tests;
 public sealed class ForwardingSessionTests
 {
     private static readonly TimeSpan ShortTimeout = TimeSpan.FromMilliseconds(20);
-    private static readonly KeyEvent K = KeyEvent.Char('k');
+    private static readonly KeyEvent K = KeyEvents.Char('k');
 
     private readonly FakeFcitx fcitx = new();
     private readonly List<string> chat = new();

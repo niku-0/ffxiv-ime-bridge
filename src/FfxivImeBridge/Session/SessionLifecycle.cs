@@ -62,7 +62,7 @@ internal sealed class SessionLifecycle : IDisposable
     private readonly TimeProvider clock;
     private readonly CancellationTokenSource disposal = new();
     private OpenedSession? opened;
-    private Task? attempt;
+    internal Task? attempt;
     private DateTimeOffset? lastAttempt;
     private bool chatBoxFocused;
 
@@ -84,9 +84,6 @@ internal sealed class SessionLifecycle : IDisposable
 
     /// <summary>The last attempt failed and none is running: nothing is hooked into, and only a Reconnect changes that.</summary>
     public bool Inert => lastAttempt is not null && !Opening && Session is null;
-
-    /// <summary>The running attempt, for whoever has to wait on it (tests, unload).</summary>
-    public Task? Pending => attempt;
 
     /// <summary>Load: climb the ladder, loud.</summary>
     public void Start() => Attempt(ReconnectTrigger.Load);

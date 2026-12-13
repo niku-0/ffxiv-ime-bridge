@@ -76,6 +76,4 @@ public static class KeySym
         ArgumentOutOfRangeException.ThrowIfNegative(codePoint);
         return codePoint < 0x100 ? (uint)codePoint : 0x01000000u | (uint)codePoint;
     }
-
-    public static uint FromChar(char c) => FromCodePoint(c);
 }

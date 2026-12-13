@@ -1,3 +1,4 @@
+using FfxivImeBridge.Fcitx.Testing;
 using FfxivImeBridge.Capture;
 using FfxivImeBridge.Fcitx;
 using Xunit;
@@ -189,7 +190,7 @@ public sealed class KeyTranslationTests
     {
         var e = KeyTranslation.FromChar(Char('k', ScK), None, time: 42);
 
-        Assert.Equal(new KeyEvent(0x6B, KeyCode.FromAsciiChar('k'), KeyState.None, IsRelease: false, Time: 42), e);
+        Assert.Equal(new KeyEvent(0x6B, KeyEvents.KeyCodeOf('k'), KeyState.None, IsRelease: false, Time: 42), e);
     }
 
     [Fact]
@@ -313,7 +314,7 @@ public sealed class KeyTranslationTests
         var e = KeyTranslation.FromKey(Down(VkV, 0x2F), Ctrl, time: 1);
 
         Assert.Equal((uint)'v', e.KeySym);
-        Assert.Equal(KeyCode.FromAsciiChar('v'), e.KeyCode);
+        Assert.Equal(KeyEvents.KeyCodeOf('v'), e.KeyCode);
         Assert.Equal(KeyState.Ctrl, e.State);
     }
 

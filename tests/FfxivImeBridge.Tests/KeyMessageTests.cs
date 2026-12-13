@@ -29,8 +29,8 @@ public sealed class KeyMessageTests
         Assert.True(m.IsRepeat);
         Assert.True(m.AltHeld);
         Assert.True(m.IsExtended);
-        Assert.Equal(3, m.RepeatCount);
-        Assert.True(m.IsSystem);
+        Assert.Equal(3, m.RepeatCount());
+        Assert.True(m.IsSystem());
     }
 
     [Fact]

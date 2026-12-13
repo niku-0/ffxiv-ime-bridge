@@ -1,3 +1,4 @@
+using FfxivImeBridge.Fcitx.Testing;
 using FfxivImeBridge.Capture;
 using FfxivImeBridge.Fcitx;
 using FfxivImeBridge.Session;
@@ -62,9 +63,9 @@ public sealed class KeyboardGateTests
         Assert.Equal(GateVerdict.Swallow, Verdict(Down(VkK, ScK)));
         Assert.Empty(Fcitx.Asked); // provisional: the keysym is only known at the char
         Assert.Equal(GateVerdict.Swallow, Verdict(Char('k', ScK)));
-        Assert.Equal([KeyEvent.Char('k') with { Time = Fcitx.Asked[0].Time }], Fcitx.Asked);
+        Assert.Equal([KeyEvents.Char('k') with { Time = Fcitx.Asked[0].Time }], Fcitx.Asked);
         Assert.Equal(GateVerdict.Swallow, Verdict(Up(VkK, ScK)));
-        Assert.Equal([KeyEvent.Char('k').AsRelease() with { Time = Fcitx.Sent[0].Time }], Fcitx.Sent);
+        Assert.Equal([KeyEvents.Char('k').AsRelease() with { Time = Fcitx.Sent[0].Time }], Fcitx.Sent);
     }
 
     [Fact]
@@ -157,7 +158,7 @@ public sealed class KeyboardGateTests
 
         Assert.Equal(GateVerdict.Swallow, Verdict(Down(0x20, 0x39)));
         Assert.Equal(GateVerdict.Swallow, Verdict(Char(' ', 0x39)));
-        Assert.Equal(new KeyEvent(KeySym.Space, KeyCode.FromAsciiChar(' '), KeyState.Ctrl) with { Time = Fcitx.Asked[0].Time }, Fcitx.Asked.Single());
+        Assert.Equal(new KeyEvent(KeySym.Space, KeyEvents.KeyCodeOf(' '), KeyState.Ctrl) with { Time = Fcitx.Asked[0].Time }, Fcitx.Asked.Single());
     }
 
     private static Task<bool> Silence() => new TaskCompletionSource<bool>().Task;

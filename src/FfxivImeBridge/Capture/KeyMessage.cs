@@ -101,9 +101,6 @@ internal readonly record struct KeyMessage(uint Message, nuint WParam, nint LPar
         _ => KeyMessageKind.NotKeyboard,
     };
 
-    /// <summary><c>WM_SYS*</c>: Alt was held, or no window had focus.</summary>
-    public bool IsSystem => Message is WindowMessage.SysKeyDown or WindowMessage.SysKeyUp or WindowMessage.SysChar or WindowMessage.SysDeadChar;
-
     /// <summary>Virtual-key code of a key-down/up message.</summary>
     public int VirtualKey => (int)(WParam & 0xFF);
 
@@ -116,8 +113,6 @@ internal readonly record struct KeyMessage(uint Message, nuint WParam, nint LPar
     /// Gate logs it and passes it, with no pairing logic.
     /// </summary>
     public bool IsSurrogateHalf => Message is (WindowMessage.Char or WindowMessage.SysChar) && WParam is >= 0xD800 and <= 0xDFFF;
-
-    public int RepeatCount => (int)(LParam & 0xFFFF);
 
     /// <summary>PC set-1 scancode, bits 16–23. What <c>KeyCode.FromWindowsScanCode</c> wants.</summary>
     public int ScanCode => (int)((LParam >> 16) & 0xFF);

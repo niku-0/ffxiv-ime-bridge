@@ -13,7 +13,7 @@ namespace FfxivImeBridge.Fcitx;
 /// </summary>
 public sealed class FcitxConnection : IDisposable
 {
-    private readonly DBusConnection connection;
+    internal readonly DBusConnection connection;
     private IDisposable? availabilityWatch;
     private IDisposable? trayIconWatch;
     private volatile TrayItem? trayItem;
@@ -272,15 +272,10 @@ public sealed class FcitxConnection : IDisposable
             message = writer.CreateMessage();
         }
 
-        var (path, uuid) = await connection.CallMethodAsync(message, static (m, _) =>
-        {
-            var reader = m.GetBodyReader();
-            var path = reader.ReadObjectPathAsString();
-            var uuid = reader.ReadArrayOfByte();
-            return (path, uuid);
-        }).WaitAsync(cancellationToken).ConfigureAwait(false);
+        var path = await connection.CallMethodAsync(message, static (m, _) => m.GetBodyReader().ReadObjectPathAsString())
+            .WaitAsync(cancellationToken).ConfigureAwait(false);
 
-        var context = new InputContext(connection, path, uuid);
+        var context = new InputContext(connection, path);
         try
         {
             await context.SubscribeAsync(cancellationToken).ConfigureAwait(false);
@@ -294,14 +289,6 @@ public sealed class FcitxConnection : IDisposable
         return context;
     }
 
-    /// <summary>Unique name of the input method fcitx5 currently has active (e.g. <c>mozc</c>, <c>keyboard-us</c>).</summary>
-    public Task<string> GetCurrentInputMethodAsync(CancellationToken cancellationToken = default)
-    {
-        using var writer = connection.GetMessageWriter();
-        writer.WriteMethodCallHeader(Fcitx5Names.BusName, Fcitx5Names.ControllerPath, Fcitx5Names.ControllerInterface, "CurrentInputMethod", flags: MethodCall.Flags);
-        return connection.CallMethodAsync(writer.CreateMessage(), static (m, _) => m.GetBodyReader().ReadString()).WaitAsync(cancellationToken);
-    }
-
     /// <summary>Switch fcitx5's active input method globally. Affects every application, not just this client.</summary>
     public Task SetCurrentInputMethodAsync(string uniqueName, CancellationToken cancellationToken = default)
     {
@@ -309,14 +296,6 @@ public sealed class FcitxConnection : IDisposable
         writer.WriteMethodCallHeader(Fcitx5Names.BusName, Fcitx5Names.ControllerPath, Fcitx5Names.ControllerInterface, "SetCurrentIM", "s", MethodCall.Flags);
         writer.WriteString(uniqueName);
         return connection.CallMethodAsync(writer.CreateMessage()).WaitAsync(cancellationToken);
-    }
-
-    /// <summary>Introspection XML of an object on fcitx5, for diagnostics.</summary>
-    public Task<string> IntrospectAsync(string path, CancellationToken cancellationToken = default)
-    {
-        using var writer = connection.GetMessageWriter();
-        writer.WriteMethodCallHeader(Fcitx5Names.BusName, path, "org.freedesktop.DBus.Introspectable", "Introspect", flags: MethodCall.Flags);
-        return connection.CallMethodAsync(writer.CreateMessage(), static (m, _) => m.GetBodyReader().ReadString()).WaitAsync(cancellationToken);
     }
 
     public void Dispose()

@@ -1,3 +1,4 @@
+using FfxivImeBridge.Fcitx.Testing;
 using System.Xml.Linq;
 using Xunit;
 using Xunit.Abstractions;
@@ -36,7 +37,6 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         await using var context = await connection.CreateInputContextAsync("ffxiv-ime-bridge-test", cancellationToken: Cts().Token);
 
         Assert.StartsWith("/org/freedesktop/portal/inputcontext/", context.Path);
-        Assert.Equal(16, context.Uuid.Length);
 
         var xml = XDocument.Parse(await connection.IntrospectAsync(context.Path, Cts().Token));
         var iface = xml.Descendants("interface").Single(i => (string?)i.Attribute("name") == "org.fcitx.Fcitx.InputContext1");
@@ -81,10 +81,10 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
 
         // "ka" in romaji becomes か (Mozc shows the pending "k" full-width and underlined);
         // the preedit is already updated when the key call returns.
-        Assert.True(await Tap(context, KeyEvent.Char('k')));
+        Assert.True(await Tap(context, KeyEvents.Char('k')));
         Assert.Equal("ｋ", context.State.Preedit.Text);
         Assert.Equal(TextFormat.Underline, context.State.Preedit.Segments.Single().Format);
-        Assert.True(await Tap(context, KeyEvent.Char('a')));
+        Assert.True(await Tap(context, KeyEvents.Char('a')));
         Assert.Equal("か", context.State.Preedit.Text);
         Assert.Equal(3, context.State.Preedit.CursorByteOffset); // fcitx5 counts UTF-8 bytes
         Assert.Equal(1, context.State.Preedit.CursorIndex);
@@ -92,9 +92,9 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         output.WriteLine($"aux: {string.Concat(context.State.AuxUp.Select(a => a.Text))}; predictions: {string.Join(" | ", context.State.Candidates.Select(c => c.Text))}");
 
         // First Space converts (highlighted segment); second Space opens the candidate list.
-        Assert.True(await Tap(context, KeyEvent.Press(KeySym.Space, SpaceKey)));
+        Assert.True(await Tap(context, KeyEvents.Press(KeySym.Space, SpaceKey)));
         Assert.Contains(context.State.Preedit.Segments, s => s.Format.HasFlag(TextFormat.Highlight));
-        Assert.True(await Tap(context, KeyEvent.Press(KeySym.Space, SpaceKey)));
+        Assert.True(await Tap(context, KeyEvents.Press(KeySym.Space, SpaceKey)));
         var withCandidates = context.State;
         output.WriteLine($"candidates: {string.Join(" | ", withCandidates.Candidates.Select(c => $"{c.Label}{c.Text}"))} layout={withCandidates.Layout} selected={withCandidates.SelectedCandidate} prev={withCandidates.HasPreviousPage} next={withCandidates.HasNextPage}");
         Assert.NotEmpty(withCandidates.Candidates);
@@ -104,7 +104,7 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         var selectedText = withCandidates.Candidates[withCandidates.SelectedCandidate].Text;
 
         // Enter commits the selected candidate, empties the preedit and dismisses the candidates.
-        Assert.True(await Tap(context, KeyEvent.Press(KeySym.Return, EnterKey)));
+        Assert.True(await Tap(context, KeyEvents.Press(KeySym.Return, EnterKey)));
         var text = Assert.Single(committed);
         output.WriteLine($"committed: {text}");
         Assert.StartsWith(text, selectedText);
@@ -112,7 +112,7 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         Assert.Empty(context.State.Candidates);
 
         // With nothing composed, Enter is not fcitx5's to handle: this is what lets the game send the message.
-        Assert.False(await Tap(context, KeyEvent.Press(KeySym.Return, EnterKey)));
+        Assert.False(await Tap(context, KeyEvents.Press(KeySym.Return, EnterKey)));
         Assert.Single(committed);
     }
 
@@ -124,11 +124,11 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         var committed = new List<string>();
         context.Committed += committed.Add;
 
-        await Tap(context, KeyEvent.Char('n'));
-        await Tap(context, KeyEvent.Char('i'));
+        await Tap(context, KeyEvents.Char('n'));
+        await Tap(context, KeyEvents.Char('i'));
         Assert.Equal("に", context.State.Preedit.Text);
 
-        Assert.True(await Tap(context, KeyEvent.Press(KeySym.Escape, EscKey)));
+        Assert.True(await Tap(context, KeyEvents.Press(KeySym.Escape, EscKey)));
         Assert.False(context.State.IsComposing);
         Assert.Empty(committed);
     }
@@ -142,7 +142,7 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         context.Committed += committed.Add;
 
         // Mozc commits whatever is composed when focus leaves, ClientUnfocusCommit or not...
-        await Tap(context, KeyEvent.Char('a'));
+        await Tap(context, KeyEvents.Char('a'));
         Assert.Equal("あ", context.State.Preedit.Text);
         await context.FocusOutAsync(Cts().Token);
         await WaitFor(() => context.State.IsComposing ? null : context.State);
@@ -150,7 +150,7 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
 
         // ...so a client that wants "focus loss cancels" must Reset before FocusOut.
         await context.FocusInAsync(Cts().Token);
-        await Tap(context, KeyEvent.Char('i'));
+        await Tap(context, KeyEvents.Char('i'));
         Assert.Equal("い", context.State.Preedit.Text);
         await context.ResetAsync(Cts().Token);
         await WaitFor(() => context.State.IsComposing ? null : context.State);
@@ -179,13 +179,13 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         await using var session = await MozcSession.OpenAsync(connection);
         var context = session.Context;
 
-        Assert.True(await context.ProcessKeyEventAsync(KeyEvent.Char('a'), Cts().Token));
-        Assert.False(await context.ProcessKeyEventAsync(KeyEvent.Char('a').AsRelease(), Cts().Token));
+        Assert.True(await context.ProcessKeyEventAsync(KeyEvents.Char('a'), Cts().Token));
+        Assert.False(await context.ProcessKeyEventAsync(KeyEvents.Char('a').AsRelease(), Cts().Token));
         Assert.Equal("あ", context.State.Preedit.Text);
-        await Tap(context, KeyEvent.Press(KeySym.Escape, EscKey));
+        await Tap(context, KeyEvents.Press(KeySym.Escape, EscKey));
 
         // Documented Mozc quirk: without a keycode the key is swallowed but nothing is composed.
-        Assert.True(await context.ProcessKeyEventAsync(new KeyEvent(KeySym.FromChar('a'), KeyCode: 0), Cts().Token));
+        Assert.True(await context.ProcessKeyEventAsync(new KeyEvent(KeySym.FromCodePoint('a'), KeyCode: 0), Cts().Token));
         Assert.False(context.State.IsComposing);
     }
 
@@ -200,17 +200,17 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         await WaitForTrayIcon("fcitx_mozc_hiragana");
 
         // Hankaku/Zenkaku is consumed with nothing composed, and Mozc is on direct input: it declines letters.
-        Assert.True(await Tap(context, KeyEvent.Press(KeySym.FromChar('`'), HankakuZenkakuKey)));
+        Assert.True(await Tap(context, KeyEvents.Press(KeySym.FromCodePoint('`'), HankakuZenkakuKey)));
         Assert.False(context.State.IsComposing);
         await WaitForTrayIcon("fcitx_mozc_direct");
         await WaitFor(() => Volatile.Read(ref changes) > 0 ? context : null);
-        Assert.False(await Tap(context, KeyEvent.Char('k')));
+        Assert.False(await Tap(context, KeyEvents.Char('k')));
 
         // Pressed again, it is back to hiragana.
-        Assert.True(await Tap(context, KeyEvent.Press(KeySym.FromChar('`'), HankakuZenkakuKey)));
+        Assert.True(await Tap(context, KeyEvents.Press(KeySym.FromCodePoint('`'), HankakuZenkakuKey)));
         await WaitForTrayIcon("fcitx_mozc_hiragana");
-        Assert.True(await Tap(context, KeyEvent.Char('k')));
-        await Tap(context, KeyEvent.Press(KeySym.Escape, EscKey));
+        Assert.True(await Tap(context, KeyEvents.Char('k')));
+        await Tap(context, KeyEvents.Press(KeySym.Escape, EscKey));
     }
 
     private async Task WaitForTrayIcon(string icon)

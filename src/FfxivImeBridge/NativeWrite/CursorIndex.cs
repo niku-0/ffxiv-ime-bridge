@@ -40,9 +40,5 @@ internal static class CursorIndex
         return count;
     }
 
-    /// <summary>True if <paramref name="offset"/> is between code points (or at either end), so a splice there keeps the text valid UTF-8.</summary>
-    public static bool IsBoundary(ReadOnlySpan<byte> text, int offset) =>
-        offset >= 0 && offset <= text.Length && (offset == text.Length || !IsContinuation(text[offset]));
-
     private static bool IsContinuation(byte b) => (b & 0xC0) == 0x80;
 }
