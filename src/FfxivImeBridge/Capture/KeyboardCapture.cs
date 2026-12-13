@@ -146,6 +146,12 @@ internal sealed class KeyboardCapture : IDisposable
                 // The message names the code unit typed, so it is logged at Debug, like the trace.
                 log.Debug("Keyboard capture: surrogate half {Message} passed unasked", message);
                 break;
+            case GateRule.NotKeyboard or GateRule.Inactive or GateRule.Modifier or GateRule.Provisional
+              or GateRule.Answered or GateRule.TimedOut or GateRule.Skipped or GateRule.Bypass
+              or GateRule.FollowsPress or GateRule.DeadChar or GateRule.Outside or GateRule.Preedit
+              or GateRule.Candidate or GateRule.Page or GateRule.CandidateBox:
+            default:
+                break; // no log line: Record above already traced the decision
         }
         return decision.Verdict != GateVerdict.Pass;
     }

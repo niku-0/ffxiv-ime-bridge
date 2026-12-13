@@ -1,0 +1,11 @@
+# Severities for the rules the build enforces. The reasons live in the ADRs named in CLAUDE.md.
+root = true
+
+[*.cs]
+# Every switch over an enum names every member (no silent fall-through to a catch-all).
+dotnet_diagnostic.IDE0010.severity = error
+dotnet_diagnostic.IDE0072.severity = error
+
+# ADR-0002: the Fcitx library awaits with ConfigureAwait(false), since its events are raised on the reader thread.
+[src/FfxivImeBridge.Fcitx/**.cs]
+dotnet_diagnostic.CA2007.severity = error

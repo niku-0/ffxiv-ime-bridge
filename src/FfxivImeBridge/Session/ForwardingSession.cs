@@ -213,6 +213,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
             {
                 DegradedCause.BusLost => Strings.DegradedBusLost,
                 DegradedCause.ConnectionLost => Strings.DegradedConnectionLost,
+                DegradedCause.Timeouts => Strings.DegradedNotAnswering,
                 _ => Strings.DegradedNotAnswering,
             });
         }
@@ -247,6 +248,9 @@ internal sealed class ForwardingSession : IAsyncDisposable
                 degraded = null;
                 log("forwarding degraded lifted on focus gain");
                 break;
+            case null:
+            default:
+                break; // not Degraded, or nothing to lift
         }
         FocusIn();
     }

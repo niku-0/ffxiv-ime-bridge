@@ -6,5 +6,13 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Authors>niku-0</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <!-- Runs the IDE-only rules (IDE0010, IDE0072) during the build, so their severities in .editorconfig fail it. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- ADR-0001: the banned symbols and their reasons are in BannedSymbols.txt. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="4.14.0" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
 </Project>

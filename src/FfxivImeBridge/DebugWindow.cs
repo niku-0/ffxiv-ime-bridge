@@ -78,6 +78,7 @@ internal sealed class DebugWindow : Window
             {
                 ProbeOutcome.Passed => Passed,
                 ProbeOutcome.Failed => Failed,
+                ProbeOutcome.Skipped => Skipped,
                 _ => Skipped,
             });
             ImGui.TextUnformatted($"[{step.Outcome}] {step.Name}");

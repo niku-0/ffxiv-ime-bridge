@@ -49,6 +49,9 @@ internal sealed class MouseGate(Func<CompositionPlan?> lastPlan)
                 return new GateDecision(GateVerdict.Pass, GateRule.Outside);
             case HitZone.Preedit:
                 return new GateDecision(GateVerdict.Swallow, GateRule.Preedit);
+            case HitZone.CandidateBox:
+            default:
+                break; // the candidate box's spots are hit-tested below
         }
 
         if (message.Kind == MouseMessageKind.Wheel)
@@ -69,6 +72,7 @@ internal sealed class MouseGate(Func<CompositionPlan?> lastPlan)
             case HitAction.PreviousPage:
                 session.PreviousPage();
                 return new GateDecision(GateVerdict.Swallow, GateRule.Page);
+            case HitAction.NextPage:
             default:
                 session.NextPage();
                 return new GateDecision(GateVerdict.Swallow, GateRule.Page);

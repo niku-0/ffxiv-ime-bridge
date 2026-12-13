@@ -38,6 +38,8 @@ internal static class KeyTranslation
                 return KeyClass.DeadChar;
             case KeyMessageKind.KeyDown or KeyMessageKind.KeyUp:
                 break;
+            case KeyMessageKind.NotKeyboard:
+            case KeyMessageKind.Char:
             default:
                 throw new ArgumentException($"{message} has no key to classify", nameof(message));
         }
