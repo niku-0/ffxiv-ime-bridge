@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using FfxivImeBridge.Rendering;
 using FfxivImeBridge.Session;
 
@@ -24,58 +25,73 @@ internal sealed class MouseGate(Func<CompositionPlan?> lastPlan)
     /// <summary>The session that is called; null while there is none.</summary>
     public ForwardingSession? Session { get; set; }
 
-    public GateDecision Decide(MouseMessage message)
-    {
-        if (message.Kind == MouseMessageKind.Release)
+    public GateDecision.Mouse Decide(MouseMessage message) => message.Match(
+        notMouse: _ => new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Inactive),
+        press: press =>
         {
-            var verdict = presses[(int)message.Button] ?? GateVerdict.Pass;
-            presses[(int)message.Button] = null;
-            return new GateDecision(verdict, GateRule.FollowsPress);
-        }
+            var decision = DecidePress(press);
+            presses[(int)press.Button] = decision.Verdict;
+            return decision;
+        },
+        release: release =>
+        {
+            var verdict = presses[(int)release.Button] ?? GateVerdict.Pass;
+            presses[(int)release.Button] = null;
+            return new GateDecision.Mouse(verdict, MouseRule.FollowsPress);
+        },
+        wheel: DecideWheel);
 
-        var decision = DecidePressOrWheel(message);
-        if (message.Kind == MouseMessageKind.Press) presses[(int)message.Button] = decision.Verdict;
-        return decision;
+    /// <summary>Whether the gate acts: the session is active, the Chat Box focused and a Composition shown, with the plan the overlay drew. When it does not, the message is the game's.</summary>
+    private bool TryActOn([NotNullWhen(true)] out ForwardingSession? session, [NotNullWhen(true)] out CompositionPlan? plan)
+    {
+        session = Session is { GateActive: true, ChatBoxFocused: true } active && !active.Composition.Preedit.IsEmpty ? active : null;
+        plan = session is null ? null : lastPlan();
+        return plan is not null;
     }
 
-    private GateDecision DecidePressOrWheel(MouseMessage message)
+    private GateDecision.Mouse DecideWheel(MouseMessage.Wheel wheel)
     {
-        if (Session is not { GateActive: true, ChatBoxFocused: true } session || session.Composition.Preedit.IsEmpty || lastPlan() is not { } plan)
-            return new GateDecision(GateVerdict.Pass, GateRule.Inactive);
+        if (!TryActOn(out var session, out var plan)) return new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Inactive);
+        var outside = Outside(plan.ZoneAt(wheel.Point));
+        if (outside is not null) return outside;
+        if (wheel.Delta > 0) session.PreviousPage();
+        else session.NextPage();
+        return new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Page);
+    }
 
-        switch (plan.ZoneAt(message.Point))
-        {
-            case HitZone.Outside:
-                return new GateDecision(GateVerdict.Pass, GateRule.Outside);
-            case HitZone.Preedit:
-                return new GateDecision(GateVerdict.Swallow, GateRule.Preedit);
-            case HitZone.CandidateBox:
-            default:
-                break; // the candidate box's spots are hit-tested below
-        }
+    private GateDecision.Mouse DecidePress(MouseMessage.Press press)
+    {
+        if (!TryActOn(out var session, out var plan)) return new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Inactive);
+        var outside = Outside(plan.ZoneAt(press.Point));
+        if (outside is not null) return outside;
 
-        if (message.Kind == MouseMessageKind.Wheel)
-        {
-            if (message.WheelDelta > 0) session.PreviousPage();
-            else session.NextPage();
-            return new GateDecision(GateVerdict.Swallow, GateRule.Page);
-        }
+        if (press.Button != MouseButton.Left || plan.RegionAt(press.Point) is not { } region)
+            return new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.CandidateBox);
 
-        if (message.Button != MouseButton.Left || plan.RegionAt(message.Point) is not { } region)
-            return new GateDecision(GateVerdict.Swallow, GateRule.CandidateBox);
-
-        switch (region.Action)
-        {
-            case HitAction.SelectCandidate:
-                session.SelectCandidate(region.Candidate);
-                return new GateDecision(GateVerdict.Swallow, GateRule.Candidate);
-            case HitAction.PreviousPage:
+        return region.Match(
+            selectCandidate: select =>
+            {
+                session.SelectCandidate(select.Candidate);
+                return new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Candidate);
+            },
+            previousPage: _ =>
+            {
                 session.PreviousPage();
-                return new GateDecision(GateVerdict.Swallow, GateRule.Page);
-            case HitAction.NextPage:
-            default:
+                return new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Page);
+            },
+            nextPage: _ =>
+            {
                 session.NextPage();
-                return new GateDecision(GateVerdict.Swallow, GateRule.Page);
-        }
+                return new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Page);
+            });
     }
+
+    /// <summary>The decision for a point off the candidate box (null over it): passed off the overlay, swallowed and inert on the preedit.</summary>
+    private static GateDecision.Mouse? Outside(HitZone zone) => zone switch
+    {
+        HitZone.Outside => new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Outside),
+        HitZone.Preedit => new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Preedit),
+        HitZone.CandidateBox => null,
+        _ => null,
+    };
 }

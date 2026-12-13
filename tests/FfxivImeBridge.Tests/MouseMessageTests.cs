@@ -8,32 +8,35 @@ namespace FfxivImeBridge.Tests;
 public sealed class MouseMessageTests
 {
     [Theory]
-    [InlineData(MouseWindowMessage.LButtonDown, (int)MouseMessageKind.Press, (int)MouseButton.Left)]
-    [InlineData(MouseWindowMessage.LButtonDblClk, (int)MouseMessageKind.Press, (int)MouseButton.Left)]
-    [InlineData(MouseWindowMessage.LButtonUp, (int)MouseMessageKind.Release, (int)MouseButton.Left)]
-    [InlineData(MouseWindowMessage.RButtonDown, (int)MouseMessageKind.Press, (int)MouseButton.Right)]
-    [InlineData(MouseWindowMessage.RButtonUp, (int)MouseMessageKind.Release, (int)MouseButton.Right)]
-    [InlineData(MouseWindowMessage.MButtonDown, (int)MouseMessageKind.Press, (int)MouseButton.Middle)]
-    [InlineData(MouseWindowMessage.MButtonUp, (int)MouseMessageKind.Release, (int)MouseButton.Middle)]
-    [InlineData(MouseWindowMessage.XButtonDown, (int)MouseMessageKind.Press, (int)MouseButton.X)]
-    [InlineData(MouseWindowMessage.XButtonUp, (int)MouseMessageKind.Release, (int)MouseButton.X)]
-    public void Buttons_decode_to_a_press_or_release_of_their_button(uint message, int kind, int button) // ints: the enums are internal, a public theory cannot name them
+    [InlineData(MouseWindowMessage.LButtonDown, true, (int)MouseButton.Left)]
+    [InlineData(MouseWindowMessage.LButtonDblClk, true, (int)MouseButton.Left)]
+    [InlineData(MouseWindowMessage.LButtonUp, false, (int)MouseButton.Left)]
+    [InlineData(MouseWindowMessage.RButtonDown, true, (int)MouseButton.Right)]
+    [InlineData(MouseWindowMessage.RButtonUp, false, (int)MouseButton.Right)]
+    [InlineData(MouseWindowMessage.MButtonDown, true, (int)MouseButton.Middle)]
+    [InlineData(MouseWindowMessage.MButtonUp, false, (int)MouseButton.Middle)]
+    [InlineData(MouseWindowMessage.XButtonDown, true, (int)MouseButton.X)]
+    [InlineData(MouseWindowMessage.XButtonUp, false, (int)MouseButton.X)]
+    public void Buttons_decode_to_a_press_or_release_of_their_button(uint message, bool isPress, int button) // ints: the enums are internal, a public theory cannot name them
     {
-        var m = new MouseMessage(message, 0, new Vector2(10, 20));
+        var m = MouseMessage.Of(message, 0, new Vector2(10, 20));
 
-        Assert.Equal((MouseMessageKind)kind, m.Kind);
-        Assert.Equal((MouseButton)button, m.Button);
+        var decoded = m.Match(
+            notMouse: _ => ((bool?)null, (MouseButton?)null),
+            press: p => (true, p.Button),
+            release: r => (false, r.Button),
+            wheel: _ => ((bool?)null, (MouseButton?)null));
+        Assert.Equal((isPress, (MouseButton)button), decoded);
     }
 
     [Fact]
     public void The_wheel_carries_its_signed_delta_in_the_high_word()
     {
-        var up = new MouseMessage(MouseWindowMessage.MouseWheel, (nuint)(120 << 16), Vector2.Zero);
-        var down = new MouseMessage(MouseWindowMessage.MouseWheel, unchecked((nuint)(uint)(-120 << 16)), Vector2.Zero);
+        var up = Assert.IsType<MouseMessage.Wheel>(MouseMessage.Of(MouseWindowMessage.MouseWheel, (nuint)(120 << 16), Vector2.Zero));
+        var down = Assert.IsType<MouseMessage.Wheel>(MouseMessage.Of(MouseWindowMessage.MouseWheel, unchecked((nuint)(uint)(-120 << 16)), Vector2.Zero));
 
-        Assert.Equal(MouseMessageKind.Wheel, up.Kind);
-        Assert.Equal(120, up.WheelDelta);
-        Assert.Equal(-120, down.WheelDelta);
+        Assert.Equal(120, up.Delta);
+        Assert.Equal(-120, down.Delta);
     }
 
     [Fact]
@@ -57,7 +60,7 @@ public sealed class MouseMessageTests
     [Fact]
     public void Prints_the_message_and_the_point()
     {
-        Assert.Equal("LBUTTONDOWN (10,20)", new MouseMessage(MouseWindowMessage.LButtonDown, 0, new Vector2(10, 20)).ToString());
-        Assert.Equal("MOUSEWHEEL +120 (0,0)", new MouseMessage(MouseWindowMessage.MouseWheel, (nuint)(120 << 16), Vector2.Zero).ToString());
+        Assert.Equal("LBUTTONDOWN (10,20)", MouseMessage.Of(MouseWindowMessage.LButtonDown, 0, new Vector2(10, 20)).ToString());
+        Assert.Equal("MOUSEWHEEL +120 (0,0)", MouseMessage.Of(MouseWindowMessage.MouseWheel, (nuint)(120 << 16), Vector2.Zero).ToString());
     }
 }

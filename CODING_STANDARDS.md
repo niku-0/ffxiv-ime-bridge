@@ -10,3 +10,7 @@ A comment in `src/` says what holds and why, as true today. It cites its source:
 - A claim resting on an in-game measurement cites the archived ticket by path: `<c>.scratch/ffxiv-ime-bridge/issues/03-keyboard-capture-no-double-input.md</c>`.
 
 Flag history narration ("used to wait", "round 4", "the in-game check asked for it"), bare ticket or milestone references ("ticket 14", "M1"), and changelog-style summaries in doc comments. That history belongs in the commit message.
+
+## A state with fields valid only in some cases is a closed type
+
+When a doc comment says "set iff …", "null unless …" or "only meaningful when …", the state is a closed type, not one type with optional fields. It is an abstract record with a private constructor, sealed cases nested in it that hold only their own fields, and an abstract `Match<T>` taking one function per case (each case's override calls its own). Consumers call `Match`; a switch with a discard arm over such a type is a defect, because adding or removing a case must break the build at every consumer. Examples: `SplicePlan`, `KeyAnswer`, `GateDecision`, `HitRegion`, `CompositionPlan`, `SessionLink`.

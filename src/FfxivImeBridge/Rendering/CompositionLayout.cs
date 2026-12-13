@@ -28,7 +28,7 @@ internal static class CompositionLayout
         var regions = ImmutableArray.CreateBuilder<HitRegion>();
         var preeditBox = LayoutPreedit(state.Preedit, anchor, metrics, ops);
         var candidateBox = LayoutCandidates(state, preeditBox, screen, metrics, ops, regions);
-        return new CompositionPlan(ops.ToImmutable(), preeditBox, candidateBox, regions.ToImmutable());
+        return new CompositionPlan.Showing(ops.ToImmutable(), preeditBox, candidateBox, regions.ToImmutable());
     }
 
     /// <summary>
@@ -70,10 +70,10 @@ internal static class CompositionLayout
     /// <summary>
     /// A cell of the candidate box, placed relative to the box's content origin:
     /// its text, and for a candidate or a paging mark what a press on it does
-    /// (<see cref="Hit"/>, whose rect is the cell's) and whether it is the
+    /// (<see cref="Hit"/>, whose rect is placed on screen with the cell's) and whether it is the
     /// selected candidate (<see cref="Selected"/>: filled).
     /// </summary>
-    private readonly record struct Cell(Rect Rect, string Value, Paint Paint, HitAction? Hit = null, int Candidate = -1, bool Selected = false);
+    private readonly record struct Cell(Rect Rect, string Value, Paint Paint, HitRegion? Hit = null, bool Selected = false);
 
     /// <summary>
     /// Aux-up line, the candidates (a column for fcitx5's vertical hint, a row
@@ -102,9 +102,10 @@ internal static class CompositionLayout
 
         // A row of cells, left to right on the current line: the horizontal list, and the vertical list's footer of marks.
         var x = 0f;
-        void AddCell(string value, Paint paint, HitAction hit, int candidate = -1, bool selected = false)
+        void AddCell(string value, Paint paint, Func<Rect, HitRegion> hit, bool selected = false)
         {
-            cells.Add(new Cell(new Rect(x, y, metrics.WidthOf(value), lineHeight), value, paint, hit, candidate, selected));
+            var rect = new Rect(x, y, metrics.WidthOf(value), lineHeight);
+            cells.Add(new Cell(rect, value, paint, hit(rect), selected));
             x += metrics.WidthOf(value) + CellGap;
         }
         void EndRow()
@@ -123,25 +124,27 @@ internal static class CompositionLayout
             var rowWidth = rows.Length == 0 ? 0f : rows.Max(metrics.WidthOf);
             for (var i = 0; i < rows.Length; i++)
             {
-                cells.Add(new Cell(new Rect(0, y, rowWidth, lineHeight), rows[i], Paint.Ink, HitAction.SelectCandidate, i, i == state.SelectedCandidate));
+                var row = new Rect(0, y, rowWidth, lineHeight);
+                cells.Add(new Cell(row, rows[i], Paint.Ink, new HitRegion.SelectCandidate(row, i), i == state.SelectedCandidate));
                 y += lineHeight + RowGap;
             }
             contentWidth = Math.Max(contentWidth, rowWidth);
             if (hasMarks)
             {
-                if (state.HasPreviousPage) AddCell("▲", Paint.Muted, HitAction.PreviousPage);
-                if (state.HasNextPage) AddCell("▼", Paint.Muted, HitAction.NextPage);
+                if (state.HasPreviousPage) AddCell("▲", Paint.Muted, rect => new HitRegion.PreviousPage(rect));
+                if (state.HasNextPage) AddCell("▼", Paint.Muted, rect => new HitRegion.NextPage(rect));
                 EndRow();
             }
         }
         else if (!state.Candidates.IsEmpty || hasMarks)
         {
-            if (state.HasPreviousPage) AddCell("▲", Paint.Muted, HitAction.PreviousPage);
+            if (state.HasPreviousPage) AddCell("▲", Paint.Muted, rect => new HitRegion.PreviousPage(rect));
             for (var i = 0; i < state.Candidates.Length; i++)
             {
-                AddCell(state.Candidates[i].Label + state.Candidates[i].Text, Paint.Ink, HitAction.SelectCandidate, i, i == state.SelectedCandidate);
+                var candidate = i;
+                AddCell(state.Candidates[i].Label + state.Candidates[i].Text, Paint.Ink, rect => new HitRegion.SelectCandidate(rect, candidate), i == state.SelectedCandidate);
             }
-            if (state.HasNextPage) AddCell("▼", Paint.Muted, HitAction.NextPage);
+            if (state.HasNextPage) AddCell("▼", Paint.Muted, rect => new HitRegion.NextPage(rect));
             EndRow();
         }
 
@@ -152,7 +155,7 @@ internal static class CompositionLayout
         {
             for (var i = 0; i < cells.Count; i++)
             {
-                if (cells[i].Hit == HitAction.SelectCandidate) cells[i] = cells[i] with { Rect = cells[i].Rect with { Width = contentWidth } };
+                if (cells[i].Hit is HitRegion.SelectCandidate) cells[i] = cells[i] with { Rect = cells[i].Rect with { Width = contentWidth } };
             }
         }
 
@@ -171,7 +174,7 @@ internal static class CompositionLayout
         foreach (var cell in cells)
         {
             ops.Add(new Text(content + cell.Rect.Position(), cell.Value, cell.Paint, Bold: false));
-            if (cell.Hit is { } hit) regions.Add(new HitRegion(cell.Rect.Offset(content), hit, cell.Candidate));
+            if (cell.Hit is { } hit) regions.Add(hit.At(cell.Rect.Offset(content)));
         }
         return box;
     }

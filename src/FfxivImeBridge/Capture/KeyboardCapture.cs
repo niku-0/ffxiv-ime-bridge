@@ -9,8 +9,11 @@ internal readonly record struct CaptureTraceEntry(DateTime At, string Message, G
 {
     public override string ToString()
     {
-        var asked = Decision.WaitMs is { } ms ? $"asked {ms,5:0.0}ms" : "unasked      ";
-        return $"{At:HH:mm:ss.fff} {Decision.Verdict,-7} {Decision.Class?.ToString() ?? "-",-9} {Decision.Rule,-13} {asked} {Message}  [{Focus.OwnerLabel}]";
+        var (keyClass, asked) = Decision.Match(
+            unasked: keyboard => (keyboard.Class, "unasked      "),
+            asked: keyboard => (keyboard.Class, $"asked {keyboard.WaitMs,5:0.0}ms"),
+            mouse: _ => ((KeyClass?)null, "unasked      "));
+        return $"{At:HH:mm:ss.fff} {Decision.Verdict,-7} {keyClass?.ToString() ?? "-",-9} {Decision.RuleName,-13} {asked} {Message}  [{Focus.OwnerLabel}]";
     }
 }
 
@@ -93,7 +96,7 @@ internal sealed class KeyboardCapture : IDisposable
     private bool OnMouse(MouseMessage message) => Guarded(message, DecideMouse);
 
     /// <summary>An exception in a decision would unwind through the game's message loop; fail open instead.</summary>
-    private bool Guarded<TMessage>(TMessage message, Func<TMessage, bool> decide) where TMessage : struct
+    private bool Guarded<TMessage>(TMessage message, Func<TMessage, bool> decide) where TMessage : class
     {
         try
         {
@@ -130,26 +133,25 @@ internal sealed class KeyboardCapture : IDisposable
         gate.Session = session;
         gate.ToggleKey = config.Current.ToggleKey; // the settings window may have changed it since the last message
         var decision = gate.Decide(message, focus.ChatBoxFocused);
-        if (decision.Asked) bridge.SettleAfterReply();
+        if (decision is GateDecision.Keyboard.Asked) bridge.SettleAfterReply();
 
         Record(message.ToString(), decision, focus);
 
         switch (decision.Rule)
         {
-            case GateRule.Toggle:
+            case KeyboardRule.Toggle:
                 bridge.SetForwarding(null);
                 break;
-            case GateRule.Captured:
+            case KeyboardRule.Captured:
                 log.Information("Keyboard capture: Toggle Key capture ended by {Message}", message);
                 break;
-            case GateRule.SurrogateHalf:
+            case KeyboardRule.SurrogateHalf:
                 // The message names the code unit typed, so it is logged at Debug, like the trace.
                 log.Debug("Keyboard capture: surrogate half {Message} passed unasked", message);
                 break;
-            case GateRule.NotKeyboard or GateRule.Inactive or GateRule.Modifier or GateRule.Provisional
-              or GateRule.Answered or GateRule.TimedOut or GateRule.Skipped or GateRule.Bypass
-              or GateRule.FollowsPress or GateRule.DeadChar or GateRule.Outside or GateRule.Preedit
-              or GateRule.Candidate or GateRule.Page or GateRule.CandidateBox:
+            case KeyboardRule.NotKeyboard or KeyboardRule.Inactive or KeyboardRule.Modifier or KeyboardRule.Provisional
+              or KeyboardRule.Answered or KeyboardRule.TimedOut or KeyboardRule.Skipped or KeyboardRule.Bypass
+              or KeyboardRule.FollowsPress or KeyboardRule.DeadChar:
             default:
                 break; // no log line: Record above already traced the decision
         }
@@ -175,7 +177,7 @@ internal sealed class KeyboardCapture : IDisposable
     {
         Seen++;
         if (decision.Verdict != GateVerdict.Pass) Swallowed++;
-        if (decision.WaitMs is { } ms)
+        if (decision is GateDecision.Keyboard.Asked { WaitMs: var ms })
         {
             Asked++;
             totalWaitMs += ms;
@@ -184,7 +186,7 @@ internal sealed class KeyboardCapture : IDisposable
         if (!decision.Acted) return;
         if (trace.Count == TraceCapacity) trace.Dequeue();
         trace.Enqueue(new CaptureTraceEntry(DateTime.Now, message, decision, focus));
-        log.Debug("Keyboard capture: {Verdict} {Rule} {Message} ({Focus})", decision.Verdict, decision.Rule, message, focus);
+        log.Debug("Keyboard capture: {Verdict} {Rule} {Message} ({Focus})", decision.Verdict, decision.RuleName, message, focus);
     }
 
     public void Dispose() => hook.Dispose();

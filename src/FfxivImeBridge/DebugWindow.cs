@@ -130,12 +130,9 @@ internal sealed class DebugWindow : Window
         if (!child) return;
         foreach (var entry in hook.Trace)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, entry.Decision switch
-            {
-                { Rule: GateRule.Toggle } => Passed,
-                { Verdict: GateVerdict.Pass } => Skipped,
-                _ => Swallowed,
-            });
+            ImGui.PushStyleColor(ImGuiCol.Text, entry.Decision is GateDecision.Keyboard { Rule: KeyboardRule.Toggle } ? Passed
+                : entry.Decision.Verdict == GateVerdict.Pass ? Skipped
+                : Swallowed);
             ImGui.TextUnformatted(entry.ToString());
             ImGui.PopStyleColor();
         }

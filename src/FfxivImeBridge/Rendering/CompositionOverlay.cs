@@ -40,11 +40,19 @@ internal sealed class CompositionOverlay(Bridge bridge, IGameGui gui, OverlayFon
         var (imFont, fontSize) = (pushed.Font, pushed.SizePx);
         var chatAscent = pushed.AscentAt(OverlayFontSize.ChatTextPx(style.FontSizePt, style.Scale));
         var metrics = new TextMetrics(fontSize, pushed.Ascent, chatAscent, text => pushed.Measure(text).X);
-        var plan = CompositionLayout.Plan(state, anchor, ImGui.GetMainViewport().Size, metrics);
-        LastPlan = plan;
-        LastPreedit = new PreeditPlacement(anchor.TextTop, anchor.Y, plan.PreeditBox!.Value.Y, metrics.Ascent, chatAscent);
-        var preeditInk = style.PreeditInk ?? Ink;
+        CompositionLayout.Plan(state, anchor, ImGui.GetMainViewport().Size, metrics).Match(
+            nothing: _ => Unit.Value,
+            showing: plan =>
+            {
+                LastPlan = plan;
+                LastPreedit = new PreeditPlacement(anchor.TextTop, anchor.Y, plan.PreeditBox.Y, metrics.Ascent, chatAscent);
+                DrawPlan(plan, imFont, fontSize, style.PreeditInk ?? Ink);
+                return Unit.Value;
+            });
+    }
 
+    private static void DrawPlan(CompositionPlan.Showing plan, ImFontPtr imFont, float fontSize, Vector4 preeditInk)
+    {
         var draw = ImGui.GetForegroundDrawList();
         foreach (var op in plan.Ops)
         {

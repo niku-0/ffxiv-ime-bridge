@@ -19,7 +19,7 @@ public sealed class WriteReportTests
         ChatBoxSplice.Plan(Encoding.UTF8.GetBytes(draft), cursorIndex, committed, FiveHundredBytes);
 
     private static WriteReport Written(string committed = Committed) =>
-        WriteReport.Written(committed, Plan(Draft, Draft.Length, committed));
+        new WriteReport.Written(committed, Assert.IsAssignableFrom<SplicePlan.Placed>(Plan(Draft, Draft.Length, committed)));
 
     [Fact]
     public void The_summary_of_a_write_names_neither_the_committed_text_nor_the_chat_box()
@@ -41,7 +41,7 @@ public sealed class WriteReportTests
     [Fact]
     public void A_write_with_an_unusable_cursor_says_it_was_appended()
     {
-        var report = WriteReport.Written(Committed, Plan(Draft, cursorIndex: Draft.Length + 1, Committed));
+        var report = new WriteReport.Written(Committed, Assert.IsAssignableFrom<SplicePlan.Placed>(Plan(Draft, cursorIndex: Draft.Length + 1, Committed)));
 
         Assert.Equal("appended at the end with SetText (cursor unusable)", report.Detail);
     }
@@ -50,7 +50,7 @@ public sealed class WriteReportTests
     public void A_write_into_a_box_holding_an_auto_translate_entry_says_it_went_in_at_the_games_cursor()
     {
         byte[] draft = [0x02, 0x2E, 0x04, 0x05, 0xF2, 0x01, 0x03];
-        var report = WriteReport.Written(Committed, ChatBoxSplice.Plan(draft, cursorIndex: 7, Committed, FiveHundredBytes));
+        var report = new WriteReport.Written(Committed, Assert.IsAssignableFrom<SplicePlan.Placed>(ChatBoxSplice.Plan(draft, cursorIndex: 7, Committed, FiveHundredBytes)));
 
         Assert.Equal("InsertText at the game's cursor, index 7 (the box holds auto-translate entries)", report.Detail);
     }
@@ -70,10 +70,9 @@ public sealed class WriteReportTests
     [Fact]
     public void A_refusal_says_by_how_much_without_the_text()
     {
-        var plan = Plan(new string('a', 495), 495, Committed);
-        var report = WriteReport.Refused(Committed, plan, FiveHundredBytes);
+        var plan = Assert.IsType<SplicePlan.Overflow>(Plan(new string('a', 495), 495, Committed));
+        var report = new WriteReport.Refused(Committed, plan, FiveHundredBytes);
 
-        Assert.True(plan.IsOverflow);
         Assert.DoesNotContain(Committed, report.Summary, StringComparison.Ordinal);
         Assert.DoesNotContain(Committed, report.Detail, StringComparison.Ordinal); // the Warning line and the chat line are the Detail
         Assert.Contains("over the limit of 500 bytes", report.Detail, StringComparison.Ordinal);

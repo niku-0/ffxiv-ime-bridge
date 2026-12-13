@@ -52,7 +52,7 @@ public sealed class KeyboardGateTests
 
     private GateVerdict Verdict(KeyMessage message, bool chatBoxFocused = true) => gate.Decide(message, chatBoxFocused).Verdict;
 
-    private GateRule Rule(KeyMessage message, bool chatBoxFocused = true) => gate.Decide(message, chatBoxFocused).Rule;
+    private KeyboardRule Rule(KeyMessage message, bool chatBoxFocused = true) => gate.Decide(message, chatBoxFocused).Rule;
 
     [Fact]
     public void A_printing_key_is_asked_at_its_char_and_swallowed_whole_when_fcitx5_takes_it()
@@ -139,7 +139,7 @@ public sealed class KeyboardGateTests
         var decision = gate.Decide(Down(VkReturn, 0x1C), chatBoxFocused: true);
         Assert.Equal(GateVerdict.Swallow, decision.Verdict);
         Assert.Equal(KeyClass.Fixed, decision.Class);
-        Assert.True(decision.Asked);
+        Assert.IsType<GateDecision.Keyboard.Asked>(decision);
         Assert.Equal([KeySym.Return], Fcitx.Asked.Select(k => k.KeySym));
         Assert.Equal(GateVerdict.Swallow, Verdict(Char('\r', 0x1C)));
         Assert.Single(Fcitx.Asked); // the char is never asked at: it follows the keydown
@@ -172,8 +172,8 @@ public sealed class KeyboardGateTests
         Verdict(Down(VkK, ScK));
         var decision = gate.Decide(Char('k', ScK), chatBoxFocused: true);
         Assert.Equal(GateVerdict.Swallow, decision.Verdict);
-        Assert.Equal(GateRule.TimedOut, decision.Rule);
-        Assert.True(decision.WaitMs >= ShortTimeout.TotalMilliseconds - 1);
+        Assert.Equal(KeyboardRule.TimedOut, decision.Rule);
+        Assert.True(Assert.IsType<GateDecision.Keyboard.Asked>(decision).WaitMs >= ShortTimeout.TotalMilliseconds - 1);
         Assert.Equal(GateVerdict.Swallow, Verdict(Up(VkK, ScK)));
         Assert.False(session.Degraded);
     }
@@ -234,14 +234,14 @@ public sealed class KeyboardGateTests
         keyState.Modifiers = new Modifiers { Alt = true };
 
         var alone = gateAlone.Decide(SysDown(VkOem5, ScSection), chatBoxFocused: true);
-        Assert.Equal((GateVerdict.Swallow, GateRule.Toggle), (alone.Verdict, alone.Rule));
+        Assert.Equal((GateVerdict.Swallow, KeyboardRule.Toggle), (alone.Verdict, alone.Rule));
         Assert.Equal(GateVerdict.Swallow, gateAlone.Decide(SysChar('§', ScSection), chatBoxFocused: true).Verdict);
         Assert.Equal(GateVerdict.Swallow, gateAlone.Decide(SysUp(VkOem5, ScSection), chatBoxFocused: true).Verdict);
 
         Activate();
         Fcitx.Handled = false;
         var acting = gate.Decide(SysDown(VkOem5, ScSection), chatBoxFocused: true);
-        Assert.Equal((GateVerdict.Swallow, GateRule.Toggle), (acting.Verdict, acting.Rule));
+        Assert.Equal((GateVerdict.Swallow, KeyboardRule.Toggle), (acting.Verdict, acting.Rule));
         Assert.Equal(GateVerdict.Swallow, Verdict(SysChar('§', ScSection)));
         // Alt may be released first, in which case the key up is a plain WM_KEYUP.
         keyState.Modifiers = default;
@@ -252,11 +252,11 @@ public sealed class KeyboardGateTests
     [Fact]
     public void Holding_the_toggle_key_does_not_report_toggle_again()
     {
-        // GateRule.Toggle is what KeyboardCapture flips Forwarding on: once per hold.
+        // KeyboardRule.Toggle is what KeyboardCapture flips Forwarding on: once per hold.
         keyState.Modifiers = new Modifiers { Alt = true };
 
-        Assert.Equal(GateRule.Toggle, Rule(SysDown(VkOem5, ScSection)));
-        var held = new[]
+        Assert.Equal(KeyboardRule.Toggle, Rule(SysDown(VkOem5, ScSection)));
+        var held = new KeyMessage[]
         {
             SysChar('§', ScSection),
             SysDown(VkOem5, ScSection, repeat: true),
@@ -267,7 +267,7 @@ public sealed class KeyboardGateTests
         {
             var decision = gate.Decide(message, chatBoxFocused: true);
             Assert.Equal(GateVerdict.Swallow, decision.Verdict);
-            Assert.NotEqual(GateRule.Toggle, decision.Rule);
+            Assert.NotEqual(KeyboardRule.Toggle, decision.Rule);
         }
     }
 
@@ -281,16 +281,16 @@ public sealed class KeyboardGateTests
         session.Forwarding = forwarding;
         Fcitx.Handled = true;
         keyState.Modifiers = new Modifiers { Alt = true };
-        Assert.Equal(GateRule.Toggle, Rule(SysDown(VkOem5, ScSection)));
+        Assert.Equal(KeyboardRule.Toggle, Rule(SysDown(VkOem5, ScSection)));
 
         keyState.Modifiers = default;
         var plainRepeat = gate.Decide(Down(VkOem5, ScSection, repeat: true), chatBoxFocused: true);
-        Assert.Equal((GateVerdict.Swallow, GateRule.FollowsPress), (plainRepeat.Verdict, plainRepeat.Rule));
+        Assert.Equal((GateVerdict.Swallow, KeyboardRule.FollowsPress), (plainRepeat.Verdict, plainRepeat.Rule));
         Assert.Equal(GateVerdict.Swallow, Verdict(Char('§', ScSection)));
 
         keyState.Modifiers = new Modifiers { Alt = true };
         var chordRepeat = gate.Decide(SysDown(VkOem5, ScSection, repeat: true), chatBoxFocused: true);
-        Assert.Equal((GateVerdict.Swallow, GateRule.FollowsPress), (chordRepeat.Verdict, chordRepeat.Rule));
+        Assert.Equal((GateVerdict.Swallow, KeyboardRule.FollowsPress), (chordRepeat.Verdict, chordRepeat.Rule));
         Assert.Equal(GateVerdict.Swallow, Verdict(SysUp(VkOem5, ScSection)));
         Assert.Empty(Fcitx.Asked);
     }
@@ -300,7 +300,7 @@ public sealed class KeyboardGateTests
     {
         keyState.Modifiers = new Modifiers { Alt = true };
 
-        Assert.Equal(GateRule.Toggle, Rule(SysDown(0xC0 /* VK_OEM_3, US ` */, ScSection)));
+        Assert.Equal(KeyboardRule.Toggle, Rule(SysDown(0xC0 /* VK_OEM_3, US ` */, ScSection)));
     }
 
     [Fact]
@@ -322,7 +322,7 @@ public sealed class KeyboardGateTests
         gate.ToggleKey = new ToggleKey(ChordModifiers.Ctrl, ScJ);
 
         keyState.Modifiers = new Modifiers { Ctrl = true };
-        Assert.Equal(GateRule.Toggle, Rule(Down(VkJ, ScJ)));
+        Assert.Equal(KeyboardRule.Toggle, Rule(Down(VkJ, ScJ)));
         Assert.Equal(GateVerdict.Swallow, Verdict(Char(0x0A /* ^J */, ScJ)));
         Assert.Equal(GateVerdict.Swallow, Verdict(Up(VkJ, ScJ)));
 
@@ -361,7 +361,7 @@ public sealed class KeyboardGateTests
         keyState.Modifiers = new Modifiers { Ctrl = true, Alt = true };
 
         var decision = gate.Decide(SysDown(VkOem5, ScSection), chatBoxFocused: true);
-        Assert.NotEqual(GateRule.Toggle, decision.Rule);
+        Assert.NotEqual(KeyboardRule.Toggle, decision.Rule);
     }
 
     [Fact]
@@ -386,14 +386,14 @@ public sealed class KeyboardGateTests
         ToggleKey? captured = null;
         gate.BeginCapture(key => captured = key);
         keyState.Modifiers = new Modifiers { Alt = true };
-        Verdict(new KeyMessage(WindowMessage.SysKeyDown, VkHome, LParam(ScNumpad7, extended: true, alt: true)));
+        Verdict(KeyMessage.Of(WindowMessage.SysKeyDown, VkHome, LParam(ScNumpad7, extended: true, alt: true)));
         Assert.Equal(new ToggleKey(ChordModifiers.Alt, 0xE047), captured);
-        Verdict(new KeyMessage(WindowMessage.SysKeyUp, VkHome, LParam(ScNumpad7, extended: true, alt: true, wasDown: true)));
+        Verdict(KeyMessage.Of(WindowMessage.SysKeyUp, VkHome, LParam(ScNumpad7, extended: true, alt: true, wasDown: true)));
 
         gate.ToggleKey = captured!.Value;
         Assert.Equal(GateVerdict.Pass, Verdict(SysDown(VkNumpad7, ScNumpad7)));
         Verdict(SysUp(VkNumpad7, ScNumpad7));
-        Assert.Equal(GateRule.Toggle, Rule(new KeyMessage(WindowMessage.SysKeyDown, VkHome, LParam(ScNumpad7, extended: true, alt: true))));
+        Assert.Equal(KeyboardRule.Toggle, Rule(KeyMessage.Of(WindowMessage.SysKeyDown, VkHome, LParam(ScNumpad7, extended: true, alt: true))));
         Assert.Equal("Alt+sc 0xE047", captured.Value.Describe(_ => null));
     }
 
@@ -425,7 +425,7 @@ public sealed class KeyboardGateTests
         keyState.Modifiers = new Modifiers { Ctrl = true };
         var decision = gate.Decide(Down(VkJ, ScJ), chatBoxFocused: true);
         Assert.Equal(GateVerdict.Swallow, decision.Verdict);
-        Assert.Equal(GateRule.Captured, decision.Rule);
+        Assert.Equal(KeyboardRule.Captured, decision.Rule);
         Assert.Equal(new ToggleKey(ChordModifiers.Ctrl, ScJ), captured);
         Assert.False(gate.Capturing);
         Assert.Equal(GateVerdict.Swallow, Verdict(Char(0x0A, ScJ)));
@@ -460,7 +460,7 @@ public sealed class KeyboardGateTests
 
         var decision = gate.Decide(Down(VkEscape, 0x01), chatBoxFocused: true);
         Assert.Equal(GateVerdict.Swallow, decision.Verdict);
-        Assert.Equal(GateRule.Captured, decision.Rule);
+        Assert.Equal(KeyboardRule.Captured, decision.Rule);
         Assert.True(done);
         Assert.Null(captured);
         Assert.False(gate.Capturing);
@@ -511,7 +511,7 @@ public sealed class KeyboardGateTests
     private const int ScSlash = 0x35;
 
     /// <summary>One printing key through the gate: keydown, char, release; the char's verdict.</summary>
-    private GateDecision Type(char c, int vk, int sc)
+    private GateDecision.Keyboard Type(char c, int vk, int sc)
     {
         Verdict(Down(vk, sc));
         var decision = gate.Decide(Char(c, sc), chatBoxFocused: true);
@@ -528,13 +528,13 @@ public sealed class KeyboardGateTests
 
         var slash = Type('/', VkOem2, ScSlash);
         Assert.Equal(GateVerdict.Pass, slash.Verdict);
-        Assert.Equal(GateRule.Bypass, slash.Rule);
+        Assert.Equal(KeyboardRule.Bypass, slash.Rule);
         chatBoxEmpty = false;
         Assert.Equal(GateVerdict.Pass, Type('e', 0x45, 0x12).Verdict);
         Assert.Equal(GateVerdict.Pass, Type('c', 0x43, 0x2E).Verdict);
         var space = Type(' ', 0x20, 0x39);
         Assert.Equal(GateVerdict.Pass, space.Verdict);
-        Assert.Equal(GateRule.Bypass, space.Rule);
+        Assert.Equal(KeyboardRule.Bypass, space.Rule);
         Assert.Empty(Fcitx.Asked);
 
         Assert.Equal(GateVerdict.Swallow, Type('k', VkK, ScK).Verdict);
@@ -573,7 +573,7 @@ public sealed class KeyboardGateTests
         Type('/', VkOem2, ScSlash);
         chatBoxEmpty = false;
 
-        Assert.Equal(GateRule.Skipped, gate.Decide(Down(VkReturn, 0x1C), chatBoxFocused: true).Rule);
+        Assert.Equal(KeyboardRule.Skipped, gate.Decide(Down(VkReturn, 0x1C), chatBoxFocused: true).Rule);
         Verdict(Char('\r', 0x1C));
         Verdict(Up(VkReturn, 0x1C));
         Assert.Equal(GateVerdict.Swallow, Type('k', VkK, ScK).Verdict);
@@ -614,9 +614,9 @@ public sealed class KeyboardGateTests
         const int vkDead = 0xBA, scDead = 0x1B;
 
         Assert.Equal(GateVerdict.Swallow, Verdict(Down(vkDead, scDead)));
-        var dead = gate.Decide(new KeyMessage(WindowMessage.DeadChar, 0x00A8, LParam(scDead)), chatBoxFocused: true);
+        var dead = gate.Decide(KeyMessage.Of(WindowMessage.DeadChar, 0x00A8, LParam(scDead)), chatBoxFocused: true);
         Assert.Equal(GateVerdict.Swallow, dead.Verdict);
-        Assert.Equal(GateRule.DeadChar, dead.Rule);
+        Assert.Equal(KeyboardRule.DeadChar, dead.Rule);
         Assert.Equal(GateVerdict.Swallow, Verdict(Up(vkDead, scDead)));
         Assert.Empty(Fcitx.Asked);
 
@@ -629,7 +629,7 @@ public sealed class KeyboardGateTests
     public void A_dead_char_passes_while_the_gate_is_not_acting()
     {
         Assert.Equal(GateVerdict.Pass, Verdict(Down(0xBA, 0x1B)));
-        Assert.Equal(GateVerdict.Pass, Verdict(new KeyMessage(WindowMessage.DeadChar, 0x00A8, LParam(0x1B))));
+        Assert.Equal(GateVerdict.Pass, Verdict(KeyMessage.Of(WindowMessage.DeadChar, 0x00A8, LParam(0x1B))));
     }
 
     [Fact]
@@ -639,12 +639,12 @@ public sealed class KeyboardGateTests
         Fcitx.Handled = true;
 
         Verdict(Down(VkK, ScK));
-        var high = gate.Decide(Char(0xD83D, ScK), chatBoxFocused: true);
+        var high = gate.Decide(SurrogateHalf(0xD83D, ScK), chatBoxFocused: true);
         Assert.Equal(GateVerdict.Pass, high.Verdict);
-        Assert.Equal(GateRule.SurrogateHalf, high.Rule);
-        var low = gate.Decide(Char(0xDE00, ScK), chatBoxFocused: true);
+        Assert.Equal(KeyboardRule.SurrogateHalf, high.Rule);
+        var low = gate.Decide(SurrogateHalf(0xDE00, ScK), chatBoxFocused: true);
         Assert.Equal(GateVerdict.Pass, low.Verdict);
-        Assert.Equal(GateRule.SurrogateHalf, low.Rule);
+        Assert.Equal(KeyboardRule.SurrogateHalf, low.Rule);
         Assert.Equal(GateVerdict.Pass, Verdict(Up(VkK, ScK)));
         Assert.Empty(Fcitx.Asked);
     }
@@ -732,7 +732,7 @@ public sealed class KeyboardGateTests
         var down = gate.Decide(Down(VkV, 0x2F), chatBoxFocused: true);
         Assert.Equal(GateVerdict.Pass, down.Verdict);
         Assert.Equal(KeyClass.Fixed, down.Class);
-        Assert.True(down.Asked);
+        Assert.IsType<GateDecision.Keyboard.Asked>(down);
         Assert.Equal(GateVerdict.Pass, Verdict(Char(0x16 /* ^V */, 0x2F)));
         Assert.Equal(GateVerdict.Pass, Verdict(Up(VkV, 0x2F)));
         Assert.Equal([(uint)'v'], Fcitx.Asked.Select(k => k.KeySym));
@@ -771,9 +771,9 @@ public sealed class KeyboardGateTests
         Fcitx.Handled = true;
 
         Verdict(Down(VkK, ScK));
-        var mouse = gate.Decide(new KeyMessage(0x0200 /* WM_MOUSEMOVE */, 0, 0), chatBoxFocused: true);
+        var mouse = gate.Decide(KeyMessage.Of(0x0200 /* WM_MOUSEMOVE */, 0, 0), chatBoxFocused: true);
         Assert.Equal(GateVerdict.Pass, mouse.Verdict);
-        Assert.Equal(GateRule.NotKeyboard, mouse.Rule);
+        Assert.Equal(KeyboardRule.NotKeyboard, mouse.Rule);
         Assert.Equal(GateVerdict.Swallow, Verdict(Char('k', ScK)));
     }
 
@@ -788,10 +788,10 @@ public sealed class KeyboardGateTests
         Activate();
         session.Forwarding = forwarding;
 
-        foreach (var message in new[] { Down(VkK, ScK), Char('k', ScK), Up(VkK, ScK) })
+        foreach (var message in new KeyMessage[] { Down(VkK, ScK), Char('k', ScK), Up(VkK, ScK) })
         {
             var decision = gate.Decide(message, chatBoxFocused);
-            Assert.Equal(GateRule.Inactive, decision.Rule);
+            Assert.Equal(KeyboardRule.Inactive, decision.Rule);
             Assert.False(decision.Acted);
         }
         Assert.Empty(Fcitx.Asked);
@@ -802,12 +802,12 @@ public sealed class KeyboardGateTests
     {
         keyState.Modifiers = new Modifiers { Alt = true };
         var toggle = gate.Decide(SysDown(VkOem5, ScSection), chatBoxFocused: true);
-        Assert.Equal(GateRule.Toggle, toggle.Rule);
+        Assert.Equal(KeyboardRule.Toggle, toggle.Rule);
         Assert.True(toggle.Acted);
 
         gate.BeginCapture(_ => { });
         var captured = gate.Decide(Down(VkK, ScK), chatBoxFocused: false); // "Press a key" catches it wherever focus is
-        Assert.Equal(GateRule.Captured, captured.Rule);
+        Assert.Equal(KeyboardRule.Captured, captured.Rule);
         Assert.True(captured.Acted);
     }
 
@@ -839,6 +839,6 @@ public sealed class KeyboardGateTests
         Assert.Equal(GateVerdict.Pass, Verdict(Down(VkK, ScK)));
         Assert.Equal(GateVerdict.Pass, Verdict(Char('k', ScK)));
         keyState.Modifiers = new Modifiers { Alt = true };
-        Assert.Equal(GateRule.Toggle, Rule(SysDown(VkOem5, ScSection)));
+        Assert.Equal(KeyboardRule.Toggle, Rule(SysDown(VkOem5, ScSection)));
     }
 }

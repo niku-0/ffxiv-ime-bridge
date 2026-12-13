@@ -25,15 +25,6 @@ internal static class MouseWindowMessage
     public static bool IsFiltered(uint message) => message is >= LButtonDown and <= XButtonDblClk;
 }
 
-internal enum MouseMessageKind
-{
-    NotMouse,
-    /// <summary>A button down — or a double-click, which Windows posts in place of the second down.</summary>
-    Press,
-    Release,
-    Wheel,
-}
-
 /// <summary>The X buttons are one to the gate: which of the two is in the high word of <c>wParam</c> and does not matter.</summary>
 internal enum MouseButton
 {
@@ -45,37 +36,84 @@ internal enum MouseButton
 
 /// <summary>
 /// A mouse message as the game's message pump sees it, with its point in
-/// client pixels — the overlay's coordinates. A button message's point is
-/// <c>lParam</c>'s; the wheel's is in screen pixels on the wire and the hook
-/// converts it (<see cref="PointOf"/> only unpacks). Pure: no Win32 calls.
+/// client pixels — the overlay's coordinates — as one of its kinds:
+/// <see cref="Press"/> or <see cref="Release"/> (with a <see cref="MouseButton"/>),
+/// <see cref="Wheel"/> (with its travel) or <see cref="NotMouse"/>. A button
+/// message's point is <c>lParam</c>'s; the wheel's is in screen pixels on the
+/// wire and the hook converts it (<see cref="PointOf"/> only unpacks).
+/// Closed: <see cref="Match{T}"/> has one function per kind. Pure: no Win32 calls.
 /// </summary>
-internal readonly record struct MouseMessage(uint Message, nuint WParam, Vector2 Point)
+internal abstract record MouseMessage
 {
-    public MouseMessageKind Kind => Message switch
+    private MouseMessage(uint message, Vector2 point)
     {
-        MouseWindowMessage.LButtonDown or MouseWindowMessage.RButtonDown or MouseWindowMessage.MButtonDown or MouseWindowMessage.XButtonDown
-            or MouseWindowMessage.LButtonDblClk or MouseWindowMessage.RButtonDblClk or MouseWindowMessage.MButtonDblClk or MouseWindowMessage.XButtonDblClk => MouseMessageKind.Press,
-        MouseWindowMessage.LButtonUp or MouseWindowMessage.RButtonUp or MouseWindowMessage.MButtonUp or MouseWindowMessage.XButtonUp => MouseMessageKind.Release,
-        MouseWindowMessage.MouseWheel => MouseMessageKind.Wheel,
-        _ => MouseMessageKind.NotMouse,
+        Message = message;
+        Point = point;
+    }
+
+    public uint Message { get; }
+    public Vector2 Point { get; }
+
+    /// <summary>Decodes the raw message into its kind.</summary>
+    public static MouseMessage Of(uint message, nuint wParam, Vector2 point) => message switch
+    {
+        MouseWindowMessage.LButtonDown or MouseWindowMessage.LButtonDblClk => new Press(message, point, MouseButton.Left),
+        MouseWindowMessage.RButtonDown or MouseWindowMessage.RButtonDblClk => new Press(message, point, MouseButton.Right),
+        MouseWindowMessage.MButtonDown or MouseWindowMessage.MButtonDblClk => new Press(message, point, MouseButton.Middle),
+        MouseWindowMessage.XButtonDown or MouseWindowMessage.XButtonDblClk => new Press(message, point, MouseButton.X),
+        MouseWindowMessage.LButtonUp => new Release(message, point, MouseButton.Left),
+        MouseWindowMessage.RButtonUp => new Release(message, point, MouseButton.Right),
+        MouseWindowMessage.MButtonUp => new Release(message, point, MouseButton.Middle),
+        MouseWindowMessage.XButtonUp => new Release(message, point, MouseButton.X),
+        MouseWindowMessage.MouseWheel => new Wheel(message, point, (short)((wParam >> 16) & 0xFFFF)),
+        _ => new NotMouse(message, point),
     };
 
-    /// <summary>The button of a press or release; <see cref="MouseButton.Left"/> for anything else.</summary>
-    public MouseButton Button => Message switch
-    {
-        MouseWindowMessage.RButtonDown or MouseWindowMessage.RButtonUp or MouseWindowMessage.RButtonDblClk => MouseButton.Right,
-        MouseWindowMessage.MButtonDown or MouseWindowMessage.MButtonUp or MouseWindowMessage.MButtonDblClk => MouseButton.Middle,
-        MouseWindowMessage.XButtonDown or MouseWindowMessage.XButtonUp or MouseWindowMessage.XButtonDblClk => MouseButton.X,
-        _ => MouseButton.Left,
-    };
-
-    /// <summary>The wheel's travel, in the high word of <c>wParam</c>: positive away from the user (up), a notch is 120.</summary>
-    public int WheelDelta => (short)((WParam >> 16) & 0xFFFF);
+    public abstract T Match<T>(Func<NotMouse, T> notMouse, Func<Press, T> press, Func<Release, T> release, Func<Wheel, T> wheel);
 
     /// <summary>The signed x and y words a mouse message's <c>lParam</c> packs.</summary>
     public static Vector2 PointOf(nint lParam) => new((short)(lParam & 0xFFFF), (short)((lParam >> 16) & 0xFFFF));
 
-    public override string ToString()
+    /// <summary>Not a button or the wheel.</summary>
+    public sealed record NotMouse : MouseMessage
+    {
+        public NotMouse(uint message, Vector2 point) : base(message, point)
+        {
+        }
+
+        public override T Match<T>(Func<NotMouse, T> notMouse, Func<Press, T> press, Func<Release, T> release, Func<Wheel, T> wheel) => notMouse(this);
+    }
+
+    /// <summary>A button down — or a double-click, which Windows posts in place of the second down.</summary>
+    public sealed record Press : MouseMessage
+    {
+        public Press(uint message, Vector2 point, MouseButton button) : base(message, point) => Button = button;
+
+        public MouseButton Button { get; }
+
+        public override T Match<T>(Func<NotMouse, T> notMouse, Func<Press, T> press, Func<Release, T> release, Func<Wheel, T> wheel) => press(this);
+    }
+
+    public sealed record Release : MouseMessage
+    {
+        public Release(uint message, Vector2 point, MouseButton button) : base(message, point) => Button = button;
+
+        public MouseButton Button { get; }
+
+        public override T Match<T>(Func<NotMouse, T> notMouse, Func<Press, T> press, Func<Release, T> release, Func<Wheel, T> wheel) => release(this);
+    }
+
+    public sealed record Wheel : MouseMessage
+    {
+        public Wheel(uint message, Vector2 point, int delta) : base(message, point) => Delta = delta;
+
+        /// <summary>The wheel's travel, in the high word of <c>wParam</c>: positive away from the user (up), a notch is 120.</summary>
+        public int Delta { get; }
+
+        public override T Match<T>(Func<NotMouse, T> notMouse, Func<Press, T> press, Func<Release, T> release, Func<Wheel, T> wheel) => wheel(this);
+    }
+
+    public sealed override string ToString()
     {
         var name = Message switch
         {
@@ -94,7 +132,7 @@ internal readonly record struct MouseMessage(uint Message, nuint WParam, Vector2
             MouseWindowMessage.XButtonDblClk => "XBUTTONDBLCLK",
             _ => $"WM_0x{Message:X4}",
         };
-        var delta = Kind == MouseMessageKind.Wheel ? $" {WheelDelta:+#;-#;0}" : "";
+        var delta = this is Wheel wheel ? $" {wheel.Delta:+#;-#;0}" : "";
         return $"{name}{delta} ({Point.X:0},{Point.Y:0})";
     }
 }

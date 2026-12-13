@@ -10,7 +10,7 @@ internal static class Overflow
 {
     private const int BytesPerKana = 3;
 
-    public static string Describe(SplicePlan plan, ChatBoxLimits limits)
+    public static string Describe(SplicePlan.Overflow plan, ChatBoxLimits limits)
     {
         var parts = new List<string>(2);
         if (plan.CharsOver > 0) parts.Add($"{Count(plan.CharsOver, "character")} over the limit of {limits.MaxChars} characters");

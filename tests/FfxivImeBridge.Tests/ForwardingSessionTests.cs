@@ -36,7 +36,7 @@ public sealed class ForwardingSessionTests
         for (var i = 0; i < count; i++)
         {
             Context.Replies.Enqueue(Silence());
-            Assert.Equal(KeyOutcome.TimedOut, (on ?? session).Ask(K).Outcome);
+            Assert.IsType<KeyAnswer.TimedOut>((on ?? session).Ask(K));
         }
     }
 
@@ -61,7 +61,7 @@ public sealed class ForwardingSessionTests
     {
         AskUnanswered(2);
         Context.Replies.Enqueue(Task.FromResult(true)); // not a timer: a slow CI runner once let a 1 ms delay outlast the 20 ms timeout
-        Assert.Equal(KeyOutcome.Consumed, session.Ask(K).Outcome);
+        Assert.IsType<KeyAnswer.Consumed>(session.Ask(K));
         AskUnanswered(2);
         Assert.False(session.Degraded);
     }
@@ -72,7 +72,7 @@ public sealed class ForwardingSessionTests
         for (var i = 0; i < 3; i++)
         {
             Context.Replies.Enqueue(Task.FromException<bool>(new IOException("connection closed")));
-            Assert.Equal(KeyOutcome.TimedOut, session.Ask(K).Outcome);
+            Assert.IsType<KeyAnswer.TimedOut>(session.Ask(K));
         }
         Assert.True(session.Degraded);
     }
@@ -84,9 +84,8 @@ public sealed class ForwardingSessionTests
         Context.Replies.Enqueue(Task.FromResult(false));
 
         var consumed = session.Ask(K);
-        Assert.Equal(KeyOutcome.Consumed, consumed.Outcome);
-        Assert.NotNull(consumed.WaitMs);
-        Assert.Equal(KeyOutcome.Declined, session.Ask(K).Outcome);
+        Assert.IsType<KeyAnswer.Consumed>(consumed);
+        Assert.IsType<KeyAnswer.Declined>(session.Ask(K));
         Assert.Equal(2, Context.Asked.Count);
     }
 
@@ -109,7 +108,7 @@ public sealed class ForwardingSessionTests
         session.ObserveFocus(chatBoxFocused: true);
         LoseFcitx(connectionDies);
 
-        for (var i = 0; i < 3; i++) Assert.Equal(new KeyAnswer(KeyOutcome.Declined, null), session.Ask(K));
+        for (var i = 0; i < 3; i++) Assert.Equal(new KeyAnswer.NotAsked(), session.Ask(K));
         Assert.Empty(Context.Asked);
     }
 

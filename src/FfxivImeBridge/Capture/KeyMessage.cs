@@ -76,43 +76,48 @@ internal static class VirtualKey
     public const int WineAltGr = 0xE4;
 }
 
-internal enum KeyMessageKind
-{
-    NotKeyboard,
-    KeyDown,
-    KeyUp,
-    /// <summary><c>WM_CHAR</c>, <c>WM_SYSCHAR</c> or <c>WM_UNICHAR</c>: the layout-translated character a press produced.</summary>
-    Char,
-    DeadChar,
-}
-
 /// <summary>
 /// A window message as the game's message pump sees it, decoded the way
-/// <c>WM_KEYDOWN</c>/<c>WM_CHAR</c> pack their parameters. Pure: no Win32 calls.
+/// <c>WM_KEYDOWN</c>/<c>WM_CHAR</c> pack their parameters, as one of its kinds:
+/// <see cref="Key.Down"/>, <see cref="Key.Up"/>, <see cref="Char"/>,
+/// <see cref="SurrogateHalf"/>, <see cref="DeadChar"/> or <see cref="NotKeyboard"/>.
+/// Each kind holds only what it has (a virtual key for a key, a code point for
+/// a char). Closed: <see cref="Match{T}"/> has one function per kind. Pure: no
+/// Win32 calls.
 /// </summary>
-internal readonly record struct KeyMessage(uint Message, nuint WParam, nint LParam)
+internal abstract record KeyMessage
 {
-    public KeyMessageKind Kind => Message switch
+    private KeyMessage(uint message, nuint wParam, nint lParam)
     {
-        WindowMessage.KeyDown or WindowMessage.SysKeyDown => KeyMessageKind.KeyDown,
-        WindowMessage.KeyUp or WindowMessage.SysKeyUp => KeyMessageKind.KeyUp,
-        WindowMessage.Char or WindowMessage.SysChar or WindowMessage.UniChar => KeyMessageKind.Char,
-        WindowMessage.DeadChar or WindowMessage.SysDeadChar => KeyMessageKind.DeadChar,
-        _ => KeyMessageKind.NotKeyboard,
+        Message = message;
+        WParam = wParam;
+        LParam = lParam;
+    }
+
+    public uint Message { get; }
+    public nuint WParam { get; }
+    public nint LParam { get; }
+
+    /// <summary>Decodes the raw message into its kind.</summary>
+    public static KeyMessage Of(uint message, nuint wParam, nint lParam) => message switch
+    {
+        WindowMessage.KeyDown or WindowMessage.SysKeyDown => new Key.Down(message, wParam, lParam),
+        WindowMessage.KeyUp or WindowMessage.SysKeyUp => new Key.Up(message, wParam, lParam),
+        // A WM_CHAR carrying half of a UTF-16 surrogate pair. No Windows layout under Wine produces one, and a
+        // half cannot be asked or passed alone: the Gate logs it and passes it, with no pairing logic.
+        WindowMessage.Char or WindowMessage.SysChar when wParam is >= 0xD800 and <= 0xDFFF => new SurrogateHalf(message, wParam, lParam),
+        WindowMessage.Char or WindowMessage.SysChar or WindowMessage.UniChar => new Char(message, wParam, lParam),
+        WindowMessage.DeadChar or WindowMessage.SysDeadChar => new DeadChar(message, wParam, lParam),
+        _ => new NotKeyboard(message, wParam, lParam),
     };
 
-    /// <summary>Virtual-key code of a key-down/up message.</summary>
-    public int VirtualKey => (int)(WParam & 0xFF);
-
-    /// <summary>Code point of a char message (UTF-16 unit for <c>WM_CHAR</c>, UTF-32 for <c>WM_UNICHAR</c>).</summary>
-    public uint CodePoint => (uint)WParam;
-
-    /// <summary>
-    /// A <c>WM_CHAR</c> carrying half of a UTF-16 surrogate pair. No Windows layout
-    /// under Wine produces one, and a half cannot be asked or passed alone: the
-    /// Gate logs it and passes it, with no pairing logic.
-    /// </summary>
-    public bool IsSurrogateHalf => Message is (WindowMessage.Char or WindowMessage.SysChar) && WParam is >= 0xD800 and <= 0xDFFF;
+    public abstract T Match<T>(
+        Func<NotKeyboard, T> notKeyboard,
+        Func<Key.Down, T> keyDown,
+        Func<Key.Up, T> keyUp,
+        Func<Char, T> character,
+        Func<SurrogateHalf, T> surrogateHalf,
+        Func<DeadChar, T> deadChar);
 
     /// <summary>PC set-1 scancode, bits 16–23. What <c>KeyCode.FromWindowsScanCode</c> wants.</summary>
     public int ScanCode => (int)((LParam >> 16) & 0xFF);
@@ -129,10 +134,90 @@ internal readonly record struct KeyMessage(uint Message, nuint WParam, nint LPar
     /// <summary>Context code: Alt was down when the message was generated.</summary>
     public bool AltHeld => (LParam & (1L << 29)) != 0;
 
-    /// <summary>Previous key state was down; on a key-down message this is auto-repeat.</summary>
-    public bool IsRepeat => (LParam & (1L << 30)) != 0;
+    /// <summary>Not a keyboard message.</summary>
+    public sealed record NotKeyboard : KeyMessage
+    {
+        public NotKeyboard(uint message, nuint wParam, nint lParam) : base(message, wParam, lParam)
+        {
+        }
 
-    public override string ToString()
+        public override T Match<T>(Func<NotKeyboard, T> notKeyboard, Func<Key.Down, T> keyDown, Func<Key.Up, T> keyUp, Func<Char, T> character, Func<SurrogateHalf, T> surrogateHalf, Func<DeadChar, T> deadChar) => notKeyboard(this);
+    }
+
+    /// <summary>A key-down or key-up message: the key it is about.</summary>
+    public abstract record Key : KeyMessage
+    {
+        private Key(uint message, nuint wParam, nint lParam) : base(message, wParam, lParam)
+        {
+        }
+
+        /// <summary>Virtual-key code.</summary>
+        public int VirtualKey => (int)(WParam & 0xFF);
+
+        public abstract T Match<T>(Func<Down, T> down, Func<Up, T> up);
+
+        public sealed record Down : Key
+        {
+            public Down(uint message, nuint wParam, nint lParam) : base(message, wParam, lParam)
+            {
+            }
+
+            /// <summary>Previous key state was down: auto-repeat.</summary>
+            public bool IsRepeat => (LParam & (1L << 30)) != 0;
+
+            public override T Match<T>(Func<Down, T> down, Func<Up, T> up) => down(this);
+            public override T Match<T>(Func<NotKeyboard, T> notKeyboard, Func<Down, T> keyDown, Func<Up, T> keyUp, Func<Char, T> character, Func<SurrogateHalf, T> surrogateHalf, Func<DeadChar, T> deadChar) => keyDown(this);
+        }
+
+        public sealed record Up : Key
+        {
+            public Up(uint message, nuint wParam, nint lParam) : base(message, wParam, lParam)
+            {
+            }
+
+            public override T Match<T>(Func<Down, T> down, Func<Up, T> up) => up(this);
+            public override T Match<T>(Func<NotKeyboard, T> notKeyboard, Func<Down, T> keyDown, Func<Up, T> keyUp, Func<Char, T> character, Func<SurrogateHalf, T> surrogateHalf, Func<DeadChar, T> deadChar) => keyUp(this);
+        }
+    }
+
+    /// <summary><c>WM_CHAR</c>, <c>WM_SYSCHAR</c> or <c>WM_UNICHAR</c>: the layout-translated character a press produced.</summary>
+    public sealed record Char : KeyMessage
+    {
+        public Char(uint message, nuint wParam, nint lParam) : base(message, wParam, lParam)
+        {
+        }
+
+        /// <summary>Code point (UTF-16 unit for <c>WM_CHAR</c>, UTF-32 for <c>WM_UNICHAR</c>).</summary>
+        public uint CodePoint => (uint)WParam;
+
+        public override T Match<T>(Func<NotKeyboard, T> notKeyboard, Func<Key.Down, T> keyDown, Func<Key.Up, T> keyUp, Func<Char, T> character, Func<SurrogateHalf, T> surrogateHalf, Func<DeadChar, T> deadChar) => character(this);
+    }
+
+    /// <summary>A <c>WM_CHAR</c> carrying half of a UTF-16 surrogate pair.</summary>
+    public sealed record SurrogateHalf : KeyMessage
+    {
+        public SurrogateHalf(uint message, nuint wParam, nint lParam) : base(message, wParam, lParam)
+        {
+        }
+
+        public uint CodePoint => (uint)WParam;
+
+        public override T Match<T>(Func<NotKeyboard, T> notKeyboard, Func<Key.Down, T> keyDown, Func<Key.Up, T> keyUp, Func<Char, T> character, Func<SurrogateHalf, T> surrogateHalf, Func<DeadChar, T> deadChar) => surrogateHalf(this);
+    }
+
+    /// <summary><c>WM_DEADCHAR</c> or <c>WM_SYSDEADCHAR</c>: an accent waiting for the letter it goes on.</summary>
+    public sealed record DeadChar : KeyMessage
+    {
+        public DeadChar(uint message, nuint wParam, nint lParam) : base(message, wParam, lParam)
+        {
+        }
+
+        public uint CodePoint => (uint)WParam;
+
+        public override T Match<T>(Func<NotKeyboard, T> notKeyboard, Func<Key.Down, T> keyDown, Func<Key.Up, T> keyUp, Func<Char, T> character, Func<SurrogateHalf, T> surrogateHalf, Func<DeadChar, T> deadChar) => deadChar(this);
+    }
+
+    public sealed override string ToString()
     {
         var sb = new StringBuilder();
         sb.Append(Message switch
@@ -149,25 +234,26 @@ internal readonly record struct KeyMessage(uint Message, nuint WParam, nint LPar
             _ => $"WM_0x{Message:X4}",
         });
 
-        switch (Kind)
-        {
-            case KeyMessageKind.KeyDown or KeyMessageKind.KeyUp:
-                sb.Append($" vk=0x{VirtualKey:X2}");
-                break;
-            case KeyMessageKind.Char or KeyMessageKind.DeadChar:
-                sb.Append($" U+{CodePoint:X4}");
-                if (CodePoint >= 0x20 && CodePoint != 0x7F && Rune.IsValid(CodePoint))
-                    sb.Append($" '{new Rune(CodePoint)}'");
-                break;
-            case KeyMessageKind.NotKeyboard:
-            default:
-                return sb.ToString();
-        }
+        var named = Match(
+            notKeyboard: _ => false,
+            keyDown: key => { sb.Append($" vk=0x{key.VirtualKey:X2}"); return true; },
+            keyUp: key => { sb.Append($" vk=0x{key.VirtualKey:X2}"); return true; },
+            character: c => { AppendCodePoint(sb, c.CodePoint); return true; },
+            surrogateHalf: c => { AppendCodePoint(sb, c.CodePoint); return true; },
+            deadChar: c => { AppendCodePoint(sb, c.CodePoint); return true; });
+        if (!named) return sb.ToString();
 
         sb.Append($" sc=0x{ScanCode:X2}");
         if (IsExtended) sb.Append(" ext");
         if (AltHeld) sb.Append(" alt");
-        if (IsRepeat && Kind == KeyMessageKind.KeyDown) sb.Append(" repeat");
+        if (this is Key.Down { IsRepeat: true }) sb.Append(" repeat");
         return sb.ToString();
+    }
+
+    private static void AppendCodePoint(StringBuilder sb, uint codePoint)
+    {
+        sb.Append($" U+{codePoint:X4}");
+        if (codePoint >= 0x20 && codePoint != 0x7F && Rune.IsValid(codePoint))
+            sb.Append($" '{new Rune(codePoint)}'");
     }
 }

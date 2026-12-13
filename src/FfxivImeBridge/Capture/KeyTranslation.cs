@@ -11,8 +11,6 @@ internal enum KeyClass
     Fixed,
     /// <summary>Shift, Ctrl, Alt, Win or a lock key on its own: sent, never asked, always passed.</summary>
     Modifier,
-    /// <summary><c>WM_DEADCHAR</c>: swallowed silently; the composed character follows as a <c>WM_CHAR</c>.</summary>
-    DeadChar,
 }
 
 /// <summary>
@@ -25,25 +23,13 @@ internal static class KeyTranslation
     private const int ScRightShift = 0x36;
 
     /// <summary>
-    /// The class of a key-down or key-up message's key, or <see cref="KeyClass.DeadChar"/>.
-    /// A release is classified from the modifiers as they stand at the release; that
-    /// is only stable for <see cref="KeyClass.Modifier"/> keys — any other release
-    /// goes where its press went, and its event is the press's <see cref="KeyEvent.AsRelease"/>.
+    /// The class of a key-down or key-up message's key. A release is classified
+    /// from the modifiers as they stand at the release; that is only stable for
+    /// <see cref="KeyClass.Modifier"/> keys — any other release goes where its
+    /// press went, and its event is the press's <see cref="KeyEvent.AsRelease"/>.
     /// </summary>
-    public static KeyClass Classify(KeyMessage message, Modifiers modifiers)
+    public static KeyClass Classify(KeyMessage.Key message, Modifiers modifiers)
     {
-        switch (message.Kind)
-        {
-            case KeyMessageKind.DeadChar:
-                return KeyClass.DeadChar;
-            case KeyMessageKind.KeyDown or KeyMessageKind.KeyUp:
-                break;
-            case KeyMessageKind.NotKeyboard:
-            case KeyMessageKind.Char:
-            default:
-                throw new ArgumentException($"{message} has no key to classify", nameof(message));
-        }
-
         var vk = message.VirtualKey;
         if (IsModifierKey(vk)) return KeyClass.Modifier;
         if (!IsTextKey(vk)) return KeyClass.Fixed;
@@ -58,40 +44,37 @@ internal static class KeyTranslation
     /// point, keycode from the char's own lParam, modifiers as read. A control
     /// character's char (Enter's U+000D, Ctrl+V's U+0016) translates too, but the Gate
     /// never asks at one: it goes where its <see cref="KeyClass.Fixed"/> keydown went.
-    /// <see langword="null"/> for a surrogate half (see <see cref="KeyMessage.IsSurrogateHalf"/>).
     /// </summary>
-    public static KeyEvent? FromChar(KeyMessage message, Modifiers modifiers, uint? time = null)
-    {
-        if (message.Kind != KeyMessageKind.Char)
-            throw new ArgumentException($"{message} is not a char message", nameof(message));
-        if (message.IsSurrogateHalf)
-            return null;
-
-        return new KeyEvent(
-            KeySym.FromCodePoint((int)message.CodePoint),
-            KeyCodeOf(message),
-            modifiers.For(message).ToKeyState(),
-            IsRelease: false,
-            time ?? Timestamp());
-    }
+    public static KeyEvent FromChar(KeyMessage.Char message, Modifiers modifiers, uint? time = null) => new(
+        KeySym.FromCodePoint((int)message.CodePoint),
+        KeyCodeOf(message),
+        modifiers.For(message).ToKeyState(),
+        IsRelease: false,
+        time ?? Timestamp());
 
     /// <summary>
     /// The event for a <see cref="KeyClass.Fixed"/> or <see cref="KeyClass.Modifier"/>
     /// keydown, or a <see cref="KeyClass.Modifier"/> key-up: the X keysym of a
     /// non-printing key, the Latin keysym of a Ctrl/Alt+letter/digit chord
     /// (layout-independent), <see cref="KeySym.VoidSymbol"/> for a chord on a
-    /// layout-specific key; keycode from the scancode. Not for a
-    /// <see cref="KeyClass.Printing"/> key, whose press comes from its <c>WM_CHAR</c>
-    /// (<see cref="FromChar"/>), nor for any other release, which is the stored
-    /// press's <see cref="KeyEvent.AsRelease"/> — its modifiers may have changed since.
+    /// layout-specific key; keycode from the scancode. Null where the keysym is
+    /// not known at this message: a <see cref="KeyClass.Printing"/> key, whose
+    /// press comes from its <c>WM_CHAR</c> (<see cref="FromChar"/>), and any other
+    /// release, which is the stored press's <see cref="KeyEvent.AsRelease"/> — its
+    /// modifiers may have changed since.
     /// </summary>
-    public static KeyEvent FromKey(KeyMessage message, Modifiers modifiers, uint? time = null)
-    {
-        var keyClass = Classify(message, modifiers);
-        var translatable = keyClass == KeyClass.Modifier || (keyClass == KeyClass.Fixed && message.Kind == KeyMessageKind.KeyDown);
-        if (!translatable)
-            throw new InvalidOperationException($"{message} is {keyClass}: its keysym is not known at this message");
+    public static KeyEvent? FromKey(KeyMessage.Key message, Modifiers modifiers, uint? time = null) =>
+        message.Match<KeyEvent?>(
+            down: down => Classify(down, modifiers) is KeyClass.Printing ? null : Translate(down, modifiers, time),
+            up: up => Classify(up, modifiers) is KeyClass.Modifier ? Translate(up, modifiers, time) : null);
 
+    /// <summary>
+    /// <see cref="FromKey"/> for a message the caller has already classified as
+    /// translatable at this message: the gate's <see cref="KeyClass.Fixed"/>
+    /// keydowns and its modifiers.
+    /// </summary>
+    public static KeyEvent Translate(KeyMessage.Key message, Modifiers modifiers, uint? time = null)
+    {
         var held = modifiers.For(message);
         var upper = held.Shift ^ held.CapsLock;
 
@@ -99,7 +82,7 @@ internal static class KeyTranslation
             KeySymOf(message.VirtualKey, message.ScanCode, message.IsExtended, upper),
             KeyCodeOf(message),
             held.ToKeyState(),
-            message.Kind == KeyMessageKind.KeyUp,
+            message is KeyMessage.Key.Up,
             time ?? Timestamp());
     }
 
@@ -108,7 +91,7 @@ internal static class KeyTranslation
     /// F-keys pass without asking while no Composition is active — unless Ctrl or
     /// Alt is held (Ctrl+Space and the like are always asked). Spec "Keyboard capture".
     /// </summary>
-    public static bool SkipsOutsideComposition(KeyMessage message, Modifiers modifiers)
+    public static bool SkipsOutsideComposition(KeyMessage.Key message, Modifiers modifiers)
     {
         if (modifiers.For(message).IsChorded)
             return false;

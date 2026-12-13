@@ -15,19 +15,43 @@ internal enum DegradedCause
     ConnectionLost,
 }
 
-/// <summary>What became of a key fcitx5 was asked about.</summary>
-internal enum KeyOutcome
+/// <summary>
+/// The answer to <see cref="ForwardingSession.Ask"/>: what became of a key
+/// fcitx5 was asked about, with how long the wait took — or <see cref="NotAsked"/>,
+/// which has no wait. Closed: <see cref="Match{T}"/> has one function per case.
+/// </summary>
+internal abstract record KeyAnswer
 {
-    /// <summary>fcitx5 took the key.</summary>
-    Consumed,
-    /// <summary>fcitx5 let the key go, or there was nothing to ask.</summary>
-    Declined,
-    /// <summary>No answer within the ask timeout, or the call faulted (ADR-0002).</summary>
-    TimedOut,
-}
+    private KeyAnswer()
+    {
+    }
 
-/// <summary>The answer to <see cref="ForwardingSession.Ask"/>. <see cref="WaitMs"/> is set iff fcitx5 was actually asked.</summary>
-internal readonly record struct KeyAnswer(KeyOutcome Outcome, double? WaitMs);
+    public abstract T Match<T>(Func<Consumed, T> consumed, Func<Declined, T> declined, Func<TimedOut, T> timedOut, Func<NotAsked, T> notAsked);
+
+    /// <summary>fcitx5 took the key.</summary>
+    public sealed record Consumed(double WaitMs) : KeyAnswer
+    {
+        public override T Match<T>(Func<Consumed, T> consumed, Func<Declined, T> declined, Func<TimedOut, T> timedOut, Func<NotAsked, T> notAsked) => consumed(this);
+    }
+
+    /// <summary>fcitx5 let the key go.</summary>
+    public sealed record Declined(double WaitMs) : KeyAnswer
+    {
+        public override T Match<T>(Func<Consumed, T> consumed, Func<Declined, T> declined, Func<TimedOut, T> timedOut, Func<NotAsked, T> notAsked) => declined(this);
+    }
+
+    /// <summary>No answer within the ask timeout, or the call faulted (ADR-0002).</summary>
+    public sealed record TimedOut(double WaitMs) : KeyAnswer
+    {
+        public override T Match<T>(Func<Consumed, T> consumed, Func<Declined, T> declined, Func<TimedOut, T> timedOut, Func<NotAsked, T> notAsked) => timedOut(this);
+    }
+
+    /// <summary>There was nothing to ask: no call was made and nothing waited for.</summary>
+    public sealed record NotAsked : KeyAnswer
+    {
+        public override T Match<T>(Func<Consumed, T> consumed, Func<Declined, T> declined, Func<TimedOut, T> timedOut, Func<NotAsked, T> notAsked) => notAsked(this);
+    }
+}
 
 /// <summary>
 /// The plugin's one Input Context, tied to the Chat Box's focus, and the
@@ -51,11 +75,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
     private readonly ConcurrentQueue<string> commits = new();
     private readonly CancellationTokenSource disposal = new();
     private readonly TimeSpan askTimeout;
-    private IInputContextClient? context;
-    private Action<InputMethodInfo>? onInputMethodChanged;
-    private Action<string>? onCommitted;
-    private Task<IInputContextClient>? recreation;
-    private DegradedCause? degraded;
+    private SessionLink link;
     private bool fcitxOnBus = true;
     private bool forwarding;
     private bool chatBoxFocused;
@@ -71,7 +91,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
         factory.AvailabilityChanged += available => queue.Post(() => OnAvailabilityChanged(available));
         factory.ConnectionLost += reason => queue.Post(() => OnConnectionLost(reason));
         factory.TrayIconChanged += () => queue.Post(ReadTrayIcon);
-        Attach(context);
+        link = new SessionLink.Healthy(Attach(context));
     }
 
     /// <summary>Creates the first Input Context and the session around it.</summary>
@@ -97,10 +117,10 @@ internal sealed class ForwardingSession : IAsyncDisposable
     }
 
     /// <summary>Forwarding with nothing behind it: fcitx5 gone or not answering. Lifts on the next Chat Box focus gain, except <see cref="ConnectionLost"/>.</summary>
-    public bool Degraded => degraded is not null;
+    public bool Degraded => link.IsDegraded;
 
     /// <summary>Degraded because the connection died: only a Reconnect lifts it.</summary>
-    public bool ConnectionLost => degraded == DegradedCause.ConnectionLost;
+    public bool ConnectionLost => link is SessionLink.ConnectionLost;
 
     /// <summary>
     /// There is nothing on the other end to talk to: fcitx5 left the bus (it
@@ -108,10 +128,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
     /// anyway would be addressed to an unowned name, and the bus would start
     /// fcitx5 for it.
     /// </summary>
-    private bool NothingToTell => degraded is DegradedCause.BusLost or DegradedCause.ConnectionLost;
-
-    /// <summary>The context to talk to; null when there is <see cref="NothingToTell"/> or no context attached.</summary>
-    private IInputContextClient? ReachableContext => NothingToTell ? null : context;
+    private bool NothingToTell => link.Match(_ => false, _ => false, _ => true, _ => true, _ => false);
 
     /// <summary>Forwarding with fcitx5 behind it.</summary>
     public bool GateActive => Forwarding && !Degraded;
@@ -136,10 +153,10 @@ internal sealed class ForwardingSession : IAsyncDisposable
     public CompositionState Composition { get; private set; } = CompositionState.Idle;
 
     /// <summary>Whether fcitx5 owns typed keys right now: there is a preedit or a candidate list.</summary>
-    public bool IsComposing => context?.State.IsComposing ?? false;
+    public bool IsComposing => link.Attached?.Client.State.IsComposing ?? false;
 
     /// <summary>Copies the context's state into <see cref="Composition"/>. Game thread.</summary>
-    public void TakeSnapshot() => Composition = context?.State ?? CompositionState.Idle;
+    public void TakeSnapshot() => Composition = link.Attached?.Client.State ?? CompositionState.Idle;
 
     /// <summary>Chat Box focus as last observed, for the Indicator.</summary>
     public bool ChatBoxFocused => chatBoxFocused;
@@ -154,12 +171,12 @@ internal sealed class ForwardingSession : IAsyncDisposable
     /// The waited call (ADR-0002). Game thread; blocks up to the ask timeout.
     /// <see cref="TimeoutsBeforeDegraded"/> timeouts in a row enter
     /// Degraded(Timeouts); an answer, or entering Degraded, starts the count again.
-    /// With nothing to talk to it answers <see cref="KeyOutcome.Declined"/>
-    /// unasked: no call, no wait, nothing counted.
+    /// With nothing to talk to it answers <see cref="KeyAnswer.NotAsked"/>:
+    /// no call, no wait, nothing counted.
     /// </summary>
     public KeyAnswer Ask(KeyEvent key)
     {
-        if (ReachableContext is not { } reachable) return new KeyAnswer(KeyOutcome.Declined, null);
+        if (link.Reachable is not { } reachable) return new KeyAnswer.NotAsked();
         var call = reachable.ProcessKeyAsync(key);
         var started = Stopwatch.GetTimestamp();
         bool answered;
@@ -180,21 +197,21 @@ internal sealed class ForwardingSession : IAsyncDisposable
                 consecutiveTimeouts = 0;
                 MarkDegraded(DegradedCause.Timeouts);
             }
-            return new KeyAnswer(KeyOutcome.TimedOut, waited);
+            return new KeyAnswer.TimedOut(waited);
         }
         consecutiveTimeouts = 0;
-        return new KeyAnswer(call.Result ? KeyOutcome.Consumed : KeyOutcome.Declined, waited);
+        return call.Result ? new KeyAnswer.Consumed(waited) : new KeyAnswer.Declined(waited);
     }
 
     /// <summary>A key fcitx5 is told about but not asked about: modifier presses, and the release of every press it was told about.</summary>
-    public void Tell(KeyEvent key) => ReachableContext?.SendKey(key);
+    public void Tell(KeyEvent key) => link.Reachable?.SendKey(key);
 
     /// <summary>Mouse selection (ADR-0003): the candidate at <paramref name="index"/> on the current page, as fcitx5's own panel would.</summary>
-    public void SelectCandidate(int index) => ReachableContext?.SelectCandidate(index);
+    public void SelectCandidate(int index) => link.Reachable?.SelectCandidate(index);
 
-    public void NextPage() => ReachableContext?.NextPage();
+    public void NextPage() => link.Reachable?.NextPage();
 
-    public void PreviousPage() => ReachableContext?.PreviousPage();
+    public void PreviousPage() => link.Reachable?.PreviousPage();
 
     /// <summary>
     /// Enter Degraded. One chat line per entry; a worse cause on top of a lesser
@@ -203,9 +220,17 @@ internal sealed class ForwardingSession : IAsyncDisposable
     /// </summary>
     private void MarkDegraded(DegradedCause cause)
     {
-        if (degraded is { } current && current >= cause) return;
-        var entering = degraded is null;
-        degraded = cause;
+        if (link.Attached is not { } attached) return; // Closed: nothing left to degrade
+        var next = cause switch
+        {
+            DegradedCause.Timeouts => new SessionLink.NotAnswering(attached),
+            DegradedCause.BusLost => new SessionLink.BusLost(attached, null),
+            DegradedCause.ConnectionLost => (SessionLink)new SessionLink.ConnectionLost(attached),
+            _ => throw new ArgumentOutOfRangeException(nameof(cause), cause, null),
+        };
+        if (link.Severity >= next.Severity) return;
+        var entering = !link.IsDegraded;
+        link = next;
         log($"forwarding degraded: {cause}");
         if (entering)
         {
@@ -234,30 +259,29 @@ internal sealed class ForwardingSession : IAsyncDisposable
 
     private void OnFocusGained()
     {
-        switch (degraded)
-        {
-            case DegradedCause.BusLost when fcitxOnBus && recreation is null:
-                log("fcitx5 is back; recreating the input context");
-                recreation = factory.CreateContextAsync(disposal.Token);
-                return;
-            case DegradedCause.BusLost:
-                return; // still gone, or a recreation is under way: stays Degraded
-            case DegradedCause.ConnectionLost:
-                return; // nothing to focus and nothing to recreate: a Reconnect replaces this session
-            case DegradedCause.Timeouts:
-                degraded = null;
+        var focusIn = link.Match(
+            healthy: _ => true,
+            notAnswering: notAnswering =>
+            {
+                link = new SessionLink.Healthy(notAnswering.Context);
                 log("forwarding degraded lifted on focus gain");
-                break;
-            case null:
-            default:
-                break; // not Degraded, or nothing to lift
-        }
-        FocusIn();
+                return true;
+            },
+            busLost: busLost =>
+            {
+                if (!fcitxOnBus || busLost.Recreation is not null) return false; // still gone, or a recreation is under way: stays Degraded
+                log("fcitx5 is back; recreating the input context");
+                link = busLost with { Recreation = factory.CreateContextAsync(disposal.Token) };
+                return false;
+            },
+            connectionLost: _ => false, // nothing to focus and nothing to recreate: a Reconnect replaces this session
+            closed: _ => false);
+        if (focusIn) FocusIn();
     }
 
     private void FocusIn()
     {
-        context?.FocusIn();
+        link.Attached?.Client.FocusIn();
         ReadTrayIcon();
     }
 
@@ -276,9 +300,9 @@ internal sealed class ForwardingSession : IAsyncDisposable
 
     private void OnFocusLost()
     {
-        if (NothingToTell) return;
-        context?.Reset();
-        context?.FocusOut();
+        if (link.Reachable is not { } reachable) return;
+        reachable.Reset();
+        reachable.FocusOut();
     }
 
     private void OnAvailabilityChanged(bool available)
@@ -298,51 +322,40 @@ internal sealed class ForwardingSession : IAsyncDisposable
     public void Tick()
     {
         queue.Drain();
-        if (recreation is { IsCompleted: true } done)
-        {
-            recreation = null;
-            CompleteRecreation(done);
-        }
+        if (link is SessionLink.BusLost { Recreation: { IsCompleted: true } done } busLost) CompleteRecreation(busLost, done);
         TakeSnapshot();
     }
 
-    private void CompleteRecreation(Task<IInputContextClient> done)
+    private void CompleteRecreation(SessionLink.BusLost busLost, Task<IInputContextClient> done)
     {
         if (!done.IsCompletedSuccessfully)
         {
             log($"recreating the input context failed: {done.Exception?.InnerException?.Message ?? "cancelled"}");
-            return; // stays Degraded; the next focus gain tries again
+            link = busLost with { Recreation = null }; // stays Degraded; the next focus gain tries again
+            return;
         }
-        var old = Detach();
-        Attach(done.Result);
-        degraded = null;
+        Detach(busLost.Context);
+        link = new SessionLink.Healthy(Attach(done.Result));
         log("input context recreated; forwarding degraded lifted");
-        if (old is not null) Forget(old.DisposeAsync());
+        Forget(busLost.Context.Client.DisposeAsync());
         if (chatBoxFocused) FocusIn();
     }
 
-    private void Attach(IInputContextClient next)
+    private AttachedContext Attach(IInputContextClient next)
     {
-        context = next;
         CurrentInputMethod = null;
         TrayIcon = null;
-        onInputMethodChanged = info => queue.Post(() => CurrentInputMethod = info);
-        onCommitted = commits.Enqueue;
-        next.InputMethodChanged += onInputMethodChanged;
-        next.Committed += onCommitted;
+        var attached = new AttachedContext(next, info => queue.Post(() => CurrentInputMethod = info), commits.Enqueue);
+        next.InputMethodChanged += attached.OnInputMethodChanged;
+        next.Committed += attached.OnCommitted;
+        return attached;
     }
 
-    /// <summary>Stops listening to the current context (a late signal from a dead one must not land in the queues) and hands it back.</summary>
-    private IInputContextClient? Detach()
+    /// <summary>Stops listening to the context (a late signal from a dead one must not land in the queues).</summary>
+    private static void Detach(AttachedContext attached)
     {
-        var old = context;
-        if (old is not null)
-        {
-            old.InputMethodChanged -= onInputMethodChanged;
-            old.Committed -= onCommitted;
-        }
-        context = null;
-        return old;
+        attached.Client.InputMethodChanged -= attached.OnInputMethodChanged;
+        attached.Client.Committed -= attached.OnCommitted;
     }
 
     private void Forget(ValueTask task)
@@ -356,9 +369,11 @@ internal sealed class ForwardingSession : IAsyncDisposable
     {
         disposal.Cancel();
         if (chatBoxFocused) ObserveFocus(chatBoxFocused: false);
-        var old = Detach();
-        if (old is null) return;
-        if (NothingToTell) old.Abandon();
-        else await old.DisposeAsync().ConfigureAwait(false);
+        if (link.Attached is not { } old) return;
+        var nothingToTell = NothingToTell;
+        Detach(old);
+        link = new SessionLink.Closed();
+        if (nothingToTell) old.Client.Abandon();
+        else await old.Client.DisposeAsync().ConfigureAwait(false);
     }
 }

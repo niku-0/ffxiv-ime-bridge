@@ -47,8 +47,8 @@ internal sealed unsafe class MessagePumpHook : IDisposable
 
     private bool Filtered(Msg* msg)
     {
-        if (WindowMessage.IsKeyboard(msg->Message)) return keyboard(new KeyMessage(msg->Message, msg->WParam, msg->LParam));
-        if (MouseWindowMessage.IsFiltered(msg->Message)) return mouse(new MouseMessage(msg->Message, msg->WParam, ClientPoint(msg)));
+        if (WindowMessage.IsKeyboard(msg->Message)) return keyboard(KeyMessage.Of(msg->Message, msg->WParam, msg->LParam));
+        if (MouseWindowMessage.IsFiltered(msg->Message)) return mouse(MouseMessage.Of(msg->Message, msg->WParam, ClientPoint(msg)));
         return false;
     }
 
