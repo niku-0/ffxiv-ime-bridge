@@ -132,7 +132,11 @@ internal abstract record MouseMessage
             MouseWindowMessage.XButtonDblClk => "XBUTTONDBLCLK",
             _ => $"WM_0x{Message:X4}",
         };
-        var delta = this is Wheel wheel ? $" {wheel.Delta:+#;-#;0}" : "";
+        var delta = Match(
+            notMouse: _ => "",
+            press: _ => "",
+            release: _ => "",
+            wheel: wheel => $" {wheel.Delta:+#;-#;0}");
         return $"{name}{delta} ({Point.X:0},{Point.Y:0})";
     }
 }

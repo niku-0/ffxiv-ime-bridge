@@ -4,7 +4,7 @@ using FfxivImeBridge.Fcitx;
 
 namespace FfxivImeBridge.Session;
 
-/// <summary>Why Forwarding is Degraded; decides what the next Chat Box focus gain has to do to lift it.</summary>
+/// <summary>Why Forwarding became Degraded: the argument of <c>MarkDegraded</c>, which moves the session to the matching <see cref="SessionLink"/> case; that case holds what lifts it.</summary>
 internal enum DegradedCause
 {
     /// <summary>fcitx5 is there but stopped answering in time (ADR-0002); the context is kept.</summary>
@@ -116,11 +116,16 @@ internal sealed class ForwardingSession : IAsyncDisposable
         }
     }
 
-    /// <summary>Forwarding with nothing behind it: fcitx5 gone or not answering. Lifts on the next Chat Box focus gain, except <see cref="ConnectionLost"/>.</summary>
+    /// <summary>Forwarding with nothing behind it: fcitx5 gone or not answering. Lifts on the next Chat Box focus gain, except <see cref="ConnectionLost"/> and a closed session, which never lift.</summary>
     public bool Degraded => link.IsDegraded;
 
     /// <summary>Degraded because the connection died: only a Reconnect lifts it.</summary>
-    public bool ConnectionLost => link is SessionLink.ConnectionLost;
+    public bool ConnectionLost => link.Match(
+        healthy: _ => false,
+        notAnswering: _ => false,
+        busLost: _ => false,
+        connectionLost: _ => true,
+        closed: _ => false);
 
     /// <summary>
     /// There is nothing on the other end to talk to: fcitx5 left the bus (it
@@ -322,7 +327,16 @@ internal sealed class ForwardingSession : IAsyncDisposable
     public void Tick()
     {
         queue.Drain();
-        if (link is SessionLink.BusLost { Recreation: { IsCompleted: true } done } busLost) CompleteRecreation(busLost, done);
+        link.Match(
+            healthy: _ => Unit.Value,
+            notAnswering: _ => Unit.Value,
+            busLost: busLost =>
+            {
+                if (busLost.Recreation is { IsCompleted: true } done) CompleteRecreation(busLost, done);
+                return Unit.Value;
+            },
+            connectionLost: _ => Unit.Value,
+            closed: _ => Unit.Value);
         TakeSnapshot();
     }
 

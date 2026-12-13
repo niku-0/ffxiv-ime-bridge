@@ -130,7 +130,7 @@ internal sealed class DebugWindow : Window
         if (!child) return;
         foreach (var entry in hook.Trace)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, entry.Decision is GateDecision.Keyboard { Rule: KeyboardRule.Toggle } ? Passed
+            ImGui.PushStyleColor(ImGuiCol.Text, entry.Decision.Match(unasked: d => d.Rule == KeyboardRule.Toggle, asked: d => d.Rule == KeyboardRule.Toggle, mouse: _ => false) ? Passed
                 : entry.Decision.Verdict == GateVerdict.Pass ? Skipped
                 : Swallowed);
             ImGui.TextUnformatted(entry.ToString());

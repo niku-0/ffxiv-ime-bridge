@@ -24,8 +24,8 @@ internal readonly record struct ChatBoxLimits(int MaxChars, int MaxBytes)
 /// <see cref="AtGameCursor"/>, <see cref="AppendedAtEnd"/> — each holding only
 /// the fields that placement has. <see cref="Committed"/> is the committed text
 /// as it goes in — what the caller must write, since the plan may have dropped
-/// control characters from what fcitx5 sent. Closed: only the cases nested here
-/// derive from it, and <see cref="Match{T}"/> has one function per case.
+/// control characters from what fcitx5 sent. Closed: the private constructor keeps every other
+/// type from calling it (the cases here are the only ones that do), and <see cref="Match{T}"/> has one function per case.
 /// </summary>
 internal abstract record SplicePlan
 {

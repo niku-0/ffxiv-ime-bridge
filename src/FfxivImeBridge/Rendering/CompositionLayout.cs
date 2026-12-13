@@ -155,7 +155,7 @@ internal static class CompositionLayout
         {
             for (var i = 0; i < cells.Count; i++)
             {
-                if (cells[i].Hit is HitRegion.SelectCandidate) cells[i] = cells[i] with { Rect = cells[i].Rect with { Width = contentWidth } };
+                if (cells[i].Hit?.Match(selectCandidate: _ => true, previousPage: _ => false, nextPage: _ => false) is true) cells[i] = cells[i] with { Rect = cells[i].Rect with { Width = contentWidth } };
             }
         }
 

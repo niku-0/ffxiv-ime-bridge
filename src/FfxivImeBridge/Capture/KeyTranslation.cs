@@ -68,12 +68,8 @@ internal static class KeyTranslation
             down: down => Classify(down, modifiers) is KeyClass.Printing ? null : Translate(down, modifiers, time),
             up: up => Classify(up, modifiers) is KeyClass.Modifier ? Translate(up, modifiers, time) : null);
 
-    /// <summary>
-    /// <see cref="FromKey"/> for a message the caller has already classified as
-    /// translatable at this message: the gate's <see cref="KeyClass.Fixed"/>
-    /// keydowns and its modifiers.
-    /// </summary>
-    public static KeyEvent Translate(KeyMessage.Key message, Modifiers modifiers, uint? time = null)
+    /// <summary>The event for a key message, with no check that its keysym is known at this message: <see cref="FromKey"/> decides that.</summary>
+    private static KeyEvent Translate(KeyMessage.Key message, Modifiers modifiers, uint? time = null)
     {
         var held = modifiers.For(message);
         var upper = held.Shift ^ held.CapsLock;
@@ -82,7 +78,7 @@ internal static class KeyTranslation
             KeySymOf(message.VirtualKey, message.ScanCode, message.IsExtended, upper),
             KeyCodeOf(message),
             held.ToKeyState(),
-            message is KeyMessage.Key.Up,
+            message.Match(down: _ => false, up: _ => true),
             time ?? Timestamp());
     }
 

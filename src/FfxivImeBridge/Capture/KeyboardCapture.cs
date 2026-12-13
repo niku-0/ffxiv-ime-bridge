@@ -133,7 +133,7 @@ internal sealed class KeyboardCapture : IDisposable
         gate.Session = session;
         gate.ToggleKey = config.Current.ToggleKey; // the settings window may have changed it since the last message
         var decision = gate.Decide(message, focus.ChatBoxFocused);
-        if (decision is GateDecision.Keyboard.Asked) bridge.SettleAfterReply();
+        if (decision.Match(unasked: _ => false, asked: _ => true, mouse: _ => false)) bridge.SettleAfterReply();
 
         Record(message.ToString(), decision, focus);
 
@@ -177,12 +177,16 @@ internal sealed class KeyboardCapture : IDisposable
     {
         Seen++;
         if (decision.Verdict != GateVerdict.Pass) Swallowed++;
-        if (decision is GateDecision.Keyboard.Asked { WaitMs: var ms })
-        {
-            Asked++;
-            totalWaitMs += ms;
-            if (ms > MaxWaitMs) MaxWaitMs = ms;
-        }
+        decision.Match(
+            unasked: _ => Unit.Value,
+            asked: asked =>
+            {
+                Asked++;
+                totalWaitMs += asked.WaitMs;
+                if (asked.WaitMs > MaxWaitMs) MaxWaitMs = asked.WaitMs;
+                return Unit.Value;
+            },
+            mouse: _ => Unit.Value);
         if (!decision.Acted) return;
         if (trace.Count == TraceCapacity) trace.Dequeue();
         trace.Enqueue(new CaptureTraceEntry(DateTime.Now, message, decision, focus));

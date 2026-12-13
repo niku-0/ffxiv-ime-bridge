@@ -246,7 +246,14 @@ internal abstract record KeyMessage
         sb.Append($" sc=0x{ScanCode:X2}");
         if (IsExtended) sb.Append(" ext");
         if (AltHeld) sb.Append(" alt");
-        if (this is Key.Down { IsRepeat: true }) sb.Append(" repeat");
+        var repeat = Match(
+            notKeyboard: _ => false,
+            keyDown: down => down.IsRepeat,
+            keyUp: _ => false,
+            character: _ => false,
+            surrogateHalf: _ => false,
+            deadChar: _ => false);
+        if (repeat) sb.Append(" repeat");
         return sb.ToString();
     }
 

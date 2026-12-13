@@ -9,8 +9,9 @@ internal sealed record AttachedContext(IInputContextClient Client, Action<InputM
 /// What the session has to talk to, and whether it can: the Input Context and,
 /// for Degraded, why and what is under way to lift it. Each case holds only the
 /// fields that are true in it — a recreation exists only after a bus loss, and
-/// there is no context once the session is <see cref="Closed"/>. Closed: only
-/// the cases nested here derive from it, and <see cref="Match{T}"/> has one
+/// there is no context once the session is <see cref="Closed"/>. Closed: the
+/// private constructor keeps every other type from calling it (the cases here
+/// are the only ones that do), and <see cref="Match{T}"/> has one
 /// function per case.
 /// </summary>
 internal abstract record SessionLink

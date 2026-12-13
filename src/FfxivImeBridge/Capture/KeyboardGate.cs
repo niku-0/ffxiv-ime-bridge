@@ -115,7 +115,7 @@ internal sealed class KeyboardGate
         switch (keyClass)
         {
             case KeyClass.Modifier:
-                var modifier = KeyTranslation.Translate(message, modifiers);
+                var modifier = KeyTranslation.FromKey(message, modifiers) ?? throw new InvalidOperationException("A modifier key-up or keydown always translates.");
                 session.Tell(modifier);
                 presses[vk] = new Press.Decided(GateVerdict.Pass, new SentKey(session, modifier));
                 return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Modifier, keyClass);
@@ -130,7 +130,7 @@ internal sealed class KeyboardGate
 
             case KeyClass.Fixed:
             default:
-                var key = KeyTranslation.Translate(message, modifiers);
+                var key = KeyTranslation.FromKey(message, modifiers) ?? throw new InvalidOperationException("A fixed key is translated at its keydown.");
                 var decision = Ask(session, key, keyClass);
                 presses[vk] = new Press.Decided(decision.Verdict, new SentKey(session, key));
                 return decision;
