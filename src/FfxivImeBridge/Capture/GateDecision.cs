@@ -93,7 +93,7 @@ internal abstract record GateDecision
 
         public KeyboardRule Rule { get; }
 
-        /// <summary>The key's class; null where no key was classified: a message that is not keyboard, a dead char, a surrogate half, or a char with no press before it. A char for its printing press carries <see cref="KeyClass.Printing"/>.</summary>
+        /// <summary>The key's class. For a keydown or key-up, its classified class. <see cref="KeyClass.Printing"/> for the char that decides a provisional press and for a surrogate half after a press. Null for a message that is not keyboard, a dead char, a char or surrogate half with no press before it, and a char whose press is not provisional.</summary>
         public KeyClass? Class { get; }
 
         public sealed override bool Acted => Rule != KeyboardRule.Inactive;
