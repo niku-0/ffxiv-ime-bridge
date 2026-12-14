@@ -76,6 +76,20 @@ public sealed class GameThreadDriverTests
     }
 
     [Fact]
+    public void A_key_reaching_the_hook_before_the_tick_saw_the_focus_gain_focuses_the_context_first()
+    {
+        host.Session!.Forwarding = true;
+        Fcitx.Handled = true;
+        Fcitx.Compose("か");
+        Assert.DoesNotContain("FocusIn", Fcitx.Calls);
+
+        driver.OnKey(Down(VkReturn, 0x1C));
+
+        Assert.Equal("FocusIn", Fcitx.Calls[0]);
+        Assert.Single(Fcitx.Asked);
+    }
+
+    [Fact]
     public void A_key_that_was_not_asked_leaves_the_commit_and_the_snapshot_for_the_tick()
     {
         Activate();

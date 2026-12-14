@@ -18,15 +18,12 @@ internal readonly record struct CaptureTraceEntry(DateTime At, string Message, G
 }
 
 /// <summary>
-/// Wires the <see cref="MessagePumpHook"/> to the <see cref="KeyboardGate"/>
-/// and, for buttons and the wheel, the <see cref="MouseGate"/> (ADR-0003),
-/// reading Chat Box focus per message (and reporting the edge to the session,
-/// since a key can reach the hook before the tick has seen a focus gain), and
-/// keeps one trace of what happened to both. The decisions, settling after a
-/// waited call (ADR-0002) and the Toggle Key's flip are the
-/// <see cref="GameThreadDriver"/>'s; the settings window's "Press a key" runs
-/// through <see cref="BeginToggleKeyCapture"/>. Everything
-/// here runs on the game's main thread (message pump and draw).
+/// Wires the <see cref="MessagePumpHook"/> to the <see cref="GameThreadDriver"/>,
+/// which decides each keyboard message and each button or wheel message
+/// (ADR-0003), and keeps one trace of what happened to both, with the counters
+/// and the log lines. The settings window's "Press a key" runs through
+/// <see cref="BeginToggleKeyCapture"/>. Everything here runs on the game's
+/// main thread (message pump and draw).
 /// </summary>
 internal sealed class KeyboardCapture : IDisposable
 {
