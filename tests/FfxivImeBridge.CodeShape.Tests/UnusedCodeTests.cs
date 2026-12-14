@@ -60,7 +60,7 @@ public sealed class UnusedCodeTests
 
             if (!IsNamed(code, symbol))
             {
-                findings.Add($"unused: {project} {symbol.ToDisplayString()}");
+                findings.Add($"unused: {project} {symbol.ToDisplayString()} (move it into the test project or delete it)");
                 continue;
             }
 

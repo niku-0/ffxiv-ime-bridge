@@ -5,16 +5,16 @@ using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Simplification;
 
 namespace FfxivImeBridge.Analyzers;
 
 /// <summary>
 /// Rewrites the declared type of an FFIB0001 declaration to its domain type,
-/// keeping a <c>?</c> and the surrounding trivia. It edits the type's syntax node
-/// and adds the <c>using</c> through the simplifier, so a name that merely
-/// contains the text is never touched. What the new type breaks elsewhere is
-/// the compiler's to report.
+/// keeping a <c>?</c> and the surrounding trivia. It edits the type's syntax node,
+/// so a name that merely contains the text is never touched. What the new type
+/// breaks elsewhere is the compiler's to report. The <c>using</c> is added here,
+/// not by the simplifier: the simplifier shortens the qualified name to a partly
+/// qualified <c>Fcitx.KeySym</c> instead of importing the namespace.
 /// </summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(DomainValueCodeFix)), Shared]
 public sealed class DomainValueCodeFix : CodeFixProvider
@@ -52,13 +52,27 @@ public sealed class DomainValueCodeFix : CodeFixProvider
         if (root is null)
             return document;
 
-        var domainType = SyntaxFactory
-            .ParseTypeName("global::" + domain.FullName)
-            .WithAdditionalAnnotations(Simplifier.Annotation, Simplifier.AddImportsAnnotation);
+        var domainType = SyntaxFactory.IdentifierName(domain.TypeName);
         var replacement = type is NullableTypeSyntax nullable
             ? (TypeSyntax)nullable.WithElementType(domainType.WithTriviaFrom(nullable.ElementType))
             : domainType.WithTriviaFrom(type);
+        var edited = root.ReplaceNode(type, replacement);
 
-        return document.WithSyntaxRoot(root.ReplaceNode(type, replacement));
+        if (root is CompilationUnitSyntax unit && NeedsUsing(type, unit, domain.TypeNamespace))
+        {
+            edited = ((CompilationUnitSyntax)edited).AddUsings(
+                SyntaxFactory.UsingDirective(SyntaxFactory.ParseName(domain.TypeNamespace)).WithTrailingTrivia(SyntaxFactory.EndOfLine("\n"))
+            );
+        }
+
+        return document.WithSyntaxRoot(edited);
+    }
+
+    /// <summary>True when the declaration sees the domain type only through a namespace it does not yet import.</summary>
+    private static bool NeedsUsing(SyntaxNode declaration, CompilationUnitSyntax unit, string typeNamespace)
+    {
+        var declaredIn = declaration.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString() ?? "";
+        var sees = declaredIn == typeNamespace || declaredIn.StartsWith(typeNamespace + ".", StringComparison.Ordinal);
+        return !sees && !unit.Usings.Any(u => u.Alias is null && u.Name?.ToString() == typeNamespace);
     }
 }

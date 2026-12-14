@@ -67,11 +67,12 @@ public class DomainValueCodeFixTests
             }
             """,
             """
+            using FfxivImeBridge.Fcitx;
             namespace FfxivImeBridge.Capture
             {
                 class C
                 {
-                    void M(Fcitx.KeySym keySym, Fcitx.KeyCode keyCode) { }
+                    void M(KeySym keySym, KeyCode keyCode) { }
                 }
             }
             """,
@@ -101,13 +102,14 @@ public class DomainValueCodeFixTests
             }
             """,
             """
+            using FfxivImeBridge.Fcitx;
             namespace FfxivImeBridge.NativeWrite
             {
                 class C
                 {
                     CodePointIndex cursorIndex;
                     public ByteOffset? CursorByteOffset { get; }
-                    Fcitx.ScanCode ScanCode() => default;
+                    ScanCode ScanCode() => default;
                     void M()
                     {
                         ByteOffset byteOffset = default;

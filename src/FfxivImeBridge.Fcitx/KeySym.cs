@@ -5,7 +5,7 @@ namespace FfxivImeBridge.Fcitx;
 /// chat box can produce are listed; printable characters go through
 /// <see cref="FromCodePoint"/>.
 /// </summary>
-public readonly record struct KeySym
+public readonly record struct KeySym : IFormattable
 {
     /// <summary>
     /// Any 32-bit value: fcitx5 sends its <c>ForwardKey</c> keysyms over the bus
@@ -16,6 +16,9 @@ public readonly record struct KeySym
     internal uint Value { get; }
 
     public override string ToString() => $"0x{Value:X}";
+
+    /// <summary>A format string formats the value, so <c>{x:X2}</c> prints hex; with none the text is <c>ToString()</c>'s.</summary>
+    string IFormattable.ToString(string? format, IFormatProvider? formatProvider) => format is null ? ToString() : Value.ToString(format, formatProvider);
 
     public static readonly KeySym BackSpace = new(0xff08);
     public static readonly KeySym Tab = new(0xff09);

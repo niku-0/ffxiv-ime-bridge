@@ -103,6 +103,7 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         // First Space converts (highlighted segment); second Space opens the candidate list.
         Assert.True(await Tap(context, KeyEvents.Press(KeySym.Space, SpaceKey)));
         Assert.Contains(context.State.Preedit.Segments, s => s.Format.HasFlag(TextFormat.Highlight));
+        Assert.Empty(context.State.Candidates);
         Assert.True(await Tap(context, KeyEvents.Press(KeySym.Space, SpaceKey)));
         var withCandidates = context.State;
         output.WriteLine(
@@ -111,6 +112,8 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         Assert.NotEmpty(withCandidates.Candidates);
         Assert.InRange(withCandidates.SelectedCandidate, 0, withCandidates.Candidates.Length - 1);
         Assert.Equal(CandidateLayout.Vertical, withCandidates.Layout);
+        Assert.Equal("1. ", withCandidates.Candidates[0].Label);
+        Assert.Contains(withCandidates.Candidates, c => c.Text.Contains(" ["));
         // Mozc appends its annotation to the candidate text ("か [ひらがな]"); only the word is committed.
         var selectedText = withCandidates.Candidates[withCandidates.SelectedCandidate].Text;
 
@@ -125,6 +128,22 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         // With nothing composed, Enter is not fcitx5's to handle: this is what lets the game send the message.
         Assert.False(await Tap(context, KeyEvents.Press(KeySym.Return, EnterKey)));
         Assert.Single(committed);
+    }
+
+    [FcitxFact]
+    public async Task Input_method_state_is_kept_per_input_context()
+    {
+        await using var session = await MozcSession.OpenAsync(connection);
+        await using var other = await connection.CreateInputContextAsync("ffxiv-ime-bridge-test", cancellationToken: Cts().Token);
+
+        // SetCurrentIM reached only the focused context: a new one starts on the keyboard layout's method.
+        await other.FocusInAsync(Cts().Token);
+        Assert.NotEqual("mozc", (await WaitFor(() => other.CurrentInputMethod)).UniqueName);
+        await other.FocusOutAsync(Cts().Token);
+
+        // Focused again, the first context still has Mozc.
+        await session.Context.FocusInAsync(Cts().Token);
+        Assert.Equal("mozc", (await WaitFor(() => session.Context.CurrentInputMethod)).UniqueName);
     }
 
     [FcitxFact]

@@ -20,21 +20,12 @@ the analyzers' own.
    table's scope, or a pragma with its reason beside it, and add a case to
    `DomainValueCodeFixTests`.
 
-Format specifiers on an interpolated struct are ignored: `$"{vk:X2}"` prints the
-struct's `ToString()`, not hex. After a type change, search the interpolations and
-log templates that format the value and read `.Value`.
-
 ## Make a new codemod
 
 1. Write the test first, in `DomainValueCodeFixTests`: the source, the diagnostic
    with its location, and the fixed source. Add a name it must not touch, left alone.
+   Add a sample that triggers the id to `CodeFixAgreementTests`.
 2. Run it and see it fail against the unfixed analyzer.
 3. Add the entry to `DomainValues.All`, or a new analyzer beside `DomainValueAnalyzer`
    for a different shape of change.
-4. Keep the code fix's title and `equivalenceKey` the same for every fix of one
-   diagnostic id: `dotnet format` applies the fixes whose key and title match the
-   first one, so a key per domain fixes one domain per run.
-5. A fix names the type with `global::` and the simplifier. Where the namespace is
-   not imported it leaves a partly qualified name (`Fcitx.ScanCode`); add the `using`
-   by hand.
-6. Run `dotnet test tools/FfxivImeBridge.Analyzers.Tests`.
+4. Run `dotnet test tools/FfxivImeBridge.Analyzers.Tests`.

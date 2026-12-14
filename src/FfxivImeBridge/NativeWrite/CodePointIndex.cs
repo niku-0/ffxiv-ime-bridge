@@ -6,7 +6,7 @@ namespace FfxivImeBridge.NativeWrite;
 /// the game's own raw value is checked at <see cref="TryOf"/>. Not a
 /// <see cref="ByteOffset"/>.
 /// </summary>
-internal readonly record struct CodePointIndex
+internal readonly record struct CodePointIndex : IFormattable
 {
     public CodePointIndex(int value)
     {
@@ -22,4 +22,7 @@ internal readonly record struct CodePointIndex
     public CodePointIndex Plus(int codePoints) => new(Value + codePoints);
 
     public override string ToString() => Value.ToString();
+
+    /// <summary>A format string formats the value, so <c>{x:X2}</c> prints hex; with none the text is <c>ToString()</c>'s.</summary>
+    string IFormattable.ToString(string? format, IFormatProvider? formatProvider) => format is null ? ToString() : Value.ToString(format, formatProvider);
 }

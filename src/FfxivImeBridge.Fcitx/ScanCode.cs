@@ -6,7 +6,7 @@ namespace FfxivImeBridge.Fcitx;
 /// message's extended bit. Not an X keycode (<see cref="KeyCode"/>) and not a
 /// virtual key.
 /// </summary>
-public readonly record struct ScanCode
+public readonly record struct ScanCode : IFormattable
 {
     internal const int MaxValue = 0xFF;
 
@@ -20,4 +20,7 @@ public readonly record struct ScanCode
     public int Value { get; }
 
     public override string ToString() => $"0x{Value:X2}";
+
+    /// <summary>A format string formats the value, so <c>{x:X2}</c> prints hex; with none the text is <c>ToString()</c>'s.</summary>
+    string IFormattable.ToString(string? format, IFormatProvider? formatProvider) => format is null ? ToString() : Value.ToString(format, formatProvider);
 }

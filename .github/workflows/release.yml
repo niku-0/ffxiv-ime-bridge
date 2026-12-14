@@ -19,6 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # CommentReferenceTests reads the archived tickets at tag v0.1.2, so the checkout needs its tags.
+          fetch-depth: 0
 
       # repo.json's download link comes from the tag, the in-zip manifest's version from the csproj;
       # Dalamud no longer reconciles them at install time, so a mismatch would ship silently.

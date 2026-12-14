@@ -160,7 +160,7 @@ internal sealed class ProductionCode
                 or PrefixUnaryExpressionSyntax
                 or PostfixUnaryExpressionSyntax;
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "FfxivImeBridge.sln")))

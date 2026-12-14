@@ -7,7 +7,7 @@ namespace FfxivImeBridge.Fcitx;
 /// block evdev codes equal PC set-1 scancodes, which is what Windows (and
 /// Wine) report in <c>WM_KEYDOWN</c>'s lParam.
 /// </summary>
-public readonly record struct KeyCode
+public readonly record struct KeyCode : IFormattable
 {
     private const uint EvdevOffset = 8;
 
@@ -25,6 +25,9 @@ public readonly record struct KeyCode
     internal uint Value { get; }
 
     public override string ToString() => Value.ToString();
+
+    /// <summary>A format string formats the value, so <c>{x:X2}</c> prints hex; with none the text is <c>ToString()</c>'s.</summary>
+    string IFormattable.ToString(string? format, IFormatProvider? formatProvider) => format is null ? ToString() : Value.ToString(format, formatProvider);
 
     /// <summary>
     /// X keycode for a PC set-1 scancode as Windows reports it (bits 16–23 of

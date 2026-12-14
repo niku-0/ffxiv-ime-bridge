@@ -33,6 +33,15 @@ public class KeyValueTypeTests
     }
 
     [Fact]
+    public void A_format_specifier_in_an_interpolation_prints_the_number_in_that_format()
+    {
+        Assert.Equal("FF08", $"{KeySym.BackSpace:X4}");
+        Assert.Equal("1F", $"{new KeyCode(0x1F):X2}");
+        Assert.Equal("1D", $"{new ScanCode(0x1D):X2}");
+        Assert.Equal("0x1D", $"{new ScanCode(0x1D)}");
+    }
+
+    [Fact]
     public void The_keysym_of_a_code_point_keeps_latin1_and_lifts_the_rest_into_the_unicode_range()
     {
         Assert.Equal(0x6Bu, KeySym.FromCodePoint('k').Value);

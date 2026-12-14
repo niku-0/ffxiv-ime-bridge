@@ -13,6 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # CommentReferenceTests reads the archived tickets at tag v0.1.2, so the checkout needs its tags.
+          fetch-depth: 0
 
       # Sets DALAMUD_HOME, which Dalamud.NET.Sdk and the tests' DalamudLibPath both honour.
       - uses: Blooym/setup-dalamud@v1

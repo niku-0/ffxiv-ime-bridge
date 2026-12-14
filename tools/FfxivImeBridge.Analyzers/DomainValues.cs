@@ -27,8 +27,6 @@ internal sealed class DomainValue
     public string TypeNamespace { get; }
     public SpecialType Primitive { get; }
     public Regex NamePattern { get; }
-
-    public string FullName => TypeNamespace + "." + TypeName;
 }
 
 internal static class DomainValues

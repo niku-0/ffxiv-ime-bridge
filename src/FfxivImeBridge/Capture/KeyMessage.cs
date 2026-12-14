@@ -23,7 +23,7 @@ internal static class WindowMessage
 /// A Win32 virtual-key code, one byte (what <c>WM_KEYDOWN</c> carries in its
 /// wParam). Not a scancode (<see cref="Fcitx.ScanCode"/>) and not a keysym.
 /// </summary>
-internal readonly record struct VirtualKey
+internal readonly record struct VirtualKey : IFormattable
 {
     public const int MaxValue = 0xFF;
 
@@ -37,6 +37,9 @@ internal readonly record struct VirtualKey
     public int Value { get; }
 
     public override string ToString() => $"0x{Value:X2}";
+
+    /// <summary>A format string formats the value, so <c>{x:X2}</c> prints hex; with none the text is <c>ToString()</c>'s.</summary>
+    string IFormattable.ToString(string? format, IFormatProvider? formatProvider) => format is null ? ToString() : Value.ToString(format, formatProvider);
 
     /// <summary>
     /// The virtual-key codes the plugin tells apart, as constants so that a

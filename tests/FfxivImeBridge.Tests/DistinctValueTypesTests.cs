@@ -35,6 +35,15 @@ public class DistinctValueTypesTests
     }
 
     [Fact]
+    public void A_format_specifier_in_an_interpolation_prints_the_number_in_that_format()
+    {
+        Assert.Equal("1F", $"{new VirtualKey(0x1F):X2}");
+        Assert.Equal("C8", $"{new CodePointIndex(200):X2}");
+        Assert.Equal("10", $"{new ByteOffset(16):X2}");
+        Assert.Equal("0x1F", $"{new VirtualKey(0x1F)}");
+    }
+
+    [Fact]
     public void Typed_text_prints_only_its_length_whichever_way_it_is_formatted()
     {
         var text = new UserText("こんにちは");

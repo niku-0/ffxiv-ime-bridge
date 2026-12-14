@@ -10,22 +10,12 @@ The facts below were verified live against **fcitx5 5.1.22 + fcitx5-mozc 3.34** 
 
 ## Things that are easy to get wrong
 
-- **Input-method state is per context** (fcitx5 default `ShareInputState=No`).
-  `Controller1.CurrentInputMethod` describes the *focused* context and is empty when
-  none is; `SetCurrentIM` only takes effect on a focused context. A new context starts
-  on the group's default (the keyboard layout), so a client that wants Mozc has to
-  switch after `FocusIn` or let the user do it.
 - **fcitx5's input-method popup arrives as aux text.** On a switch, or on a Mozc mode
   change with nothing composed, `UpdateClientSideUI` carries fcitx5's popup
   (`あ (Direct)`) as `auxUp` with no preedit or candidates, and clears it a second
   later. The text is localized and shaped by the global config, so it is no source for
   the mode.
-- **Candidate text carries Mozc's annotation** (`か [ひらがな]`, `（火） [[全] 火曜日]`);
-  only the word is committed. Labels are `1. `, `2. ` … for the conversion list and
-  empty for the prediction list, where `SelectedCandidate` is -1 until the user starts
-  cycling.
-- Mozc's first Space converts (highlighted segment, no list); the second opens the
-  candidate list. `HasNextPage` reports paging; `NextPage()` also works.
+- `HasNextPage` reports paging; `NextPage()` also works.
 
 ## Reaching the bus from inside Wine
 
