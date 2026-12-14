@@ -23,7 +23,11 @@ public sealed class GameThreadDriverTests
     private const int VkJ = 0x4A;
 
     private static readonly CompositionPlan Shown = new CompositionPlan.Showing(
-        [], new Rect(100, 700, 50, 20), new Rect(100, 600, 100, 80), [new HitRegion.SelectCandidate(new Rect(104, 604, 92, 20), 0)]);
+        [],
+        new Rect(100, 700, 50, 20),
+        new Rect(100, 600, 100, 80),
+        [new HitRegion.SelectCandidate(new Rect(104, 604, 92, 20), 0)]
+    );
 
     private readonly FakeFcitx fcitx = new();
     private readonly FakeKeyState keyState = new();
@@ -48,8 +52,11 @@ public sealed class GameThreadDriverTests
         public List<string> Written { get; } = new();
 
         public FocusSnapshot ReadFocus() => new(ChatBoxFocused, ChatBoxFocused ? FocusSnapshot.ChatLogAddon : null, false, true);
+
         public void ObserveFocus(bool chatBoxFocused) => ObservedFocus.Add(chatBoxFocused);
+
         public void SetForwarding(bool? value) => Toggles.Add(value);
+
         public void Write(UserText text) => Written.Add(text.Reveal());
     }
 

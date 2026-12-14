@@ -25,24 +25,31 @@ internal sealed class MouseGate(Func<CompositionPlan?> lastPlan)
 
     /// <param name="session">The session that is called; null while there is none.</param>
     /// <param name="frame">The Composition as the frame snapshot holds it, which is what the overlay drew the plan from; the live state may be ahead of the plan.</param>
-    public GateDecision.Mouse Decide(ForwardingSession? session, CompositionState frame, MouseMessage message) => message.Match(
-        notMouse: _ => new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Inactive),
-        press: press =>
-        {
-            var decision = DecidePress(session, frame, press);
-            presses[(int)press.Button] = decision.Verdict;
-            return decision;
-        },
-        release: release =>
-        {
-            var verdict = presses[(int)release.Button] ?? GateVerdict.Pass;
-            presses[(int)release.Button] = null;
-            return new GateDecision.Mouse(verdict, MouseRule.FollowsPress);
-        },
-        wheel: wheel => DecideWheel(session, frame, wheel));
+    public GateDecision.Mouse Decide(ForwardingSession? session, CompositionState frame, MouseMessage message) =>
+        message.Match(
+            notMouse: _ => new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Inactive),
+            press: press =>
+            {
+                var decision = DecidePress(session, frame, press);
+                presses[(int)press.Button] = decision.Verdict;
+                return decision;
+            },
+            release: release =>
+            {
+                var verdict = presses[(int)release.Button] ?? GateVerdict.Pass;
+                presses[(int)release.Button] = null;
+                return new GateDecision.Mouse(verdict, MouseRule.FollowsPress);
+            },
+            wheel: wheel => DecideWheel(session, frame, wheel)
+        );
 
     /// <summary>Whether the gate acts: the session is active, the Chat Box focused and a Composition shown, with the plan the overlay drew. When it does not, the message is the game's.</summary>
-    private bool TryActOn(ForwardingSession? candidate, CompositionState frame, [NotNullWhen(true)] out ForwardingSession? session, [NotNullWhen(true)] out CompositionPlan? plan)
+    private bool TryActOn(
+        ForwardingSession? candidate,
+        CompositionState frame,
+        [NotNullWhen(true)] out ForwardingSession? session,
+        [NotNullWhen(true)] out CompositionPlan? plan
+    )
     {
         session = candidate is { GateActive: true, ChatBoxFocused: true } active && !frame.Preedit.IsEmpty ? active : null;
         plan = session is null ? null : lastPlan();
@@ -51,19 +58,25 @@ internal sealed class MouseGate(Func<CompositionPlan?> lastPlan)
 
     private GateDecision.Mouse DecideWheel(ForwardingSession? candidate, CompositionState frame, MouseMessage.Wheel wheel)
     {
-        if (!TryActOn(candidate, frame, out var session, out var plan)) return new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Inactive);
+        if (!TryActOn(candidate, frame, out var session, out var plan))
+            return new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Inactive);
         var outside = Outside(plan.ZoneAt(wheel.Point));
-        if (outside is not null) return outside;
-        if (wheel.Delta > 0) session.PreviousPage();
-        else session.NextPage();
+        if (outside is not null)
+            return outside;
+        if (wheel.Delta > 0)
+            session.PreviousPage();
+        else
+            session.NextPage();
         return new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Page);
     }
 
     private GateDecision.Mouse DecidePress(ForwardingSession? candidate, CompositionState frame, MouseMessage.Press press)
     {
-        if (!TryActOn(candidate, frame, out var session, out var plan)) return new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Inactive);
+        if (!TryActOn(candidate, frame, out var session, out var plan))
+            return new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Inactive);
         var outside = Outside(plan.ZoneAt(press.Point));
-        if (outside is not null) return outside;
+        if (outside is not null)
+            return outside;
 
         if (press.Button != MouseButton.Left || plan.RegionAt(press.Point) is not { } region)
             return new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.CandidateBox);
@@ -83,15 +96,17 @@ internal sealed class MouseGate(Func<CompositionPlan?> lastPlan)
             {
                 session.NextPage();
                 return new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Page);
-            });
+            }
+        );
     }
 
     /// <summary>The decision for a point off the candidate box (null over it): passed off the overlay, swallowed and inert on the preedit.</summary>
-    private static GateDecision.Mouse? Outside(HitZone zone) => zone switch
-    {
-        HitZone.Outside => new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Outside),
-        HitZone.Preedit => new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Preedit),
-        HitZone.CandidateBox => null,
-        _ => null,
-    };
+    private static GateDecision.Mouse? Outside(HitZone zone) =>
+        zone switch
+        {
+            HitZone.Outside => new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Outside),
+            HitZone.Preedit => new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Preedit),
+            HitZone.CandidateBox => null,
+            _ => null,
+        };
 }

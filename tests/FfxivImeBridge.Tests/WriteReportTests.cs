@@ -41,7 +41,10 @@ public sealed class WriteReportTests
     [Fact]
     public void A_write_with_an_unusable_cursor_says_it_was_appended()
     {
-        var report = new WriteReport.Written(new UserText(Committed), Assert.IsAssignableFrom<SplicePlan.Placed>(Plan(Draft, cursorIndex: Draft.Length + 1, Committed)));
+        var report = new WriteReport.Written(
+            new UserText(Committed),
+            Assert.IsAssignableFrom<SplicePlan.Placed>(Plan(Draft, cursorIndex: Draft.Length + 1, Committed))
+        );
 
         Assert.Equal("appended at the end with SetText (cursor unusable)", report.Detail);
     }
@@ -50,7 +53,10 @@ public sealed class WriteReportTests
     public void A_write_into_a_box_holding_an_auto_translate_entry_says_it_went_in_at_the_games_cursor()
     {
         byte[] draft = [0x02, 0x2E, 0x04, 0x05, 0xF2, 0x01, 0x03];
-        var report = new WriteReport.Written(new UserText(Committed), Assert.IsAssignableFrom<SplicePlan.Placed>(Splice.Plan(draft, cursorIndex: 7, Committed, FiveHundredBytes)));
+        var report = new WriteReport.Written(
+            new UserText(Committed),
+            Assert.IsAssignableFrom<SplicePlan.Placed>(Splice.Plan(draft, cursorIndex: 7, Committed, FiveHundredBytes))
+        );
 
         Assert.Equal("InsertText at the game's cursor, index 7 (the box holds auto-translate entries)", report.Detail);
     }

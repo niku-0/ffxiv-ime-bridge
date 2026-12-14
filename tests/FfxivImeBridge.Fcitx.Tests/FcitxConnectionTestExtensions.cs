@@ -9,7 +9,13 @@ internal static class FcitxConnectionTestExtensions
     public static Task<string> GetCurrentInputMethodAsync(this FcitxConnection fcitx, CancellationToken cancellationToken = default)
     {
         using var writer = fcitx.connection.GetMessageWriter();
-        writer.WriteMethodCallHeader(Fcitx5Names.BusName, Fcitx5Names.ControllerPath, Fcitx5Names.ControllerInterface, "CurrentInputMethod", flags: MethodCall.Flags);
+        writer.WriteMethodCallHeader(
+            Fcitx5Names.BusName,
+            Fcitx5Names.ControllerPath,
+            Fcitx5Names.ControllerInterface,
+            "CurrentInputMethod",
+            flags: MethodCall.Flags
+        );
         return fcitx.connection.CallMethodAsync(writer.CreateMessage(), static (m, _) => m.GetBodyReader().ReadString()).WaitAsync(cancellationToken);
     }
 

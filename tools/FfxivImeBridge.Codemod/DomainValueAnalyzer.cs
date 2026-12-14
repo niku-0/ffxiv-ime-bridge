@@ -30,7 +30,8 @@ public sealed class DomainValueAnalyzer : DiagnosticAnalyzer
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A keysym, keycode, scancode, virtual key, code-point index and byte offset are all numbers, and passing one where another is wanted compiles. Each has its own type.");
+        description: "A keysym, keycode, scancode, virtual key, code-point index and byte offset are all numbers, and passing one where another is wanted compiles. Each has its own type."
+    );
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
@@ -43,7 +44,8 @@ public sealed class DomainValueAnalyzer : DiagnosticAnalyzer
             SyntaxKind.Parameter,
             SyntaxKind.PropertyDeclaration,
             SyntaxKind.MethodDeclaration,
-            SyntaxKind.VariableDeclaration);
+            SyntaxKind.VariableDeclaration
+        );
     }
 
     private static void AnalyzeNode(SyntaxNodeAnalysisContext context)
@@ -60,22 +62,24 @@ public sealed class DomainValueAnalyzer : DiagnosticAnalyzer
                 Check(context, declaration.Type, variable.Identifier.ValueText);
     }
 
-    private static string NamespaceOf(SyntaxNode node) =>
-        node.FirstAncestorOrSelf<BaseNamespaceDeclarationSyntax>()?.Name.ToString() ?? "";
+    private static string NamespaceOf(SyntaxNode node) => node.FirstAncestorOrSelf<BaseNamespaceDeclarationSyntax>()?.Name.ToString() ?? "";
 
-    private static bool IsConstant(SyntaxNode? owner) => owner switch
-    {
-        FieldDeclarationSyntax field => field.Modifiers.Any(SyntaxKind.ConstKeyword),
-        LocalDeclarationStatementSyntax local => local.IsConst,
-        _ => false,
-    };
+    private static bool IsConstant(SyntaxNode? owner) =>
+        owner switch
+        {
+            FieldDeclarationSyntax field => field.Modifiers.Any(SyntaxKind.ConstKeyword),
+            LocalDeclarationStatementSyntax local => local.IsConst,
+            _ => false,
+        };
 
     private static void Check(SyntaxNodeAnalysisContext context, TypeSyntax type, string name)
     {
         var bare = type is NullableTypeSyntax nullable ? nullable.ElementType : type;
-        if (bare is not PredefinedTypeSyntax) return;
+        if (bare is not PredefinedTypeSyntax)
+            return;
         var primitive = context.SemanticModel.GetTypeInfo(bare, context.CancellationToken).Type?.SpecialType ?? SpecialType.None;
-        if (DomainValues.For(name, primitive, NamespaceOf(type)) is not { } domain) return;
+        if (DomainValues.For(name, primitive, NamespaceOf(type)) is not { } domain)
+            return;
 
         var properties = ImmutableDictionary<string, string?>.Empty.Add(TypeNameProperty, domain.TypeName);
         context.ReportDiagnostic(Diagnostic.Create(Rule, type.GetLocation(), properties, name, domain.TypeName, bare.ToString()));

@@ -6,11 +6,7 @@ using FfxivImeBridge.Fcitx.Diagnostics;
 // Dalamud's runtime to test the AF_UNIX rung without the game:
 //   WINEPREFIX=... wine ~/.xlcore/runtime/dotnet.exe FfxivImeBridge.TransportProbe.dll
 
-var settings = new ProbeSettings
-{
-    Address = args.Length > 0 ? args[0] : null,
-    UnixUserId = args.Length > 1 ? uint.Parse(args[1]) : null,
-};
+var settings = new ProbeSettings { Address = args.Length > 0 ? args[0] : null, UnixUserId = args.Length > 1 ? uint.Parse(args[1]) : null };
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 var report = await TransportProbe.RunAsync(settings, step => Console.WriteLine(step));

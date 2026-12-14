@@ -18,7 +18,8 @@ public sealed record Preedit(ImmutableArray<TextSegment> Segments, int CursorByt
     {
         get
         {
-            if (CursorByteOffset < 0) return -1;
+            if (CursorByteOffset < 0)
+                return -1;
             var bytes = System.Text.Encoding.UTF8.GetBytes(Text);
             var offset = Math.Min(CursorByteOffset, bytes.Length);
             return System.Text.Encoding.UTF8.GetCharCount(bytes, 0, offset);
@@ -50,7 +51,8 @@ public sealed record CompositionState(
     int SelectedCandidate,
     CandidateLayout Layout,
     bool HasPreviousPage,
-    bool HasNextPage)
+    bool HasNextPage
+)
 {
     public static readonly CompositionState Idle = new(
         Preedit.Empty,
@@ -60,7 +62,8 @@ public sealed record CompositionState(
         -1,
         CandidateLayout.NotSet,
         false,
-        false);
+        false
+    );
 
     /// <summary>True while fcitx5 owns typed keys: there is a preedit or a candidate list.</summary>
     public bool IsComposing => !Preedit.IsEmpty || Candidates.Length > 0;

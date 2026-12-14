@@ -45,7 +45,8 @@ internal static unsafe class ChatBoxFocus
         var framework = Framework.Instance();
         var windowActive = framework == null || !framework->WindowInactive;
         var atk = RaptureAtkModule.Instance();
-        if (atk == null) return new FocusSnapshot(false, null, uiHidden, windowActive);
+        if (atk == null)
+            return new FocusSnapshot(false, null, uiHidden, windowActive);
 
         var active = atk->AtkModule.IsTextInputActive();
         return new FocusSnapshot(active, active ? OwnerAddonName(atk) : null, uiHidden, windowActive);
@@ -59,13 +60,16 @@ internal static unsafe class ChatBoxFocus
     private static string? OwnerAddonName(RaptureAtkModule* atk)
     {
         var eventInterface = atk->AtkModule.TextInput.TargetTextInputEventInterface;
-        if (eventInterface == null) return null;
+        if (eventInterface == null)
+            return null;
 
         var node = eventInterface->GetOwnerNode();
-        if (node == null || (ushort)node->Type < 1000) return null; // not a component node
+        if (node == null || (ushort)node->Type < 1000)
+            return null; // not a component node
 
         var component = ((AtkComponentNode*)node)->Component;
-        if (component == null || component->GetComponentType() != ComponentType.TextInput) return null;
+        if (component == null || component->GetComponentType() != ComponentType.TextInput)
+            return null;
 
         var addon = ((AtkComponentInputBase*)component)->OwnerAddon;
         return addon == null ? null : addon->NameString;

@@ -20,6 +20,7 @@ public sealed class ConfigurationTests
     };
 
     private static string Save(Configuration config) => JsonConvert.SerializeObject(config, Formatting.Indented, DalamudSaves);
+
     private static Configuration? Load(string json) => JsonConvert.DeserializeObject<Configuration>(json);
 
     [Fact]
@@ -90,7 +91,12 @@ public sealed class ConfigurationTests
     {
         Assert.Equal(Save(new Configuration()), Save(Configuration.Upgrade(null)));
 
-        var older = new Configuration { Version = Configuration.CurrentVersion - 1, Forwarding = true, ShowIndicator = false };
+        var older = new Configuration
+        {
+            Version = Configuration.CurrentVersion - 1,
+            Forwarding = true,
+            ShowIndicator = false,
+        };
         Assert.Equal(Save(new Configuration()), Save(Configuration.Upgrade(older)));
 
         var current = new Configuration { Forwarding = true };

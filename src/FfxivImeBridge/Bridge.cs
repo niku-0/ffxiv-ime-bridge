@@ -29,7 +29,13 @@ internal sealed class Bridge : IGameThreadHost, IDisposable
         this.toast = toast;
         this.writer = writer;
         this.config = config;
-        lifecycle = new SessionLifecycle(new LadderSessionSource(probe, chat, log), config.Current, line => chat.Print(line), line => log.Information("Session: {Line}", line), TimeProvider.System);
+        lifecycle = new SessionLifecycle(
+            new LadderSessionSource(probe, chat, log),
+            config.Current,
+            line => chat.Print(line),
+            line => log.Information("Session: {Line}", line),
+            TimeProvider.System
+        );
     }
 
     /// <summary>The live session; null while the ladder is climbing or after it failed (inert).</summary>
@@ -47,7 +53,8 @@ internal sealed class Bridge : IGameThreadHost, IDisposable
     /// <summary>By hand (<c>/imebridge reconnect</c>, the settings window): tear down and climb again, whatever the clock says. One at a time.</summary>
     public void Reconnect()
     {
-        if (!lifecycle.Reconnect()) toast.ShowError(Strings.StillConnecting);
+        if (!lifecycle.Reconnect())
+            toast.ShowError(Strings.StillConnecting);
     }
 
     /// <summary>The user's toggle, from the chord, the command or a checkbox: every flip is saved. Inert → a toast, nothing else.</summary>
@@ -56,7 +63,8 @@ internal sealed class Bridge : IGameThreadHost, IDisposable
         if (Session is { } live)
         {
             var next = value ?? !live.Forwarding;
-            if (next == live.Forwarding) return;
+            if (next == live.Forwarding)
+                return;
             live.Forwarding = next;
             config.Current.Forwarding = next;
             config.Save();
@@ -90,14 +98,23 @@ internal sealed class LadderSessionSource(ProbeRunner probe, IChatGui chat, IPlu
     public async Task<OpenedSession?> OpenAsync(bool silent, bool forwarding, CancellationToken cancellationToken)
     {
         var report = await probe.RunAsync(silent).WaitAsync(cancellationToken).ConfigureAwait(false);
-        if (report is not { Succeeded: true, ConnectionOptions: { } options }) return null;
+        if (report is not { Succeeded: true, ConnectionOptions: { } options })
+            return null;
 
         var live = await FcitxConnection.ConnectAsync(options, cancellationToken).ConfigureAwait(false);
         try
         {
             await live.WatchAvailabilityAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             await live.WatchTrayIconAsync(cancellationToken).ConfigureAwait(false);
-            var session = await ForwardingSession.OpenAsync(new FcitxContextFactory(live, log), line => chat.Print(line), line => log.Information("Session: {Line}", line), forwarding, cancellationToken).ConfigureAwait(false);
+            var session = await ForwardingSession
+                .OpenAsync(
+                    new FcitxContextFactory(live, log),
+                    line => chat.Print(line),
+                    line => log.Information("Session: {Line}", line),
+                    forwarding,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
             return new OpenedSession(session, live);
         }
         catch

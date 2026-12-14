@@ -18,12 +18,15 @@ public sealed class FcitxConnectionOptionsTests
         var address = SessionBusAddress.Parse(Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS")!);
         Assert.NotNull(address.UnixUserId);
 
-        using var connection = await FcitxConnection.ConnectAsync(new FcitxConnectionOptions
-        {
-            Address = address.Raw,
-            ExternalUserId = address.UnixUserId,
-            SupportsFdPassing = false,
-        }, Timeout);
+        using var connection = await FcitxConnection.ConnectAsync(
+            new FcitxConnectionOptions
+            {
+                Address = address.Raw,
+                ExternalUserId = address.UnixUserId,
+                SupportsFdPassing = false,
+            },
+            Timeout
+        );
 
         Assert.True(await connection.IsFcitxAvailableAsync(Timeout));
     }

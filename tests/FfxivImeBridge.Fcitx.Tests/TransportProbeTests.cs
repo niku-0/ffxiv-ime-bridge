@@ -21,8 +21,23 @@ public sealed class TransportProbeTests(ITestOutputHelper output)
         Assert.True(report.Succeeded, report.ToString());
         Assert.Equal(steps, report.Steps);
         Assert.Equal(
-            ["platform", "environment", "address", "socket", "connect", "authenticate", "fcitx5", "input-context", "focus", "input-method", "key", "preedit", "client-side-ui"],
-            report.Steps.Select(s => s.Name));
+            [
+                "platform",
+                "environment",
+                "address",
+                "socket",
+                "connect",
+                "authenticate",
+                "fcitx5",
+                "input-context",
+                "focus",
+                "input-method",
+                "key",
+                "preedit",
+                "client-side-ui",
+            ],
+            report.Steps.Select(s => s.Name)
+        );
         Assert.All(report.Steps, s => Assert.Equal(ProbeOutcome.Passed, s.Outcome));
         Assert.Equal("ｋ", report.PreeditText); // Mozc shows pending romaji full-width
 

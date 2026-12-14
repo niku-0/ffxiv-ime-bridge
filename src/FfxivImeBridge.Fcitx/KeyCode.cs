@@ -40,9 +40,9 @@ public readonly record struct KeyCode
         // E0-prefixed keys: the evdev code is unrelated to the scancode.
         var evdev = sc switch
         {
-            0x1c => 96u,  // KP_Enter
-            0x1d => 97u,  // right ctrl
-            0x35 => 98u,  // KP_Divide
+            0x1c => 96u, // KP_Enter
+            0x1d => 97u, // right ctrl
+            0x35 => 98u, // KP_Divide
             0x38 => 100u, // right alt
             0x47 => 102u, // Home
             0x48 => 103u, // Up

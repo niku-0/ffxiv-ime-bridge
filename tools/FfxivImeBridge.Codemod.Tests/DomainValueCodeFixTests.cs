@@ -4,7 +4,8 @@ using Xunit;
 using Verify = Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixVerifier<
     FfxivImeBridge.Codemod.DomainValueAnalyzer,
     FfxivImeBridge.Codemod.DomainValueCodeFix,
-    Microsoft.CodeAnalysis.Testing.DefaultVerifier>;
+    Microsoft.CodeAnalysis.Testing.DefaultVerifier
+>;
 
 namespace FfxivImeBridge.Codemod.Tests;
 
@@ -75,7 +76,8 @@ public class DomainValueCodeFixTests
             }
             """,
             Flag(5, 16, "keySym", "KeySym", "uint"),
-            Flag(5, 29, "keyCode", "KeyCode", "uint"));
+            Flag(5, 29, "keyCode", "KeyCode", "uint")
+        );
     }
 
     [Fact]
@@ -117,7 +119,8 @@ public class DomainValueCodeFixTests
             Flag(5, 9, "cursorIndex", "CodePointIndex", "int"),
             Flag(6, 16, "CursorByteOffset", "ByteOffset", "int"),
             Flag(7, 9, "ScanCode", "ScanCode", "int"),
-            Flag(10, 13, "byteOffset", "ByteOffset", "int"));
+            Flag(10, 13, "byteOffset", "ByteOffset", "int")
+        );
     }
 
     [Fact]
@@ -148,7 +151,8 @@ public class DomainValueCodeFixTests
                     public int KeyCodeOfK() => 0;
                 }
             }
-            """);
+            """
+        );
     }
 
     [Fact]
@@ -172,7 +176,8 @@ public class DomainValueCodeFixTests
                     void M(Fcitx.KeySym keySym, VirtualKey virtualKey) { }
                 }
             }
-            """);
+            """
+        );
     }
 
     [Fact]
@@ -194,6 +199,7 @@ public class DomainValueCodeFixTests
                 record struct ToggleKey(int Modifiers, int ScanCode);
                 #pragma warning restore FFIB0001
             }
-            """);
+            """
+        );
     }
 }

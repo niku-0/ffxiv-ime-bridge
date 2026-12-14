@@ -54,6 +54,7 @@ public sealed class ChatBoxStyleTests
     private sealed class Vector4Comparer(float tolerance) : IEqualityComparer<Vector4>
     {
         public bool Equals(Vector4 a, Vector4 b) => Vector4.Distance(a, b) <= tolerance;
+
         public int GetHashCode(Vector4 v) => 0;
     }
 }

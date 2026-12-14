@@ -45,9 +45,16 @@ internal static unsafe class ChatBoxAccess
     public static ChannelLabel? ChannelLabel(IGameGui gui)
     {
         var addon = gui.GetAddonByName<AddonChatLog>(FocusSnapshot.ChatLogAddon);
-        if (addon == null || addon->CurrentChannelTextNode == null) return null;
+        if (addon == null || addon->CurrentChannelTextNode == null)
+            return null;
         var text = addon->CurrentChannelTextNode;
-        return new ChannelLabel(Box(&text->AtkResNode)!.Value, text->FontSize, AccumulatedScaleY(&text->AtkResNode), text->TextColor.RGBA, text->EdgeColor.RGBA);
+        return new ChannelLabel(
+            Box(&text->AtkResNode)!.Value,
+            text->FontSize,
+            AccumulatedScaleY(&text->AtkResNode),
+            text->TextColor.RGBA,
+            text->EdgeColor.RGBA
+        );
     }
 
     /// <summary>The text input's font and IME colours, or null while the addon is not loaded.</summary>
@@ -67,7 +74,8 @@ internal static unsafe class ChatBoxAccess
             Scale: text == null ? 1f : AccumulatedScaleY(&text->AtkResNode),
             ImeColor: input->ComponentTextData.IMEColor.RGBA,
             HandlerImeColor: IntValue(handlerColour) is { } v ? unchecked((uint)v) : null,
-            CandidateColor: input->ComponentTextData.CandidateColor.RGBA);
+            CandidateColor: input->ComponentTextData.CandidateColor.RGBA
+        );
     }
 
     /// <summary>
@@ -81,7 +89,8 @@ internal static unsafe class ChatBoxAccess
     public static CursorAnchor? CursorAnchor(IGameGui gui)
     {
         var input = Find(gui);
-        if (input == null) return null;
+        if (input == null)
+            return null;
 
         var text = input->AtkTextNode;
         var cursorNode = input->CursorContainer;
@@ -92,7 +101,8 @@ internal static unsafe class ChatBoxAccess
             return new CursorAnchor(cursorNode->ScreenX, cursorNode->ScreenY, cursorNode->Height * scale, scale, textTop);
         }
 
-        if (text == null) return null;
+        if (text == null)
+            return null;
         var node = &text->AtkResNode;
         var raw = input->RawString.AsSpan();
         var offset = (CursorIndexOf(input) is { } index ? CursorIndex.ToByteOffset(raw, index) : null)?.Value ?? raw.Length;
@@ -111,7 +121,8 @@ internal static unsafe class ChatBoxAccess
     private static float AccumulatedScaleY(AtkResNode* node)
     {
         var scale = 1f;
-        for (var n = node; n != null; n = n->ParentNode) scale *= n->ScaleY;
+        for (var n = node; n != null; n = n->ParentNode)
+            scale *= n->ScaleY;
         return scale;
     }
 
@@ -122,7 +133,14 @@ internal static unsafe class ChatBoxAccess
         return new ChatBoxText(
             input->RawString.AsSpan().ToArray(),
             CursorIndexOf(input),
-            ChatBoxLimits.Of(IntValue(input->HandlerValues.MaxChar), IntValue(input->HandlerValues.MaxByte), data.MaxChar, data.MaxByte, input->GetInputMaxLength()));
+            ChatBoxLimits.Of(
+                IntValue(input->HandlerValues.MaxChar),
+                IntValue(input->HandlerValues.MaxByte),
+                data.MaxChar,
+                data.MaxByte,
+                input->GetInputMaxLength()
+            )
+        );
     }
 
     /// <summary>Everything the debug readout shows, or null while the addon is not loaded.</summary>
@@ -171,8 +189,13 @@ internal static unsafe class ChatBoxAccess
             MeasuredCursorX: null,
             MeasureError: null,
             ModuleTexts: new ModuleStrings(
-                module->RawTextBeforeSelection.ToString(), module->RawSelectedText.ToString(), module->RawTextAfterSelection.ToString(),
-                module->RawInputString.ToString(), module->EvaluatedInputString.ToString()));
+                module->RawTextBeforeSelection.ToString(),
+                module->RawSelectedText.ToString(),
+                module->RawTextAfterSelection.ToString(),
+                module->RawInputString.ToString(),
+                module->EvaluatedInputString.ToString()
+            )
+        );
 
         // Cursor x = text node's left edge + the drawn width of the text before the cursor,
         // for the debug tab's blue marker: how CursorAnchor places the Preedit without a cursor node.
@@ -210,7 +233,8 @@ internal static unsafe class ChatBoxAccess
     {
         var buffer = new byte[utf8.Length + 1]; // NUL-terminated copy for the CStringPointer
         utf8.CopyTo(buffer);
-        fixed (byte* p = buffer) input->SetText(p);
+        fixed (byte* p = buffer)
+            input->SetText(p);
     }
 
     /// <summary>
@@ -236,7 +260,8 @@ internal static unsafe class ChatBoxAccess
     public static void NotifySelection(AtkComponentTextInput* input, CodePointIndex index)
     {
         var module = Module();
-        if (!IsModuleTarget(module, input)) return;
+        if (!IsModuleTarget(module, input))
+            return;
         var raw = &module->RawInputString;
         var info = new AtkTextInput.TextSelectionInfo
         {
@@ -262,7 +287,8 @@ internal static unsafe class ChatBoxAccess
         input->SelectionEnd = index.Value;
 
         var module = Module();
-        if (!IsModuleTarget(module, input)) return;
+        if (!IsModuleTarget(module, input))
+            return;
         var s = checked((short)index.Value);
         module->CursorPos = s;
         module->SelectionStart = s;
@@ -279,37 +305,55 @@ internal static unsafe class ChatBoxAccess
     private static AtkTextInput* Module()
     {
         var atk = RaptureAtkModule.Instance();
-        if (atk == null) throw new InvalidOperationException("RaptureAtkModule is not available");
+        if (atk == null)
+            throw new InvalidOperationException("RaptureAtkModule is not available");
         return &atk->AtkModule.TextInput;
     }
 
     private static float MeasureWidth(AtkTextNode* node, ReadOnlySpan<byte> prefix)
     {
-        if (prefix.IsEmpty) return 0f;
+        if (prefix.IsEmpty)
+            return 0f;
         var buffer = new byte[prefix.Length + 1];
         prefix.CopyTo(buffer);
-        ushort width, height;
-        fixed (byte* p = buffer) node->GetTextDrawSize(&width, &height, p, 0, prefix.Length, considerScale: true);
+        ushort width,
+            height;
+        fixed (byte* p = buffer)
+            node->GetTextDrawSize(&width, &height, p, 0, prefix.Length, considerScale: true);
         return width;
     }
 
     private static ScreenBox? Box(AtkResNode* node)
     {
-        if (node == null) return null;
+        if (node == null)
+            return null;
         return new ScreenBox(node->ScreenX, node->ScreenY, node->Width * node->GetScaleX(), node->Height * node->GetScaleY(), node->IsVisible());
     }
 
-    private static int? IntValue(in AtkValue value) => value.Type switch
-    {
-        AtkValueType.Int => value.Int,
-        AtkValueType.UInt => (int)value.UInt,
+    private static int? IntValue(in AtkValue value) =>
+        value.Type switch
+        {
+            AtkValueType.Int => value.Int,
+            AtkValueType.UInt => (int)value.UInt,
 #pragma warning disable CS0618 // String8 is the obsolete name of ConstString; naming it keeps this switch total
-        AtkValueType.Undefined or AtkValueType.Null or AtkValueType.Bool or AtkValueType.Int64
-          or AtkValueType.UInt64 or AtkValueType.Float or AtkValueType.String or AtkValueType.WideString
-          or AtkValueType.ConstString or AtkValueType.String8 or AtkValueType.Vector or AtkValueType.Pointer
-          or AtkValueType.AtkValues or AtkValueType.TypeMask or AtkValueType.Managed or AtkValueType.ManagedString
-          or AtkValueType.ManagedVector => null,
+            AtkValueType.Undefined
+            or AtkValueType.Null
+            or AtkValueType.Bool
+            or AtkValueType.Int64
+            or AtkValueType.UInt64
+            or AtkValueType.Float
+            or AtkValueType.String
+            or AtkValueType.WideString
+            or AtkValueType.ConstString
+            or AtkValueType.String8
+            or AtkValueType.Vector
+            or AtkValueType.Pointer
+            or AtkValueType.AtkValues
+            or AtkValueType.TypeMask
+            or AtkValueType.Managed
+            or AtkValueType.ManagedString
+            or AtkValueType.ManagedVector => null,
 #pragma warning restore CS0618
-        _ => null,
-    };
+            _ => null,
+        };
 }

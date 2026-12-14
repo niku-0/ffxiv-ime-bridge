@@ -35,7 +35,8 @@ public sealed class FcitxConnectionOptions
         protected override async ValueTask<SetupResult> SetupAsync(CancellationToken cancellationToken)
         {
             var result = await base.SetupAsync(cancellationToken).ConfigureAwait(false);
-            if (options.ExternalUserId is { } uid) result.UserId = uid.ToString();
+            if (options.ExternalUserId is { } uid)
+                result.UserId = uid.ToString();
             result.SupportsFdPassing = options.SupportsFdPassing;
             return result;
         }

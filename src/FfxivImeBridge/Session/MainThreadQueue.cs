@@ -17,6 +17,7 @@ internal sealed class MainThreadQueue
     /// <summary>Runs everything posted so far, in order. Main thread only.</summary>
     public void Drain()
     {
-        while (pending.TryDequeue(out var action)) action();
+        while (pending.TryDequeue(out var action))
+            action();
     }
 }

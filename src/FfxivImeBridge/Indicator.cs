@@ -33,6 +33,7 @@ namespace FfxivImeBridge;
 internal sealed class Indicator(Bridge bridge, IGameGui gui, ConfigStore config, OverlayFont font, ITextureProvider textures, string assetsDirectory)
 {
     private const float Gap = 4f;
+
     /// <summary>Where the badge starts relative to the text input's text edge, at 100 %.</summary>
     private const float LeftOfTextEdge = 2f;
     private static readonly Vector4 Ink = new(1f, 1f, 1f, 1f);
@@ -44,8 +45,10 @@ internal sealed class Indicator(Bridge bridge, IGameGui gui, ConfigStore config,
     private const string HiraganaBadge = "badge-hiragana.png";
     private const string FrameBadge = "badge-frame.png";
     private static readonly Rect FrameInterior = new(2f, 2f, 19f, 20f);
+
     /// <summary>The texture's size on screen at 100 %, as a share of its pixels: the screenshot the crop comes from is larger than the game draws the badge, and two thirds matches it in-game.</summary>
     private const float BadgeScale = 1f / 1.50f;
+
     /// <summary>The glyph's edges softened: copies this far off in each direction under it, at <see cref="BadgeSoftenAlpha"/>.</summary>
     private const float BadgeSoften = 0.5f;
     private const float BadgeSoftenAlpha = 0.3f;
@@ -59,9 +62,11 @@ internal sealed class Indicator(Bridge bridge, IGameGui gui, ConfigStore config,
     /// <summary>Once per frame from <c>UiBuilder.Draw</c>; draws nothing unless the glyph is due.</summary>
     public void Draw()
     {
-        if (!Visible || gui.GameUiHidden || bridge.Session is not { Forwarding: true, ChatBoxFocused: true, IndicatorGlyph: { } glyph }) return;
+        if (!Visible || gui.GameUiHidden || bridge.Session is not { Forwarding: true, ChatBoxFocused: true, IndicatorGlyph: { } glyph })
+            return;
         // The text node reports hidden while the box is empty, but its position is still valid.
-        if (ChatBoxAccess.TextNodeBox(gui) is not { } text || ChatBoxAccess.Style(gui) is not { } style) return;
+        if (ChatBoxAccess.TextNodeBox(gui) is not { } text || ChatBoxAccess.Style(gui) is not { } style)
+            return;
         var warning = glyph.State == IndicatorState.Degraded;
 
         if (ChatBoxAccess.ChannelLabel(gui) is { } label)
@@ -89,7 +94,8 @@ internal sealed class Indicator(Bridge bridge, IGameGui gui, ConfigStore config,
     {
         var draw = ImGui.GetForegroundDrawList();
         var edgeColour = ImGui.GetColorU32(edge);
-        foreach (var offset in Outline) draw.AddText(pushed.Font, pushed.SizePx, at + offset, edgeColour, glyph);
+        foreach (var offset in Outline)
+            draw.AddText(pushed.Font, pushed.SizePx, at + offset, edgeColour, glyph);
         draw.AddText(pushed.Font, pushed.SizePx, at, ImGui.GetColorU32(ink), glyph);
     }
 
@@ -111,7 +117,8 @@ internal sealed class Indicator(Bridge bridge, IGameGui gui, ConfigStore config,
         var size = badge.Size * scale;
         var min = new Vector2(left, MathF.Round(centreY - size.Y / 2));
         draw.AddImage(badge.Handle, min, min + size);
-        if (glyph.State == IndicatorState.Hiragana) return;
+        if (glyph.State == IndicatorState.Hiragana)
+            return;
 
         var interiorMin = min + new Vector2(FrameInterior.X, FrameInterior.Y) * scale;
         var interiorSize = new Vector2(FrameInterior.Width, FrameInterior.Height) * scale;
@@ -119,7 +126,8 @@ internal sealed class Indicator(Bridge bridge, IGameGui gui, ConfigStore config,
         // The pen position that centres the ink in the interior.
         var at = interiorMin + (interiorSize - new Vector2(inkBox.Width, inkBox.Height)) / 2 - new Vector2(inkBox.X, inkBox.Y);
         var soft = ImGui.GetColorU32(ink with { W = ink.W * BadgeSoftenAlpha });
-        foreach (var direction in Outline) draw.AddText(pushed.Font, pushed.SizePx, at + direction * BadgeSoften, soft, glyph.Text);
+        foreach (var direction in Outline)
+            draw.AddText(pushed.Font, pushed.SizePx, at + direction * BadgeSoften, soft, glyph.Text);
         draw.AddText(pushed.Font, pushed.SizePx, at, ImGui.GetColorU32(ink), glyph.Text);
     }
 }

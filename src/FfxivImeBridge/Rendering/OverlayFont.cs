@@ -38,8 +38,7 @@ internal sealed class OverlayFont : IDisposable
     /// its HUD scale, or the config override — and hands back what a draw
     /// needs: the font, the pixel size to draw it at, and a measurer. Dispose to pop.
     /// </summary>
-    public PushedFont PushFor(ChatBoxStyle style) =>
-        Push(overlay, OverlayFontSize.Choose(style.FontSizePt, style.Scale, config.Current.FontSizeOverride));
+    public PushedFont PushFor(ChatBoxStyle style) => Push(overlay, OverlayFontSize.Choose(style.FontSizePt, style.Scale, config.Current.FontSizeOverride));
 
     /// <summary>The Indicator's handle at the channel label's size: the label's, not the chat text's, and never the override.</summary>
     public PushedFont PushForIndicator(byte labelFontSizePt, float labelScale) =>
@@ -83,7 +82,8 @@ internal sealed class OverlayFont : IDisposable
                     current = pending;
                     currentPx = pendingPx;
                 }
-                else pending.Dispose();
+                else
+                    pending.Dispose();
                 pending = null;
             }
 

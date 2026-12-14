@@ -68,7 +68,8 @@ internal sealed class InputContextClient : IInputContextClient
         this.log = log;
         context.InputMethodChanged += info => InputMethodChanged?.Invoke(info);
         context.Committed += text => Committed?.Invoke(text);
-        context.ForwardKey += key => log.Information("Session: ForwardKey ignored: keysym {KeySym} state {State} release={Release}", key.KeySym, key.State, key.IsRelease);
+        context.ForwardKey += key =>
+            log.Information("Session: ForwardKey ignored: keysym {KeySym} state {State} release={Release}", key.KeySym, key.State, key.IsRelease);
     }
 
     public CompositionState State => context.State;
@@ -77,7 +78,9 @@ internal sealed class InputContextClient : IInputContextClient
     public event Action<string>? Committed;
 
     public void FocusIn() => Forget(() => context.FocusInAsync(), "FocusIn");
+
     public void FocusOut() => Forget(() => context.FocusOutAsync(), "FocusOut");
+
     public void Reset() => Forget(() => context.ResetAsync(), "Reset");
 
     public Task<bool> ProcessKeyAsync(KeyEvent key)
@@ -99,7 +102,9 @@ internal sealed class InputContextClient : IInputContextClient
     public void SendKey(KeyEvent key) => Forget(() => context.ProcessKeyEventAsync(key), "ProcessKeyEvent");
 
     public void SelectCandidate(int index) => Forget(() => context.SelectCandidateAsync(index), "SelectCandidate");
+
     public void NextPage() => Forget(() => context.NextPageAsync(), "NextPage");
+
     public void PreviousPage() => Forget(() => context.PreviousPageAsync(), "PrevPage");
 
     public ValueTask DisposeAsync() => context.DisposeAsync();

@@ -44,29 +44,65 @@ public sealed class InputContext : IAsyncDisposable
     /// <summary>Raised for every <c>UpdateClientSideUI</c>, after it is merged into <see cref="State"/>.</summary>
     public event Action<CompositionState>? PanelUpdated;
     public event Action<string>? Committed;
+
     /// <summary>fcitx5 wants this key delivered to the application as if it were typed (it handled the press but is passing it on).</summary>
     public event Action<KeyEvent>? ForwardKey;
     public event Action<InputMethodInfo>? InputMethodChanged;
 
     internal async Task SubscribeAsync(CancellationToken cancellationToken)
     {
-        subscriptions.Add(await Watch("UpdateFormattedPreedit", ReadFormattedPreedit, n => Set(State with { Preedit = n })).AsTask()
-                                       .WaitAsync(cancellationToken).ConfigureAwait(false));
-        subscriptions.Add(await Watch("UpdateClientSideUI", ReadClientSideUI, n => { Set(n with { Preedit = State.Preedit }); PanelUpdated?.Invoke(State); }).AsTask().WaitAsync(cancellationToken).ConfigureAwait(false));
-        subscriptions.Add(await Watch("CommitString", static (m, _) => m.GetBodyReader().ReadString(), n => Committed?.Invoke(n)).AsTask().WaitAsync(cancellationToken).ConfigureAwait(false));
+        subscriptions.Add(
+            await Watch("UpdateFormattedPreedit", ReadFormattedPreedit, n => Set(State with { Preedit = n }))
+                .AsTask()
+                .WaitAsync(cancellationToken)
+                .ConfigureAwait(false)
+        );
+        subscriptions.Add(
+            await Watch("UpdateClientSideUI", ReadClientSideUI, n =>
+                {
+                    Set(n with { Preedit = State.Preedit });
+                    PanelUpdated?.Invoke(State);
+                })
+                .AsTask()
+                .WaitAsync(cancellationToken)
+                .ConfigureAwait(false)
+        );
+        subscriptions.Add(
+            await Watch("CommitString", static (m, _) => m.GetBodyReader().ReadString(), n => Committed?.Invoke(n))
+                .AsTask()
+                .WaitAsync(cancellationToken)
+                .ConfigureAwait(false)
+        );
         subscriptions.Add(await Watch("ForwardKey", ReadForwardKey, n => ForwardKey?.Invoke(n)).AsTask().WaitAsync(cancellationToken).ConfigureAwait(false));
-        subscriptions.Add(await Watch("CurrentIM", ReadCurrentIM, n => { CurrentInputMethod = n; InputMethodChanged?.Invoke(n); }).AsTask().WaitAsync(cancellationToken).ConfigureAwait(false));
+        subscriptions.Add(
+            await Watch("CurrentIM", ReadCurrentIM, n =>
+                {
+                    CurrentInputMethod = n;
+                    InputMethodChanged?.Invoke(n);
+                })
+                .AsTask()
+                .WaitAsync(cancellationToken)
+                .ConfigureAwait(false)
+        );
     }
 
     private ValueTask<IDisposable> Watch<T>(string signal, MessageValueReader<T> reader, Action<T> handler)
     {
         return connection.WatchSignalAsync(
-            Fcitx5Names.BusName, Path, Fcitx5Names.InputContextInterface, signal,
+            Fcitx5Names.BusName,
+            Path,
+            Fcitx5Names.InputContextInterface,
+            signal,
             reader,
-            (Notification<T> n) => { if (n.HasValue) handler(n.Value); },
+            (Notification<T> n) =>
+            {
+                if (n.HasValue)
+                    handler(n.Value);
+            },
             flags: ObserverFlags.None,
             emitOnCapturedContext: false,
-            state: null);
+            state: null
+        );
     }
 
     private void Set(CompositionState next) => Volatile.Write(ref state, next);
@@ -85,10 +121,14 @@ public sealed class InputContext : IAsyncDisposable
     }
 
     public Task FocusInAsync(CancellationToken cancellationToken = default) => Call("FocusIn", cancellationToken);
+
     public Task FocusOutAsync(CancellationToken cancellationToken = default) => Call("FocusOut", cancellationToken);
+
     /// <summary>Abandon the current composition without committing.</summary>
     public Task ResetAsync(CancellationToken cancellationToken = default) => Call("Reset", cancellationToken);
+
     public Task NextPageAsync(CancellationToken cancellationToken = default) => Call("NextPage", cancellationToken);
+
     public Task PreviousPageAsync(CancellationToken cancellationToken = default) => Call("PrevPage", cancellationToken);
 
     /// <summary>Select a candidate by its index in <see cref="CompositionState.Candidates"/> (current page).</summary>
@@ -118,7 +158,8 @@ public sealed class InputContext : IAsyncDisposable
     /// <summary>Destroy the context on fcitx5's side and stop listening. Safe to call twice.</summary>
     public async ValueTask DisposeAsync()
     {
-        if (disposed) return;
+        if (disposed)
+            return;
         disposed = true;
         try
         {
@@ -145,7 +186,8 @@ public sealed class InputContext : IAsyncDisposable
 
     private void Unsubscribe()
     {
-        foreach (var subscription in subscriptions) subscription.Dispose();
+        foreach (var subscription in subscriptions)
+            subscription.Dispose();
         subscriptions.Clear();
     }
 

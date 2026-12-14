@@ -21,14 +21,16 @@ internal static partial class Win32KeyNames
     {
         var extended = (set1ScanCode & 0xFF00) == ExtendedPrefix;
         var scanCode = set1ScanCode & 0xFF;
-        if (scanCode == 0 || (set1ScanCode & ~0xFF) != (extended ? ExtendedPrefix : 0)) return null;
+        if (scanCode == 0 || (set1ScanCode & ~0xFF) != (extended ? ExtendedPrefix : 0))
+            return null;
 
         // An extended key prints nothing, and MapVirtualKey's scancode form has no room for the prefix.
         if (!extended && MapVirtualKeyW((uint)scanCode, MapScanCodeToVirtualKeyEx) is var vk and not 0)
         {
             // Low word is the character; the top bit flags a dead key, which still names the key.
             var ch = (char)(MapVirtualKeyW(vk, MapVirtualKeyToChar) & 0xFFFF);
-            if (ch > ' ' && !char.IsControl(ch)) return char.ToUpperInvariant(ch).ToString();
+            if (ch > ' ' && !char.IsControl(ch))
+                return char.ToUpperInvariant(ch).ToString();
         }
 
         Span<char> name = stackalloc char[64];

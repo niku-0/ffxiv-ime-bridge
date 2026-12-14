@@ -22,8 +22,10 @@ internal static class CursorIndex
         var seen = 0;
         for (var i = 0; i < text.Length; i++)
         {
-            if (IsContinuation(text[i])) continue;
-            if (seen == index.Value) return new ByteOffset(i);
+            if (IsContinuation(text[i]))
+                continue;
+            if (seen == index.Value)
+                return new ByteOffset(i);
             seen++;
         }
         return seen == index.Value ? new ByteOffset(text.Length) : null;
@@ -36,7 +38,8 @@ internal static class CursorIndex
     {
         var count = 0;
         foreach (var b in text)
-            if (!IsContinuation(b)) count++;
+            if (!IsContinuation(b))
+                count++;
         return count;
     }
 

@@ -25,16 +25,22 @@ internal enum Paint
 {
     /// <summary>Opaque ground under the preedit and the candidate box.</summary>
     Background,
+
     /// <summary>The segment being converted (<see cref="Fcitx.TextFormat.Highlight"/>).</summary>
     Highlight,
+
     /// <summary>Candidate text.</summary>
     Ink,
+
     /// <summary>The Preedit's text, underlines and strikes: the game's IME colour when it reads, else <see cref="Ink"/>.</summary>
     Preedit,
+
     /// <summary>The preedit cursor bar.</summary>
     Cursor,
+
     /// <summary>The selected candidate's row.</summary>
     Selected,
+
     /// <summary>Aux text and paging marks.</summary>
     Muted,
 }
@@ -91,34 +97,38 @@ internal abstract record HitRegion
     /// <summary>A candidate row or cell: <c>SelectCandidate(<see cref="Candidate"/>)</c>.</summary>
     public sealed record SelectCandidate : HitRegion
     {
-        public SelectCandidate(Rect rect, int candidate) : base(rect) => Candidate = candidate;
+        public SelectCandidate(Rect rect, int candidate)
+            : base(rect) => Candidate = candidate;
 
         /// <summary>The candidate's index on the current page.</summary>
         public int Candidate { get; }
 
         public override HitRegion At(Rect rect) => new SelectCandidate(rect, Candidate);
-        public override T Match<T>(Func<SelectCandidate, T> selectCandidate, Func<PreviousPage, T> previousPage, Func<NextPage, T> nextPage) => selectCandidate(this);
+
+        public override T Match<T>(Func<SelectCandidate, T> selectCandidate, Func<PreviousPage, T> previousPage, Func<NextPage, T> nextPage) =>
+            selectCandidate(this);
     }
 
     /// <summary>The <c>▲</c> mark.</summary>
     public sealed record PreviousPage : HitRegion
     {
-        public PreviousPage(Rect rect) : base(rect)
-        {
-        }
+        public PreviousPage(Rect rect)
+            : base(rect) { }
 
         public override HitRegion At(Rect rect) => new PreviousPage(rect);
-        public override T Match<T>(Func<SelectCandidate, T> selectCandidate, Func<PreviousPage, T> previousPage, Func<NextPage, T> nextPage) => previousPage(this);
+
+        public override T Match<T>(Func<SelectCandidate, T> selectCandidate, Func<PreviousPage, T> previousPage, Func<NextPage, T> nextPage) =>
+            previousPage(this);
     }
 
     /// <summary>The <c>▼</c> mark.</summary>
     public sealed record NextPage : HitRegion
     {
-        public NextPage(Rect rect) : base(rect)
-        {
-        }
+        public NextPage(Rect rect)
+            : base(rect) { }
 
         public override HitRegion At(Rect rect) => new NextPage(rect);
+
         public override T Match<T>(Func<SelectCandidate, T> selectCandidate, Func<PreviousPage, T> previousPage, Func<NextPage, T> nextPage) => nextPage(this);
     }
 }
@@ -140,9 +150,7 @@ internal enum HitZone
 /// </summary>
 internal abstract record CompositionPlan
 {
-    private CompositionPlan()
-    {
-    }
+    private CompositionPlan() { }
 
     /// <summary>A frame that draws nothing.</summary>
     public static readonly CompositionPlan Nothing = new NothingDrawn();
@@ -158,7 +166,9 @@ internal abstract record CompositionPlan
     public sealed record NothingDrawn : CompositionPlan
     {
         public override T Match<T>(Func<NothingDrawn, T> nothing, Func<Showing, T> showing) => nothing(this);
+
         public override HitZone ZoneAt(Vector2 point) => HitZone.Outside;
+
         public override HitRegion? RegionAt(Vector2 point) => null;
     }
 
@@ -188,7 +198,8 @@ internal abstract record CompositionPlan
         {
             foreach (var region in HitRegions)
             {
-                if (region.Rect.Contains(point)) return region;
+                if (region.Rect.Contains(point))
+                    return region;
             }
             return null;
         }

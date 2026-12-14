@@ -22,8 +22,10 @@ internal interface IInputContextClient : IAsyncDisposable
 
     /// <summary>The Chat Box gained focus: keys will follow.</summary>
     void FocusIn();
+
     /// <summary>The Chat Box lost focus. Mozc commits on this unless <see cref="Reset"/> came first.</summary>
     void FocusOut();
+
     /// <summary>Abandon the composition without committing.</summary>
     void Reset();
 

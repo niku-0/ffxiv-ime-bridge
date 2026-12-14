@@ -1,5 +1,4 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
-
   <!-- The SDK sets the build properties (LangVersion 14.0 and a lock file among them) and the Dalamud references;
        see docs/dev-plugin.md. The manifest is FfxivImeBridge.json. -->
   <PropertyGroup>
@@ -31,5 +30,4 @@
   <ItemGroup>
     <ProjectReference Include="../../tools/FfxivImeBridge.Codemod/FfxivImeBridge.Codemod.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
-
 </Project>

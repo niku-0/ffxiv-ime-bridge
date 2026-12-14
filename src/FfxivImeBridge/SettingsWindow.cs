@@ -17,8 +17,10 @@ internal sealed class SettingsWindow : Window
 {
     private const float FontSizeMin = 8f;
     private const float FontSizeMax = 48f;
+
     /// <summary>What the slider starts at when "match" is unchecked: about the chat box's own size.</summary>
     private const float FontSizeFirstOverride = 16f;
+
     /// <summary>Where the help text wraps, in font heights: the window auto-resizes, so it needs a fixed width.</summary>
     private const float WrapWidthInFontHeights = 28f;
 
@@ -27,7 +29,8 @@ internal sealed class SettingsWindow : Window
     private readonly ConfigStore config;
 
     /// <param name="capture">The message-pump hook, or null on Windows proper where nothing is hooked: the window then has nothing to set.</param>
-    public SettingsWindow(Bridge bridge, KeyboardCapture? capture, ConfigStore config) : base(Strings.SettingsTitle + "###FfxivImeBridgeSettings")
+    public SettingsWindow(Bridge bridge, KeyboardCapture? capture, ConfigStore config)
+        : base(Strings.SettingsTitle + "###FfxivImeBridgeSettings")
     {
         this.bridge = bridge;
         this.capture = capture;
@@ -39,14 +42,17 @@ internal sealed class SettingsWindow : Window
 
     public override void OnClose()
     {
-        if (capture is { CapturingToggleKey: true }) capture.CancelToggleKeyCapture();
+        if (capture is { CapturingToggleKey: true })
+            capture.CancelToggleKeyCapture();
     }
 
     public override void Draw()
     {
         ImGui.PushTextWrapPos(ImGui.GetFontSize() * WrapWidthInFontHeights);
-        if (capture is { } hook) DrawSettings(hook);
-        else ImGui.TextUnformatted(Strings.WindowsOnly);
+        if (capture is { } hook)
+            DrawSettings(hook);
+        else
+            ImGui.TextUnformatted(Strings.WindowsOnly);
         ImGui.PopTextWrapPos();
     }
 
@@ -69,7 +75,8 @@ internal sealed class SettingsWindow : Window
         var forwarding = session?.Forwarding ?? false;
         using (ImRaii.Disabled(session is null))
         {
-            if (ImGui.Checkbox(Strings.ForwardingLabel, ref forwarding)) bridge.SetForwarding(forwarding);
+            if (ImGui.Checkbox(Strings.ForwardingLabel, ref forwarding))
+                bridge.SetForwarding(forwarding);
         }
         var note = session switch
         {
@@ -87,7 +94,8 @@ internal sealed class SettingsWindow : Window
 
         using (ImRaii.Disabled(bridge.Reconnecting))
         {
-            if (ImGui.Button(bridge.Reconnecting ? Strings.Reconnecting : Strings.Reconnect)) bridge.Reconnect();
+            if (ImGui.Button(bridge.Reconnecting ? Strings.Reconnecting : Strings.Reconnect))
+                bridge.Reconnect();
         }
         ImGui.TextDisabled(Strings.ReconnectHelp);
     }
@@ -107,19 +115,23 @@ internal sealed class SettingsWindow : Window
         ImGui.SameLine();
         if (ImGui.Button(hook.CapturingToggleKey ? Strings.PressingAKey : Strings.PressAKey))
         {
-            if (hook.CapturingToggleKey) hook.CancelToggleKeyCapture();
-            else hook.BeginToggleKeyCapture(OnToggleKeyCaptured);
+            if (hook.CapturingToggleKey)
+                hook.CancelToggleKeyCapture();
+            else
+                hook.BeginToggleKeyCapture(OnToggleKeyCaptured);
         }
         ImGui.TextDisabled(Strings.ToggleKeyNeedsModifier);
 
         // Unchecking the last modifier is refused: a bare key can never be the chord (ADR-0004).
-        if (changed && modifiers != ChordModifiers.None) SetToggleKey(Current.ToggleKey with { Modifiers = modifiers });
+        if (changed && modifiers != ChordModifiers.None)
+            SetToggleKey(Current.ToggleKey with { Modifiers = modifiers });
     }
 
     private static bool ModifierCheckbox(string label, ChordModifiers flag, ref ChordModifiers modifiers)
     {
         var on = modifiers.HasFlag(flag);
-        if (!ImGui.Checkbox(label, ref on)) return false;
+        if (!ImGui.Checkbox(label, ref on))
+            return false;
         modifiers = on ? modifiers | flag : modifiers & ~flag;
         return true;
     }
@@ -131,8 +143,10 @@ internal sealed class SettingsWindow : Window
     /// </summary>
     private void OnToggleKeyCaptured(ToggleKey? pressed)
     {
-        if (pressed is not { } key) return;
-        var modifiers = key.Modifiers != ChordModifiers.None ? key.Modifiers
+        if (pressed is not { } key)
+            return;
+        var modifiers =
+            key.Modifiers != ChordModifiers.None ? key.Modifiers
             : Current.ToggleKey.Modifiers != ChordModifiers.None ? Current.ToggleKey.Modifiers
             : ToggleKey.Default.Modifiers;
         SetToggleKey(new ToggleKey(modifiers, key.ScanCode));
@@ -154,11 +168,14 @@ internal sealed class SettingsWindow : Window
             Current.FontSizeOverride = match ? 0f : FontSizeFirstOverride;
             config.Save();
         }
-        if (match) return;
+        if (match)
+            return;
 
         var size = Current.FontSizeOverride;
-        if (ImGui.SliderFloat(Strings.FontSizeSlider, ref size, FontSizeMin, FontSizeMax, "%.0f")) Current.FontSizeOverride = size;
-        if (ImGui.IsItemDeactivatedAfterEdit()) config.Save(); // once per drag, not once per frame
+        if (ImGui.SliderFloat(Strings.FontSizeSlider, ref size, FontSizeMin, FontSizeMax, "%.0f"))
+            Current.FontSizeOverride = size;
+        if (ImGui.IsItemDeactivatedAfterEdit())
+            config.Save(); // once per drag, not once per frame
     }
 
     private void DrawIndicator()
@@ -180,7 +197,8 @@ internal sealed class SettingsWindow : Window
 
     private void IndicatorStyleRadio(string label, IndicatorStyle value)
     {
-        if (!ImGui.RadioButton(label, Current.IndicatorStyle == value) || Current.IndicatorStyle == value) return;
+        if (!ImGui.RadioButton(label, Current.IndicatorStyle == value) || Current.IndicatorStyle == value)
+            return;
         Current.IndicatorStyle = value;
         config.Save();
     }
@@ -197,7 +215,8 @@ internal sealed class SettingsWindow : Window
 
     private void StartupRadio(string label, StartupBehaviour value)
     {
-        if (!ImGui.RadioButton(label, Current.Startup == value) || Current.Startup == value) return;
+        if (!ImGui.RadioButton(label, Current.Startup == value) || Current.Startup == value)
+            return;
         Current.Startup = value;
         config.Save();
     }

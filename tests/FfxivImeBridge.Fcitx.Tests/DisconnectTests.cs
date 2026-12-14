@@ -77,7 +77,8 @@ public sealed class DisconnectTests
             using var client = await listener.AcceptAsync(stop.Token);
             using var bus = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
             await bus.ConnectAsync(new UnixDomainSocketEndPoint(busPath), stop.Token);
-            lock (sockets) sockets.AddRange([client, bus]);
+            lock (sockets)
+                sockets.AddRange([client, bus]);
             using var toBus = new NetworkStream(client, ownsSocket: false);
             using var fromBus = new NetworkStream(bus, ownsSocket: false);
             try
@@ -93,18 +94,28 @@ public sealed class DisconnectTests
         /// <summary>Pulls the relay away; a second call does nothing.</summary>
         public async ValueTask DisposeAsync()
         {
-            if (stop.IsCancellationRequested) return;
+            if (stop.IsCancellationRequested)
+                return;
             stop.Cancel();
             lock (sockets)
             {
                 foreach (var socket in sockets)
                 {
-                    try { socket.Shutdown(SocketShutdown.Both); } catch (Exception ex) when (ex is SocketException or ObjectDisposedException) { }
+                    try
+                    {
+                        socket.Shutdown(SocketShutdown.Both);
+                    }
+                    catch (Exception ex) when (ex is SocketException or ObjectDisposedException) { }
                     socket.Close();
                 }
             }
             listener.Close();
-            try { if (pumping is not null) await pumping; } catch (Exception) { }
+            try
+            {
+                if (pumping is not null)
+                    await pumping;
+            }
+            catch (Exception) { }
             File.Delete(path);
         }
     }

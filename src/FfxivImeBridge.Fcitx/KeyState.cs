@@ -13,8 +13,10 @@ public enum KeyState : uint
     Hyper = 1u << 5,
     Super = 1u << 6,
     Meta = 1u << 28,
+
     /// <summary>Set by fcitx5 on key-release events it forwards back; clients don't need to set it.</summary>
     Release = 1u << 30,
+
     /// <summary>The key is an auto-repeat; only honoured when the <see cref="CapabilityFlags.ReportKeyRepeat"/> capability is set.</summary>
     Repeat = 1u << 31,
 }

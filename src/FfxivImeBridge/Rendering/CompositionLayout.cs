@@ -14,16 +14,20 @@ internal static class CompositionLayout
 {
     /// <summary>Between the preedit and the candidate box.</summary>
     public const float Gap = 4f;
+
     /// <summary>Inside the candidate box.</summary>
     public const float Padding = 4f;
+
     /// <summary>Between rows of a vertical list (and the aux lines).</summary>
     public const float RowGap = 2f;
+
     /// <summary>Between cells of a horizontal list.</summary>
     public const float CellGap = 12f;
 
     public static CompositionPlan Plan(CompositionState state, CursorAnchor anchor, Vector2 screen, TextMetrics metrics)
     {
-        if (state.Preedit.IsEmpty) return CompositionPlan.Nothing;
+        if (state.Preedit.IsEmpty)
+            return CompositionPlan.Nothing;
         var ops = ImmutableArray.CreateBuilder<DrawOp>();
         var regions = ImmutableArray.CreateBuilder<HitRegion>();
         var preeditBox = LayoutPreedit(state.Preedit, anchor, metrics, ops);
@@ -50,10 +54,13 @@ internal static class CompositionLayout
         {
             var (text, format) = preedit.Segments[i];
             var width = widths[i];
-            if (format.HasFlag(TextFormat.Highlight)) ops.Add(new Fill(new Rect(x, top, width, lineHeight), Paint.Highlight));
+            if (format.HasFlag(TextFormat.Highlight))
+                ops.Add(new Fill(new Rect(x, top, width, lineHeight), Paint.Highlight));
             ops.Add(new Text(new Vector2(x, top), text, Paint.Preedit, format.HasFlag(TextFormat.Bold)));
-            if (format.HasFlag(TextFormat.Underline)) ops.Add(HorizontalLine(x, width, top + lineHeight - 1));
-            if (format.HasFlag(TextFormat.Strike)) ops.Add(HorizontalLine(x, width, top + lineHeight / 2));
+            if (format.HasFlag(TextFormat.Underline))
+                ops.Add(HorizontalLine(x, width, top + lineHeight - 1));
+            if (format.HasFlag(TextFormat.Strike))
+                ops.Add(HorizontalLine(x, width, top + lineHeight / 2));
             x += width;
         }
 
@@ -82,11 +89,19 @@ internal static class CompositionLayout
     /// below otherwise, clamped to the screen. Null when there is nothing to
     /// list. Candidates and marks become hit regions; aux lines do not.
     /// </summary>
-    private static Rect? LayoutCandidates(CompositionState state, Rect preeditBox, Vector2 screen, TextMetrics metrics, ImmutableArray<DrawOp>.Builder ops, ImmutableArray<HitRegion>.Builder regions)
+    private static Rect? LayoutCandidates(
+        CompositionState state,
+        Rect preeditBox,
+        Vector2 screen,
+        TextMetrics metrics,
+        ImmutableArray<DrawOp>.Builder ops,
+        ImmutableArray<HitRegion>.Builder regions
+    )
     {
         var auxUp = Concat(state.AuxUp);
         var auxDown = Concat(state.AuxDown);
-        if (state.Candidates.IsEmpty && auxUp.Length == 0 && auxDown.Length == 0) return null;
+        if (state.Candidates.IsEmpty && auxUp.Length == 0 && auxDown.Length == 0)
+            return null;
 
         var cells = new List<Cell>();
         var lineHeight = metrics.LineHeight;
@@ -115,7 +130,8 @@ internal static class CompositionLayout
             y += lineHeight + RowGap;
         }
 
-        if (auxUp.Length > 0) AddLine(auxUp, Paint.Muted);
+        if (auxUp.Length > 0)
+            AddLine(auxUp, Paint.Muted);
 
         var hasMarks = state.HasPreviousPage || state.HasNextPage;
         if (state.Layout == CandidateLayout.Vertical)
@@ -131,31 +147,42 @@ internal static class CompositionLayout
             contentWidth = Math.Max(contentWidth, rowWidth);
             if (hasMarks)
             {
-                if (state.HasPreviousPage) AddCell("▲", Paint.Muted, rect => new HitRegion.PreviousPage(rect));
-                if (state.HasNextPage) AddCell("▼", Paint.Muted, rect => new HitRegion.NextPage(rect));
+                if (state.HasPreviousPage)
+                    AddCell("▲", Paint.Muted, rect => new HitRegion.PreviousPage(rect));
+                if (state.HasNextPage)
+                    AddCell("▼", Paint.Muted, rect => new HitRegion.NextPage(rect));
                 EndRow();
             }
         }
         else if (!state.Candidates.IsEmpty || hasMarks)
         {
-            if (state.HasPreviousPage) AddCell("▲", Paint.Muted, rect => new HitRegion.PreviousPage(rect));
+            if (state.HasPreviousPage)
+                AddCell("▲", Paint.Muted, rect => new HitRegion.PreviousPage(rect));
             for (var i = 0; i < state.Candidates.Length; i++)
             {
                 var candidate = i;
-                AddCell(state.Candidates[i].Label + state.Candidates[i].Text, Paint.Ink, rect => new HitRegion.SelectCandidate(rect, candidate), i == state.SelectedCandidate);
+                AddCell(
+                    state.Candidates[i].Label + state.Candidates[i].Text,
+                    Paint.Ink,
+                    rect => new HitRegion.SelectCandidate(rect, candidate),
+                    i == state.SelectedCandidate
+                );
             }
-            if (state.HasNextPage) AddCell("▼", Paint.Muted, rect => new HitRegion.NextPage(rect));
+            if (state.HasNextPage)
+                AddCell("▼", Paint.Muted, rect => new HitRegion.NextPage(rect));
             EndRow();
         }
 
-        if (auxDown.Length > 0) AddLine(auxDown, Paint.Muted);
+        if (auxDown.Length > 0)
+            AddLine(auxDown, Paint.Muted);
 
         // Vertical rows span the whole content width once it is known.
         if (state.Layout == CandidateLayout.Vertical)
         {
             for (var i = 0; i < cells.Count; i++)
             {
-                if (cells[i].Hit?.Match(selectCandidate: _ => true, previousPage: _ => false, nextPage: _ => false) is true) cells[i] = cells[i] with { Rect = cells[i].Rect with { Width = contentWidth } };
+                if (cells[i].Hit?.Match(selectCandidate: _ => true, previousPage: _ => false, nextPage: _ => false) is true)
+                    cells[i] = cells[i] with { Rect = cells[i].Rect with { Width = contentWidth } };
             }
         }
 
@@ -169,12 +196,14 @@ internal static class CompositionLayout
         var content = origin + new Vector2(Padding, Padding);
         foreach (var cell in cells)
         {
-            if (cell.Selected) ops.Add(new Fill(cell.Rect.Offset(content), Paint.Selected));
+            if (cell.Selected)
+                ops.Add(new Fill(cell.Rect.Offset(content), Paint.Selected));
         }
         foreach (var cell in cells)
         {
             ops.Add(new Text(content + cell.Rect.Position(), cell.Value, cell.Paint, Bold: false));
-            if (cell.Hit is { } hit) regions.Add(hit.At(cell.Rect.Offset(content)));
+            if (cell.Hit is { } hit)
+                regions.Add(hit.At(cell.Rect.Offset(content)));
         }
         return box;
     }

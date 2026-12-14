@@ -12,9 +12,10 @@ internal readonly record struct CaptureTraceEntry(DateTime At, UserText Message,
     {
         var (keyClass, asked) = Decision.Match(
             unasked: keyboard => (keyboard.Class, "unasked      "),
-            asked: keyboard => (keyboard.Class, $"asked {keyboard.WaitMs,5:0.0}ms"),
-            mouse: _ => ((KeyClass?)null, "unasked      "));
-        return $"{At:HH:mm:ss.fff} {Decision.Verdict,-7} {keyClass?.ToString() ?? "-",-9} {Decision.RuleName,-13} {asked} {Message.Reveal()}  [{Focus.OwnerLabel}]";
+            asked: keyboard => (keyboard.Class, $"asked {keyboard.WaitMs, 5:0.0}ms"),
+            mouse: _ => ((KeyClass?)null, "unasked      ")
+        );
+        return $"{At:HH:mm:ss.fff} {Decision.Verdict, -7} {keyClass?.ToString() ?? "-", -9} {Decision.RuleName, -13} {asked} {Message.Reveal()}  [{Focus.OwnerLabel}]";
     }
 }
 
@@ -84,7 +85,8 @@ internal sealed class KeyboardCapture : IDisposable
     private bool OnMouse(MouseMessage message) => Guarded(message, DecideMouse);
 
     /// <summary>An exception in a decision would unwind through the game's message loop; fail open instead.</summary>
-    private bool Guarded<TMessage>(TMessage message, Func<TMessage, bool> decide) where TMessage : class
+    private bool Guarded<TMessage>(TMessage message, Func<TMessage, bool> decide)
+        where TMessage : class
     {
         try
         {
@@ -104,7 +106,8 @@ internal sealed class KeyboardCapture : IDisposable
     /// </summary>
     private bool OnMainThread()
     {
-        if (framework.IsInFrameworkUpdateThread) return true;
+        if (framework.IsInFrameworkUpdateThread)
+            return true;
         if (!warnedOffThread)
         {
             warnedOffThread = true;
@@ -127,9 +130,17 @@ internal sealed class KeyboardCapture : IDisposable
                 // The message names the code unit typed, so it is logged at Debug, like the trace.
                 log.Debug("Keyboard capture: surrogate half {Message} passed unasked", message);
                 break;
-            case KeyboardRule.Toggle or KeyboardRule.NotKeyboard or KeyboardRule.Inactive or KeyboardRule.Modifier or KeyboardRule.Provisional
-              or KeyboardRule.Answered or KeyboardRule.TimedOut or KeyboardRule.Skipped or KeyboardRule.Bypass
-              or KeyboardRule.FollowsPress or KeyboardRule.DeadChar:
+            case KeyboardRule.Toggle
+            or KeyboardRule.NotKeyboard
+            or KeyboardRule.Inactive
+            or KeyboardRule.Modifier
+            or KeyboardRule.Provisional
+            or KeyboardRule.Answered
+            or KeyboardRule.TimedOut
+            or KeyboardRule.Skipped
+            or KeyboardRule.Bypass
+            or KeyboardRule.FollowsPress
+            or KeyboardRule.DeadChar:
             default:
                 break; // no log line: Record above already traced the decision
         }
@@ -140,7 +151,8 @@ internal sealed class KeyboardCapture : IDisposable
     private bool DecideMouse(MouseMessage message)
     {
         var decision = driver.OnMouse(message);
-        if (decision.Acted) Record(new UserText(message.ToString()), decision, driver.ReadFocus()); // nothing to read focus for otherwise
+        if (decision.Acted)
+            Record(new UserText(message.ToString()), decision, driver.ReadFocus()); // nothing to read focus for otherwise
         return decision.Verdict != GateVerdict.Pass;
     }
 
@@ -153,19 +165,24 @@ internal sealed class KeyboardCapture : IDisposable
     private void Record(UserText message, GateDecision decision, FocusSnapshot focus)
     {
         Seen++;
-        if (decision.Verdict != GateVerdict.Pass) Swallowed++;
+        if (decision.Verdict != GateVerdict.Pass)
+            Swallowed++;
         decision.Match(
             unasked: _ => Unit.Value,
             asked: asked =>
             {
                 Asked++;
                 totalWaitMs += asked.WaitMs;
-                if (asked.WaitMs > MaxWaitMs) MaxWaitMs = asked.WaitMs;
+                if (asked.WaitMs > MaxWaitMs)
+                    MaxWaitMs = asked.WaitMs;
                 return Unit.Value;
             },
-            mouse: _ => Unit.Value);
-        if (!decision.Acted) return;
-        if (trace.Count == TraceCapacity) trace.Dequeue();
+            mouse: _ => Unit.Value
+        );
+        if (!decision.Acted)
+            return;
+        if (trace.Count == TraceCapacity)
+            trace.Dequeue();
         trace.Enqueue(new CaptureTraceEntry(DateTime.Now, message, decision, focus));
         log.Debug("Keyboard capture: {Verdict} {Rule} {Message} ({Focus})", decision.Verdict, decision.RuleName, message.Reveal(), focus);
     }

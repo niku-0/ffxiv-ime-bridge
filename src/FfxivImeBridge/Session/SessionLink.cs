@@ -16,16 +16,15 @@ internal sealed record AttachedContext(IInputContextClient Client, Action<InputM
 /// </summary>
 internal abstract record SessionLink
 {
-    private SessionLink()
-    {
-    }
+    private SessionLink() { }
 
     public abstract T Match<T>(
         Func<Healthy, T> healthy,
         Func<NotAnswering, T> notAnswering,
         Func<BusLost, T> busLost,
         Func<ConnectionLost, T> connectionLost,
-        Func<Closed, T> closed);
+        Func<Closed, T> closed
+    );
 
     /// <summary>The context attached, whatever its state; null once <see cref="Closed"/>.</summary>
     public AttachedContext? Attached => Match<AttachedContext?>(h => h.Context, n => n.Context, b => b.Context, c => c.Context, _ => null);
@@ -42,34 +41,63 @@ internal abstract record SessionLink
     /// <summary>How much lifting it takes; a worse cause on top of a lesser one upgrades, never the reverse.</summary>
     public int Severity => Match(_ => 0, _ => 1, _ => 2, _ => 3, _ => 4);
 
-
     /// <summary>fcitx5 is there and answering.</summary>
     public sealed record Healthy(AttachedContext Context) : SessionLink
     {
-        public override T Match<T>(Func<Healthy, T> healthy, Func<NotAnswering, T> notAnswering, Func<BusLost, T> busLost, Func<ConnectionLost, T> connectionLost, Func<Closed, T> closed) => healthy(this);
+        public override T Match<T>(
+            Func<Healthy, T> healthy,
+            Func<NotAnswering, T> notAnswering,
+            Func<BusLost, T> busLost,
+            Func<ConnectionLost, T> connectionLost,
+            Func<Closed, T> closed
+        ) => healthy(this);
     }
 
     /// <summary>fcitx5 is there but stopped answering in time (ADR-0002); the context is kept.</summary>
     public sealed record NotAnswering(AttachedContext Context) : SessionLink
     {
-        public override T Match<T>(Func<Healthy, T> healthy, Func<NotAnswering, T> notAnswering, Func<BusLost, T> busLost, Func<ConnectionLost, T> connectionLost, Func<Closed, T> closed) => notAnswering(this);
+        public override T Match<T>(
+            Func<Healthy, T> healthy,
+            Func<NotAnswering, T> notAnswering,
+            Func<BusLost, T> busLost,
+            Func<ConnectionLost, T> connectionLost,
+            Func<Closed, T> closed
+        ) => notAnswering(this);
     }
 
     /// <summary>fcitx5 left the bus: its side of the context is gone, so a new one is created when it is back; <paramref name="Recreation"/> is that call, once made.</summary>
     public sealed record BusLost(AttachedContext Context, Task<IInputContextClient>? Recreation) : SessionLink
     {
-        public override T Match<T>(Func<Healthy, T> healthy, Func<NotAnswering, T> notAnswering, Func<BusLost, T> busLost, Func<ConnectionLost, T> connectionLost, Func<Closed, T> closed) => busLost(this);
+        public override T Match<T>(
+            Func<Healthy, T> healthy,
+            Func<NotAnswering, T> notAnswering,
+            Func<BusLost, T> busLost,
+            Func<ConnectionLost, T> connectionLost,
+            Func<Closed, T> closed
+        ) => busLost(this);
     }
 
     /// <summary>The bus connection itself died: nothing on it can be recreated, only a Reconnect (a new session) lifts it.</summary>
     public sealed record ConnectionLost(AttachedContext Context) : SessionLink
     {
-        public override T Match<T>(Func<Healthy, T> healthy, Func<NotAnswering, T> notAnswering, Func<BusLost, T> busLost, Func<ConnectionLost, T> connectionLost, Func<Closed, T> closed) => connectionLost(this);
+        public override T Match<T>(
+            Func<Healthy, T> healthy,
+            Func<NotAnswering, T> notAnswering,
+            Func<BusLost, T> busLost,
+            Func<ConnectionLost, T> connectionLost,
+            Func<Closed, T> closed
+        ) => connectionLost(this);
     }
 
     /// <summary>The session was disposed and let its context go.</summary>
     public sealed record Closed : SessionLink
     {
-        public override T Match<T>(Func<Healthy, T> healthy, Func<NotAnswering, T> notAnswering, Func<BusLost, T> busLost, Func<ConnectionLost, T> connectionLost, Func<Closed, T> closed) => closed(this);
+        public override T Match<T>(
+            Func<Healthy, T> healthy,
+            Func<NotAnswering, T> notAnswering,
+            Func<BusLost, T> busLost,
+            Func<ConnectionLost, T> connectionLost,
+            Func<Closed, T> closed
+        ) => closed(this);
     }
 }

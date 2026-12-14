@@ -40,9 +40,12 @@ internal readonly record struct ToggleKey(ChordModifiers Modifiers, int ScanCode
     public static ChordModifiers FromHeld(Modifiers held)
     {
         var modifiers = ChordModifiers.None;
-        if (held.Ctrl) modifiers |= ChordModifiers.Ctrl;
-        if (held.Alt) modifiers |= ChordModifiers.Alt;
-        if (held.Shift) modifiers |= ChordModifiers.Shift;
+        if (held.Ctrl)
+            modifiers |= ChordModifiers.Ctrl;
+        if (held.Alt)
+            modifiers |= ChordModifiers.Alt;
+        if (held.Shift)
+            modifiers |= ChordModifiers.Shift;
         return modifiers;
     }
 
@@ -54,11 +57,15 @@ internal readonly record struct ToggleKey(ChordModifiers Modifiers, int ScanCode
     /// </summary>
     public string Describe(Func<int, string?> keyName)
     {
-        if (!IsBound) return Strings.ToggleKeyUnbound;
+        if (!IsBound)
+            return Strings.ToggleKeyUnbound;
         var parts = new List<string>(4);
-        if (Modifiers.HasFlag(ChordModifiers.Ctrl)) parts.Add("Ctrl");
-        if (Modifiers.HasFlag(ChordModifiers.Alt)) parts.Add("Alt");
-        if (Modifiers.HasFlag(ChordModifiers.Shift)) parts.Add("Shift");
+        if (Modifiers.HasFlag(ChordModifiers.Ctrl))
+            parts.Add("Ctrl");
+        if (Modifiers.HasFlag(ChordModifiers.Alt))
+            parts.Add("Alt");
+        if (Modifiers.HasFlag(ChordModifiers.Shift))
+            parts.Add("Shift");
         parts.Add(keyName(ScanCode) is { Length: > 0 } name ? name : $"sc 0x{ScanCode:X2}");
         return string.Join('+', parts);
     }

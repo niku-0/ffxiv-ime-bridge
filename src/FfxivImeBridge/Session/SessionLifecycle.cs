@@ -25,8 +25,10 @@ internal enum ReconnectTrigger
 {
     /// <summary>Plugin load: loud, as always.</summary>
     Load,
+
     /// <summary><c>/imebridge reconnect</c> or the settings window: loud, whatever the outcome.</summary>
     Manual,
+
     /// <summary>A Chat Box focus gain while Inert or the connection is dead: silent unless it succeeds.</summary>
     Automatic,
 }
@@ -94,10 +96,13 @@ internal sealed class SessionLifecycle : IDisposable
     /// <summary>The tick's Chat Box focus: a gain while Inert or the connection is dead starts a silent attempt, if none ran in the last <see cref="AutomaticInterval"/>.</summary>
     public void ObserveFocus(bool chatBoxFocused)
     {
-        if (this.chatBoxFocused == chatBoxFocused) return;
+        if (this.chatBoxFocused == chatBoxFocused)
+            return;
         this.chatBoxFocused = chatBoxFocused;
-        if (!chatBoxFocused || !NeedsReconnect) return;
-        if (lastAttempt is { } last && clock.GetUtcNow() - last < AutomaticInterval) return;
+        if (!chatBoxFocused || !NeedsReconnect)
+            return;
+        if (lastAttempt is { } last && clock.GetUtcNow() - last < AutomaticInterval)
+            return;
         Attempt(ReconnectTrigger.Automatic);
     }
 
@@ -105,7 +110,8 @@ internal sealed class SessionLifecycle : IDisposable
 
     private bool Attempt(ReconnectTrigger trigger)
     {
-        if (Opening || disposal.IsCancellationRequested) return false;
+        if (Opening || disposal.IsCancellationRequested)
+            return false;
         lastAttempt = clock.GetUtcNow();
         var old = Interlocked.Exchange(ref opened, null);
         attempt = AttemptAsync(trigger, old);
@@ -114,7 +120,8 @@ internal sealed class SessionLifecycle : IDisposable
 
     private async Task AttemptAsync(ReconnectTrigger trigger, OpenedSession? old)
     {
-        if (old is not null) await TearDownAsync(old).ConfigureAwait(false);
+        if (old is not null)
+            await TearDownAsync(old).ConfigureAwait(false);
         log($"{trigger}: climbing the transport ladder");
         OpenedSession? next = null;
         try
@@ -133,7 +140,8 @@ internal sealed class SessionLifecycle : IDisposable
         if (next is null)
         {
             log($"{trigger}: transport ladder did not pass; plugin is inert");
-            if (trigger != ReconnectTrigger.Automatic) chatLine(Strings.NotReachable);
+            if (trigger != ReconnectTrigger.Automatic)
+                chatLine(Strings.NotReachable);
             return;
         }
         if (disposal.IsCancellationRequested)
@@ -180,16 +188,19 @@ internal sealed class SessionLifecycle : IDisposable
         disposal.Cancel();
         var spent = Stopwatch.StartNew();
         Wait(attempt, budget - spent.Elapsed);
-        if (Interlocked.Exchange(ref opened, null) is { } live) Wait(TearDownAsync(live), budget - spent.Elapsed);
+        if (Interlocked.Exchange(ref opened, null) is { } live)
+            Wait(TearDownAsync(live), budget - spent.Elapsed);
         disposal.Dispose();
     }
 
     private void Wait(Task? task, TimeSpan remaining)
     {
-        if (task is null) return;
+        if (task is null)
+            return;
         try
         {
-            if (remaining <= TimeSpan.Zero || !task.Wait(remaining)) log("unload budget spent; fcitx5 reaps the context when the connection drops");
+            if (remaining <= TimeSpan.Zero || !task.Wait(remaining))
+                log("unload budget spent; fcitx5 reaps the context when the connection drops");
         }
         catch (AggregateException ex)
         {

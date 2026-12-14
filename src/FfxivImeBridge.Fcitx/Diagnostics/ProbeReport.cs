@@ -9,6 +9,7 @@ public enum ProbeOutcome
 {
     Passed,
     Failed,
+
     /// <summary>Not attempted because an earlier rung failed.</summary>
     Skipped,
 }
@@ -16,7 +17,7 @@ public enum ProbeOutcome
 /// <summary>One rung of the transport ladder: what was tried and what came back (a value, or the exception).</summary>
 public sealed record ProbeStep(string Name, ProbeOutcome Outcome, string Detail)
 {
-    public override string ToString() => $"[{Outcome,-7}] {Name}: {Detail}";
+    public override string ToString() => $"[{Outcome, -7}] {Name}: {Detail}";
 }
 
 /// <summary>The outcome of <see cref="TransportProbe.RunAsync"/>, in the order the rungs were tried.</summary>
@@ -29,14 +30,14 @@ public sealed record ProbeReport(ImmutableArray<ProbeStep> Steps, FcitxConnectio
     public string? PreeditText => Steps.SingleOrDefault(s => s is { Name: TransportProbe.PreeditRung, Outcome: ProbeOutcome.Passed })?.Detail;
 
     /// <summary>One line for chat and logs: the verdict, or the rung that failed.</summary>
-    public string Summary => Succeeded
-        ? "Session bus reachable directly; fcitx5 composes."
-        : "Ladder stopped at: " + Steps.First(s => s.Outcome == ProbeOutcome.Failed).Name;
+    public string Summary =>
+        Succeeded ? "Session bus reachable directly; fcitx5 composes." : "Ladder stopped at: " + Steps.First(s => s.Outcome == ProbeOutcome.Failed).Name;
 
     public override string ToString()
     {
         var text = new StringBuilder();
-        foreach (var step in Steps) text.AppendLine(step.ToString());
+        foreach (var step in Steps)
+            text.AppendLine(step.ToString());
         text.Append(Summary);
         return text.ToString();
     }
@@ -53,7 +54,8 @@ public sealed record ProbeReport(ImmutableArray<ProbeStep> Steps, FcitxConnectio
     public string ToShareableText(string? homeDirectory)
     {
         var home = homeDirectory?.TrimEnd('/');
-        if (string.IsNullOrEmpty(home)) return ToString();
+        if (string.IsNullOrEmpty(home))
+            return ToString();
         var unix = Regex.Escape(home);
         var wine = "Z:" + unix.Replace("/", @"[\\/]");
         return Regex.Replace(ToString(), $@"(?<![\w.\-/\\~])(?:{wine}|{unix})(?![\w.-])", "~", RegexOptions.IgnoreCase);

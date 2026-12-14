@@ -41,21 +41,25 @@ internal sealed unsafe class MessagePumpHook : IDisposable
 
     private nint Detour(Msg* msg)
     {
-        if (msg != null && Filtered(msg)) return 0;
+        if (msg != null && Filtered(msg))
+            return 0;
         return hook.Original(msg);
     }
 
     private bool Filtered(Msg* msg)
     {
-        if (WindowMessage.IsKeyboard(msg->Message)) return keyboard(KeyMessage.Of(msg->Message, msg->WParam, msg->LParam));
-        if (MouseWindowMessage.IsFiltered(msg->Message)) return mouse(MouseMessage.Of(msg->Message, msg->WParam, ClientPoint(msg)));
+        if (WindowMessage.IsKeyboard(msg->Message))
+            return keyboard(KeyMessage.Of(msg->Message, msg->WParam, msg->LParam));
+        if (MouseWindowMessage.IsFiltered(msg->Message))
+            return mouse(MouseMessage.Of(msg->Message, msg->WParam, ClientPoint(msg)));
         return false;
     }
 
     /// <summary>A button message's point is already in client pixels; <c>WM_MOUSEWHEEL</c>'s is in screen pixels and is converted for the window it was posted to.</summary>
     private static System.Numerics.Vector2 ClientPoint(Msg* msg)
     {
-        if (msg->Message != MouseWindowMessage.MouseWheel) return MouseMessage.PointOf(msg->LParam);
+        if (msg->Message != MouseWindowMessage.MouseWheel)
+            return MouseMessage.PointOf(msg->LParam);
         var point = new Point { X = (short)(msg->LParam & 0xFFFF), Y = (short)((msg->LParam >> 16) & 0xFFFF) };
         ScreenToClient(msg->Hwnd, &point);
         return new System.Numerics.Vector2(point.X, point.Y);

@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <!-- A Roslyn analyzer and code fix, loaded by the compiler and by `dotnet format analyzers`; see docs/agents/codemods.md.
        netstandard2.0 is what the compiler hosting an analyzer loads. -->
   <PropertyGroup>
@@ -16,5 +15,4 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.8.0" PrivateAssets="all" />
   </ItemGroup>
-
 </Project>

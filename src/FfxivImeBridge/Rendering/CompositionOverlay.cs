@@ -32,22 +32,27 @@ internal sealed class CompositionOverlay(GameThreadDriver driver, IGameGui gui, 
     {
         LastPlan = null;
         LastPreedit = null;
-        if (gui.GameUiHidden || driver.FrameComposition is not { } state) return;
-        if (state.Preedit.IsEmpty || ChatBoxAccess.CursorAnchor(gui) is not { } anchor || ChatBoxAccess.Style(gui) is not { } style) return;
+        if (gui.GameUiHidden || driver.FrameComposition is not { } state)
+            return;
+        if (state.Preedit.IsEmpty || ChatBoxAccess.CursorAnchor(gui) is not { } anchor || ChatBoxAccess.Style(gui) is not { } style)
+            return;
 
         using var pushed = font.PushFor(style);
         var (imFont, fontSize) = (pushed.Font, pushed.SizePx);
         var chatAscent = pushed.AscentAt(OverlayFontSize.ChatTextPx(style.FontSizePt, style.Scale));
         var metrics = new TextMetrics(fontSize, pushed.Ascent, chatAscent, text => pushed.Measure(text).X);
-        CompositionLayout.Plan(state, anchor, ImGui.GetMainViewport().Size, metrics).Match(
-            nothing: _ => Unit.Value,
-            showing: plan =>
-            {
-                LastPlan = plan;
-                LastPreedit = new PreeditPlacement(anchor.TextTop, anchor.Y, plan.PreeditBox.Y, metrics.Ascent, chatAscent);
-                DrawPlan(plan, imFont, fontSize, style.PreeditInk ?? Ink);
-                return Unit.Value;
-            });
+        CompositionLayout
+            .Plan(state, anchor, ImGui.GetMainViewport().Size, metrics)
+            .Match(
+                nothing: _ => Unit.Value,
+                showing: plan =>
+                {
+                    LastPlan = plan;
+                    LastPreedit = new PreeditPlacement(anchor.TextTop, anchor.Y, plan.PreeditBox.Y, metrics.Ascent, chatAscent);
+                    DrawPlan(plan, imFont, fontSize, style.PreeditInk ?? Ink);
+                    return Unit.Value;
+                }
+            );
     }
 
     private static void DrawPlan(CompositionPlan.Showing plan, ImFontPtr imFont, float fontSize, Vector4 preeditInk)
@@ -62,7 +67,8 @@ internal sealed class CompositionOverlay(GameThreadDriver driver, IGameGui gui, 
                     break;
                 case Text text:
                     draw.AddText(imFont, fontSize, text.At, Colour(text.Paint, preeditInk), text.Value);
-                    if (text.Bold) draw.AddText(imFont, fontSize, text.At + new Vector2(1, 0), Colour(text.Paint, preeditInk), text.Value);
+                    if (text.Bold)
+                        draw.AddText(imFont, fontSize, text.At + new Vector2(1, 0), Colour(text.Paint, preeditInk), text.Value);
                     break;
                 case Line line:
                     draw.AddLine(line.From, line.To, Colour(line.Paint, preeditInk), 1f);
@@ -74,13 +80,16 @@ internal sealed class CompositionOverlay(GameThreadDriver driver, IGameGui gui, 
     }
 
     /// <summary><see cref="Paint.Preedit"/> is the game's IME colour when readable; the rest are ours.</summary>
-    private static uint Colour(Paint paint, Vector4 preeditInk) => ImGui.GetColorU32(paint switch
-    {
-        Paint.Background => Background,
-        Paint.Highlight or Paint.Selected => Highlight,
-        Paint.Muted => Muted,
-        Paint.Preedit => preeditInk,
-        Paint.Ink or Paint.Cursor => Ink,
-        _ => Ink,
-    });
+    private static uint Colour(Paint paint, Vector4 preeditInk) =>
+        ImGui.GetColorU32(
+            paint switch
+            {
+                Paint.Background => Background,
+                Paint.Highlight or Paint.Selected => Highlight,
+                Paint.Muted => Muted,
+                Paint.Preedit => preeditInk,
+                Paint.Ink or Paint.Cursor => Ink,
+                _ => Ink,
+            }
+        );
 }

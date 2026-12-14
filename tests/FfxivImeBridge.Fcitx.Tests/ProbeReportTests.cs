@@ -15,7 +15,8 @@ public sealed class ProbeReportTests
         new ProbeStep("platform", ProbeOutcome.Passed, "Wine 10.8 (WINEPREFIX=/home/someone/.xlcore/wineprefix)"),
         new ProbeStep("address", ProbeOutcome.Passed, @"path=/run/user/1000/bus wine-path=Z:\run\user\1000\bus uid=1000"),
         new ProbeStep("connect", ProbeOutcome.Failed, "SocketException: connection refused"),
-        new ProbeStep("authenticate", ProbeOutcome.Skipped, "not attempted"));
+        new ProbeStep("authenticate", ProbeOutcome.Skipped, "not attempted")
+    );
 
     [Fact]
     public void Carries_the_summary_and_every_step_with_its_outcome_and_detail()

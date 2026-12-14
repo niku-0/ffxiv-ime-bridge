@@ -9,10 +9,13 @@ public sealed class ChatBoxSpliceTests
     private static readonly ChatBoxLimits NoLimits = new(MaxChars: 0, MaxBytes: 0);
 
     private static byte[] Utf8(string s) => Encoding.UTF8.GetBytes(s);
+
     private static string Text(SplicePlan.Placed plan) => Encoding.UTF8.GetString(plan.Text);
 
     private static SplicePlan.Placed.AtCursor AtCursor(SplicePlan plan) => Assert.IsType<SplicePlan.Placed.AtCursor>(plan);
+
     private static SplicePlan.Placed.AppendedAtEnd Appended(SplicePlan plan) => Assert.IsType<SplicePlan.Placed.AppendedAtEnd>(plan);
+
     private static SplicePlan.Overflow Refused(SplicePlan plan) => Assert.IsType<SplicePlan.Overflow>(plan);
 
     [Fact]
@@ -71,7 +74,7 @@ public sealed class ChatBoxSpliceTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(7)]  // after the entry as the game draws it (its arrows and the phrase), past its bytes' count
+    [InlineData(7)] // after the entry as the game draws it (its arrows and the phrase), past its bytes' count
     [InlineData(40)] // the game's index is not checked against the raw bytes at all
     public void Leaves_a_box_holding_a_payload_to_the_games_splice_at_the_games_cursor(int cursorIndex)
     {

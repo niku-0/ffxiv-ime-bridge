@@ -6,6 +6,7 @@ public enum TextFormat
 {
     None = 0,
     Underline = 1 << 3,
+
     /// <summary>The segment currently being converted; draw it selected.</summary>
     Highlight = 1 << 4,
     DontCommit = 1 << 5,

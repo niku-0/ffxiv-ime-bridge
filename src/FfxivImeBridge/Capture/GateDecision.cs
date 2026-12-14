@@ -4,6 +4,7 @@ internal enum GateVerdict
 {
     /// <summary>Let the game have the message.</summary>
     Pass,
+
     /// <summary>Drop the message before the game sees it.</summary>
     Swallow,
 }
@@ -13,28 +14,40 @@ internal enum KeyboardRule
 {
     /// <summary>Not a keyboard message.</summary>
     NotKeyboard,
+
     /// <summary>The gate is not acting (Forwarding off, Degraded, the Chat Box not focused): passed untouched, and not traced. A char or release that follows such a press is Inactive too.</summary>
     Inactive,
+
     /// <summary>The toggle chord's press, swallowed whole: the owner flips Forwarding. Its repeats, chars and release are <see cref="FollowsPress"/>.</summary>
     Toggle,
+
     /// <summary>A modifier key: sent, never asked, always passed.</summary>
     Modifier,
+
     /// <summary>A printing key's keydown: swallowed until its char decides.</summary>
     Provisional,
+
     /// <summary>Asked, and fcitx5 answered in time — or there was nothing to ask.</summary>
     Answered,
+
     /// <summary>Asked, and fcitx5 did not answer in time: swallowed (ADR-0002).</summary>
     TimedOut,
+
     /// <summary>A key on the outside-Composition skip list: passed without asking.</summary>
     Skipped,
+
     /// <summary>Slash Bypass: passed without asking.</summary>
     Bypass,
+
     /// <summary>A char or release — or a held toggle chord's repeat: goes where its press went.</summary>
     FollowsPress,
+
     /// <summary>A dead key's char: swallowed silently; the composed character follows.</summary>
     DeadChar,
+
     /// <summary>Half a UTF-16 surrogate pair: passed unasked, since a half cannot be asked about alone and no layout under Wine types one.</summary>
     SurrogateHalf,
+
     /// <summary>Toggle Key capture ("Press a key"): the key that ended it, Escape included, swallowed whole.</summary>
     Captured,
 }
@@ -44,16 +57,22 @@ internal enum MouseRule
 {
     /// <summary>The gate is not acting (Forwarding off, Degraded, the Chat Box not focused, no Composition shown): passed untouched, and not traced.</summary>
     Inactive,
+
     /// <summary>A release goes where its button's press went.</summary>
     FollowsPress,
+
     /// <summary>A press or the wheel off the overlay, passed untouched.</summary>
     Outside,
+
     /// <summary>On the preedit, swallowed and inert.</summary>
     Preedit,
+
     /// <summary>A left press on a candidate, swallowed; <c>SelectCandidate</c> called.</summary>
     Candidate,
+
     /// <summary>A left press on <c>▲</c>/<c>▼</c> or a wheel notch over the box, swallowed; a page call made.</summary>
     Page,
+
     /// <summary>Elsewhere in the candidate box (another button, the padding), swallowed and inert.</summary>
     CandidateBox,
 }
@@ -85,7 +104,8 @@ internal abstract record GateDecision
     /// <summary>A keyboard message's decision.</summary>
     public abstract record Keyboard : GateDecision
     {
-        private Keyboard(GateVerdict verdict, KeyboardRule rule, KeyClass? keyClass) : base(verdict)
+        private Keyboard(GateVerdict verdict, KeyboardRule rule, KeyClass? keyClass)
+            : base(verdict)
         {
             Rule = rule;
             Class = keyClass;
@@ -102,9 +122,8 @@ internal abstract record GateDecision
         /// <summary>fcitx5 was not asked.</summary>
         public sealed record Unasked : Keyboard
         {
-            public Unasked(GateVerdict verdict, KeyboardRule rule, KeyClass? keyClass = null) : base(verdict, rule, keyClass)
-            {
-            }
+            public Unasked(GateVerdict verdict, KeyboardRule rule, KeyClass? keyClass = null)
+                : base(verdict, rule, keyClass) { }
 
             public override T Match<T>(Func<Unasked, T> unasked, Func<Asked, T> asked, Func<Mouse, T> mouse) => unasked(this);
         }
@@ -112,7 +131,8 @@ internal abstract record GateDecision
         /// <summary>fcitx5 was asked and <see cref="WaitMs"/> is how long the call took.</summary>
         public sealed record Asked : Keyboard
         {
-            public Asked(GateVerdict verdict, KeyboardRule rule, KeyClass keyClass, double waitMs) : base(verdict, rule, keyClass) => WaitMs = waitMs;
+            public Asked(GateVerdict verdict, KeyboardRule rule, KeyClass keyClass, double waitMs)
+                : base(verdict, rule, keyClass) => WaitMs = waitMs;
 
             public double WaitMs { get; }
 
@@ -123,7 +143,8 @@ internal abstract record GateDecision
     /// <summary>A mouse message's decision.</summary>
     public sealed record Mouse : GateDecision
     {
-        public Mouse(GateVerdict verdict, MouseRule rule) : base(verdict) => Rule = rule;
+        public Mouse(GateVerdict verdict, MouseRule rule)
+            : base(verdict) => Rule = rule;
 
         public MouseRule Rule { get; }
 

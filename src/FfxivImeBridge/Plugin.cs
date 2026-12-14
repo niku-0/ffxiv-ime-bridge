@@ -37,6 +37,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly IFramework framework;
     private readonly Bridge bridge;
     private readonly GameThreadDriver driver;
+
     /// <summary>Null on Windows proper: the message pump is not hooked there.</summary>
     private readonly KeyboardCapture? capture;
     private readonly NativeWriter writer;
@@ -55,7 +56,8 @@ public sealed class Plugin : IDalamudPlugin
         IGameGui gui,
         IFramework framework,
         IToastGui toast,
-        ITextureProvider textures)
+        ITextureProvider textures
+    )
     {
         this.pluginInterface = pluginInterface;
         this.commands = commands;
@@ -76,7 +78,8 @@ public sealed class Plugin : IDalamudPlugin
         // only be swallowed for a "not reachable" toast, and the ladder would
         // be re-run on every Chat Box focus gain to fail at its first rung.
         var wine = Util.IsWine();
-        if (wine) capture = new KeyboardCapture(driver, interop, framework, log);
+        if (wine)
+            capture = new KeyboardCapture(driver, interop, framework, log);
         settingsWindow = new SettingsWindow(bridge, capture, config);
         debugWindow = new DebugWindow(probe, bridge, capture, writer, overlay);
         windows.AddWindow(settingsWindow);
@@ -101,7 +104,8 @@ public sealed class Plugin : IDalamudPlugin
         {
             bridge.Start();
             var xmodifiers = Environment.GetEnvironmentVariable("XMODIFIERS");
-            if (NativePath.TakesKeys(xmodifiers)) chat.Print(Strings.NativePathTakesKeys(xmodifiers!));
+            if (NativePath.TakesKeys(xmodifiers))
+                chat.Print(Strings.NativePathTakesKeys(xmodifiers!));
         }
     }
 
@@ -137,16 +141,20 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     /// <summary><c>on</c>/<c>off</c> as a bool; anything else (usually nothing) means "flip".</summary>
-    private static bool? OnOff(string argument) => argument switch { "on" => true, "off" => false, _ => null };
+    private static bool? OnOff(string argument) =>
+        argument switch
+        {
+            "on" => true,
+            "off" => false,
+            _ => null,
+        };
 
     /// <summary>The first word and the rest, both lower-cased.</summary>
     private static (string Word, string Arguments) SplitCommand(string arguments)
     {
         var trimmed = arguments.Trim().ToLowerInvariant();
         var space = trimmed.IndexOf(' ');
-        return space < 0
-            ? (trimmed, "")
-            : (trimmed[..space], trimmed[(space + 1)..].Trim());
+        return space < 0 ? (trimmed, "") : (trimmed[..space], trimmed[(space + 1)..].Trim());
     }
 
     private void OpenSettingsWindow() => settingsWindow.IsOpen = true;

@@ -12,9 +12,13 @@ internal readonly record struct ChatBoxLimits(int MaxChars, int MaxBytes)
     /// truncate. In-game the Chat Box reads MaxByte=500 everywhere and
     /// MaxChar=0: its limit is 500 bytes.
     /// </summary>
-    public static ChatBoxLimits Of(int? handlerMaxChar, int? handlerMaxByte, uint maxChar, uint maxByte, uint inputMaxLength) => new(
-        handlerMaxChar is > 0 and var chars ? chars : maxChar > 0 ? (int)maxChar : (int)inputMaxLength,
-        handlerMaxByte is > 0 and var bytes ? bytes : (int)maxByte);
+    public static ChatBoxLimits Of(int? handlerMaxChar, int? handlerMaxByte, uint maxChar, uint maxByte, uint inputMaxLength) =>
+        new(
+            handlerMaxChar is > 0 and var chars ? chars
+                : maxChar > 0 ? (int)maxChar
+                : (int)inputMaxLength,
+            handlerMaxByte is > 0 and var bytes ? bytes : (int)maxByte
+        );
 }
 
 /// <summary>
@@ -38,12 +42,18 @@ internal abstract record SplicePlan
     public UserText Committed { get; }
     public int ControlsDropped { get; }
 
-    public abstract T Match<T>(Func<Overflow, T> overflow, Func<Placed.AtCursor, T> atCursor, Func<Placed.AtGameCursor, T> atGameCursor, Func<Placed.AppendedAtEnd, T> appendedAtEnd);
+    public abstract T Match<T>(
+        Func<Overflow, T> overflow,
+        Func<Placed.AtCursor, T> atCursor,
+        Func<Placed.AtGameCursor, T> atGameCursor,
+        Func<Placed.AppendedAtEnd, T> appendedAtEnd
+    );
 
     /// <summary>The text would not fit: <see cref="CharsOver"/> and <see cref="BytesOver"/> say by how much, and nothing is written.</summary>
     public sealed record Overflow : SplicePlan
     {
-        public Overflow(UserText committed, int controlsDropped, int charsOver, int bytesOver) : base(committed, controlsDropped)
+        public Overflow(UserText committed, int controlsDropped, int charsOver, int bytesOver)
+            : base(committed, controlsDropped)
         {
             CharsOver = charsOver;
             BytesOver = bytesOver;
@@ -52,13 +62,19 @@ internal abstract record SplicePlan
         public int CharsOver { get; }
         public int BytesOver { get; }
 
-        public override T Match<T>(Func<Overflow, T> overflow, Func<Placed.AtCursor, T> atCursor, Func<Placed.AtGameCursor, T> atGameCursor, Func<Placed.AppendedAtEnd, T> appendedAtEnd) => overflow(this);
+        public override T Match<T>(
+            Func<Overflow, T> overflow,
+            Func<Placed.AtCursor, T> atCursor,
+            Func<Placed.AtGameCursor, T> atGameCursor,
+            Func<Placed.AppendedAtEnd, T> appendedAtEnd
+        ) => overflow(this);
     }
 
     /// <summary>A plan that is written: where, the Chat Box's resulting text and the index the Cursor ends at.</summary>
     public abstract record Placed : SplicePlan
     {
-        private Placed(byte[] text, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped) : base(committed, controlsDropped)
+        private Placed(byte[] text, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped)
+            : base(committed, controlsDropped)
         {
             Text = text;
             CursorIndexAfter = cursorIndexAfter;
@@ -69,15 +85,20 @@ internal abstract record SplicePlan
 
         public CodePointIndex CursorIndexAfter { get; }
 
-        public sealed override T Match<T>(Func<Overflow, T> overflow, Func<Placed.AtCursor, T> atCursor, Func<Placed.AtGameCursor, T> atGameCursor, Func<Placed.AppendedAtEnd, T> appendedAtEnd) =>
-            Match(atCursor, atGameCursor, appendedAtEnd);
+        public sealed override T Match<T>(
+            Func<Overflow, T> overflow,
+            Func<Placed.AtCursor, T> atCursor,
+            Func<Placed.AtGameCursor, T> atGameCursor,
+            Func<Placed.AppendedAtEnd, T> appendedAtEnd
+        ) => Match(atCursor, atGameCursor, appendedAtEnd);
 
         public abstract T Match<T>(Func<AtCursor, T> atCursor, Func<AtGameCursor, T> atGameCursor, Func<AppendedAtEnd, T> appendedAtEnd);
 
         /// <summary>At the Cursor, whose byte offset into the plain text is known: the game's <c>InsertText</c> after the cursor is moved past it.</summary>
         public sealed record AtCursor : Placed
         {
-            public AtCursor(byte[] text, ByteOffset cursorByteOffset, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped) : base(text, cursorIndexAfter, committed, controlsDropped) => CursorByteOffset = cursorByteOffset;
+            public AtCursor(byte[] text, ByteOffset cursorByteOffset, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped)
+                : base(text, cursorIndexAfter, committed, controlsDropped) => CursorByteOffset = cursorByteOffset;
 
             /// <summary>The Cursor in <see cref="Placed.Text"/>.</summary>
             public ByteOffset CursorByteOffset { get; }
@@ -93,22 +114,24 @@ internal abstract record SplicePlan
         /// </summary>
         public sealed record AtGameCursor : Placed
         {
-            public AtGameCursor(byte[] text, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped) : base(text, cursorIndexAfter, committed, controlsDropped)
-            {
-            }
+            public AtGameCursor(byte[] text, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped)
+                : base(text, cursorIndexAfter, committed, controlsDropped) { }
 
-            public override T Match<T>(Func<AtCursor, T> atCursor, Func<AtGameCursor, T> atGameCursor, Func<AppendedAtEnd, T> appendedAtEnd) => atGameCursor(this);
+            public override T Match<T>(Func<AtCursor, T> atCursor, Func<AtGameCursor, T> atGameCursor, Func<AppendedAtEnd, T> appendedAtEnd) =>
+                atGameCursor(this);
         }
 
         /// <summary>The cursor is out of range for the plain text: the whole planned text is written with <c>SetText</c>.</summary>
         public sealed record AppendedAtEnd : Placed
         {
-            public AppendedAtEnd(byte[] text, ByteOffset cursorByteOffset, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped) : base(text, cursorIndexAfter, committed, controlsDropped) => CursorByteOffset = cursorByteOffset;
+            public AppendedAtEnd(byte[] text, ByteOffset cursorByteOffset, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped)
+                : base(text, cursorIndexAfter, committed, controlsDropped) => CursorByteOffset = cursorByteOffset;
 
             /// <summary>The Cursor in <see cref="Placed.Text"/>.</summary>
             public ByteOffset CursorByteOffset { get; }
 
-            public override T Match<T>(Func<AtCursor, T> atCursor, Func<AtGameCursor, T> atGameCursor, Func<AppendedAtEnd, T> appendedAtEnd) => appendedAtEnd(this);
+            public override T Match<T>(Func<AtCursor, T> atCursor, Func<AtGameCursor, T> atGameCursor, Func<AppendedAtEnd, T> appendedAtEnd) =>
+                appendedAtEnd(this);
         }
     }
 }
@@ -137,12 +160,8 @@ internal static class ChatBoxSplice
         var committedBytes = Encoding.UTF8.GetBytes(text);
         var committedCodePoints = CursorIndex.CountCodePoints(committedBytes);
 
-        var charsOver = limits.MaxChars > 0
-            ? Math.Max(0, CursorIndex.CountCodePoints(current) + committedCodePoints - limits.MaxChars)
-            : 0;
-        var bytesOver = limits.MaxBytes > 0
-            ? Math.Max(0, current.Length + committedBytes.Length - limits.MaxBytes)
-            : 0;
+        var charsOver = limits.MaxChars > 0 ? Math.Max(0, CursorIndex.CountCodePoints(current) + committedCodePoints - limits.MaxChars) : 0;
+        var bytesOver = limits.MaxBytes > 0 ? Math.Max(0, current.Length + committedBytes.Length - limits.MaxBytes) : 0;
 
         if (current.Contains(PayloadStart))
         {
@@ -154,7 +173,8 @@ internal static class ChatBoxSplice
         var at = cursorIndex is { } index ? CursorIndex.ToByteOffset(current, index) : null;
         var offset = at?.Value ?? current.Length;
 
-        if (charsOver > 0 || bytesOver > 0) return new SplicePlan.Overflow(kept, controlsDropped, charsOver, bytesOver);
+        if (charsOver > 0 || bytesOver > 0)
+            return new SplicePlan.Overflow(kept, controlsDropped, charsOver, bytesOver);
 
         var spliced = new byte[current.Length + committedBytes.Length];
         current[..offset].CopyTo(spliced);

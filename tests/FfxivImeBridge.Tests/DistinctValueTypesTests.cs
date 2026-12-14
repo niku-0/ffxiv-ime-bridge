@@ -1,6 +1,6 @@
-using Xunit;
 using FfxivImeBridge.Capture;
 using FfxivImeBridge.NativeWrite;
+using Xunit;
 
 namespace FfxivImeBridge.Tests;
 

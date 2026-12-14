@@ -26,7 +26,8 @@ public sealed class SessionLifecycleTests
 
     private async Task Settle()
     {
-        if (lifecycle.Pending() is { } pending) await pending;
+        if (lifecycle.Pending() is { } pending)
+            await pending;
     }
 
     private async Task LoadInert()

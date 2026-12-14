@@ -37,8 +37,10 @@ internal sealed class ProbeRunner(IPluginLog log, IChatGui chat) : IDisposable
     {
         lock (gate)
         {
-            if (disposal.IsCancellationRequested) return Task.FromResult<ProbeReport?>(null);
-            if (running is { IsCompleted: false } inFlight) return inFlight;
+            if (disposal.IsCancellationRequested)
+                return Task.FromResult<ProbeReport?>(null);
+            if (running is { IsCompleted: false } inFlight)
+                return inFlight;
             steps = ImmutableArray<ProbeStep>.Empty;
             Volatile.Write(ref report, null);
             return running = Task.Run(() => ClimbAsync(silent));
@@ -54,7 +56,8 @@ internal sealed class ProbeRunner(IPluginLog log, IChatGui chat) : IDisposable
             Volatile.Write(ref report, result);
             log.Information("Transport ladder: {Summary}", result.Summary);
             // A local client-side line (IChatGui.Print), not a sent message: ADR-0001 stands.
-            if (!silent) chat.Print(Strings.ProbeResult(result.Summary));
+            if (!silent)
+                chat.Print(Strings.ProbeResult(result.Summary));
             return result;
         }
         catch (OperationCanceledException) when (disposal.IsCancellationRequested)
@@ -91,7 +94,8 @@ internal sealed class ProbeRunner(IPluginLog log, IChatGui chat) : IDisposable
         }
         try
         {
-            if (toAwait is not null && budget > TimeSpan.Zero) toAwait.Wait(budget);
+            if (toAwait is not null && budget > TimeSpan.Zero)
+                toAwait.Wait(budget);
         }
         catch (AggregateException)
         {

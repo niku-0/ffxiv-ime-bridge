@@ -6,13 +6,36 @@ namespace FfxivImeBridge.Tests;
 
 public sealed class ChatBoxStateTests
 {
-    private static ChatBoxState State(string raw, bool moduleTarget, int componentCursor, short moduleCursor, int beforeBytes) => new(
-        RawText: Encoding.UTF8.GetBytes(raw), EvaluatedText: raw, IsActive: moduleTarget,
-        ComponentCursor: componentCursor, ComponentSelectionStart: componentCursor, ComponentSelectionEnd: componentCursor,
-        IsModuleTarget: moduleTarget, ModuleCursor: moduleCursor, ModuleTextLength: 0, ModuleSelectionStart: moduleCursor, ModuleSelectionEnd: moduleCursor,
-        ModuleBeforeSelectionBytes: beforeBytes, ModuleSelectedBytes: 0, ModuleAfterSelectionBytes: 0, ModuleInputBytes: 0,
-        InputMaxLength: 500, MaxChar: 500, MaxByte: 0, MaxLine: 1, MaxWidth: 0, HandlerMaxChar: null, HandlerMaxByte: null,
-        TextNode: null, CursorNode: null, Style: default, MeasuredCursorX: null, MeasureError: null);
+    private static ChatBoxState State(string raw, bool moduleTarget, int componentCursor, short moduleCursor, int beforeBytes) =>
+        new(
+            RawText: Encoding.UTF8.GetBytes(raw),
+            EvaluatedText: raw,
+            IsActive: moduleTarget,
+            ComponentCursor: componentCursor,
+            ComponentSelectionStart: componentCursor,
+            ComponentSelectionEnd: componentCursor,
+            IsModuleTarget: moduleTarget,
+            ModuleCursor: moduleCursor,
+            ModuleTextLength: 0,
+            ModuleSelectionStart: moduleCursor,
+            ModuleSelectionEnd: moduleCursor,
+            ModuleBeforeSelectionBytes: beforeBytes,
+            ModuleSelectedBytes: 0,
+            ModuleAfterSelectionBytes: 0,
+            ModuleInputBytes: 0,
+            InputMaxLength: 500,
+            MaxChar: 500,
+            MaxByte: 0,
+            MaxLine: 1,
+            MaxWidth: 0,
+            HandlerMaxChar: null,
+            HandlerMaxByte: null,
+            TextNode: null,
+            CursorNode: null,
+            Style: default,
+            MeasuredCursorX: null,
+            MeasureError: null
+        );
 
     [Fact]
     public void The_cursor_is_the_modules_while_the_chat_box_is_its_target()
@@ -61,8 +84,14 @@ public sealed class ChatBoxStateTests
     public void A_handler_value_of_zero_means_unset_not_a_limit_of_zero()
     {
         // What the Chat Box reads in-game (ticket 04): handler MaxChar=0, MaxByte=500, GetInputMaxLength=500.
-        var state = State("", moduleTarget: false, componentCursor: 0, moduleCursor: 0, beforeBytes: 0)
-            with { MaxChar = 0, MaxByte = 500, InputMaxLength = 500, HandlerMaxChar = 0, HandlerMaxByte = 500 };
+        var state = State("", moduleTarget: false, componentCursor: 0, moduleCursor: 0, beforeBytes: 0) with
+        {
+            MaxChar = 0,
+            MaxByte = 500,
+            InputMaxLength = 500,
+            HandlerMaxChar = 0,
+            HandlerMaxByte = 500,
+        };
         Assert.Equal(new ChatBoxLimits(500, 500), state.Limits);
     }
 }

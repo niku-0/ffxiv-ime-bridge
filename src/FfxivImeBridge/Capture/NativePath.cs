@@ -22,7 +22,8 @@ internal static class NativePath
     private static string ServerName(string? xmodifiers)
     {
         var start = xmodifiers?.IndexOf(ImModifier, StringComparison.Ordinal) ?? -1;
-        if (start < 0) return "";
+        if (start < 0)
+            return "";
         var name = xmodifiers![(start + ImModifier.Length)..];
         var end = name.IndexOf('@');
         return end < 0 ? name : name[..end];

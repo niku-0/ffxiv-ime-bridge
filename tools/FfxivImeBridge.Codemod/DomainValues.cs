@@ -50,10 +50,12 @@ internal static class DomainValues
 
     public static DomainValue? For(string name, SpecialType primitive, string containingNamespace)
     {
-        if (name.Length == 0) return null;
+        if (name.Length == 0)
+            return null;
         var folded = char.ToLowerInvariant(name[0]) + name.Substring(1);
         foreach (var domain in All)
-            if (domain.Primitive == primitive && InScope(containingNamespace, domain.Scope) && domain.NamePattern.IsMatch(folded)) return domain;
+            if (domain.Primitive == primitive && InScope(containingNamespace, domain.Scope) && domain.NamePattern.IsMatch(folded))
+                return domain;
         return null;
     }
 

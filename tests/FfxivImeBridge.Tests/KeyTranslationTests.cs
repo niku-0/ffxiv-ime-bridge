@@ -1,6 +1,6 @@
-using FfxivImeBridge.Fcitx.Testing;
 using FfxivImeBridge.Capture;
 using FfxivImeBridge.Fcitx;
+using FfxivImeBridge.Fcitx.Testing;
 using Xunit;
 using static FfxivImeBridge.Tests.Messages;
 
@@ -47,7 +47,8 @@ public sealed class KeyTranslationTests
     private static readonly Modifiers Alt = new() { Alt = true };
     private static readonly Modifiers AltGr = new() { Ctrl = true, Alt = true };
 
-    private static KeyMessage.Key.Down ExtDown(int vk, int sc) => (KeyMessage.Key.Down)KeyMessage.Of(WindowMessage.KeyDown, (nuint)vk, LParam(sc, extended: true));
+    private static KeyMessage.Key.Down ExtDown(int vk, int sc) =>
+        (KeyMessage.Key.Down)KeyMessage.Of(WindowMessage.KeyDown, (nuint)vk, LParam(sc, extended: true));
 
     // --- Classification ---
 
@@ -171,7 +172,12 @@ public sealed class KeyTranslationTests
     [Fact]
     public void A_dead_char_message_is_decoded_as_a_DeadChar()
     {
-        var dead = KeyMessage.Of(WindowMessage.DeadChar, 0x00A8 /* ¨ */, LParam(0x1B));
+        var dead = KeyMessage.Of(
+            WindowMessage.DeadChar,
+            0x00A8 /* ¨ */
+            ,
+            LParam(0x1B)
+        );
 
         Assert.IsType<KeyMessage.DeadChar>(dead);
     }
@@ -206,7 +212,15 @@ public sealed class KeyTranslationTests
     [Fact]
     public void A_char_beyond_Latin1_uses_the_Unicode_keysym_range()
     {
-        var e = KeyTranslation.FromChar(Char(0x0101 /* ā */, ScA), None, time: 1);
+        var e = KeyTranslation.FromChar(
+            Char(
+                0x0101 /* ā */
+                ,
+                ScA
+            ),
+            None,
+            time: 1
+        );
 
         Assert.Equal(0x01000101u, e.KeySym.Value);
     }
@@ -214,7 +228,12 @@ public sealed class KeyTranslationTests
     [Fact]
     public void A_char_carries_the_modifier_state_as_read()
     {
-        var mods = new Modifiers { Shift = true, CapsLock = true, NumLock = true };
+        var mods = new Modifiers
+        {
+            Shift = true,
+            CapsLock = true,
+            NumLock = true,
+        };
 
         var e = KeyTranslation.FromChar(Char('A', ScA), mods, time: 1);
 
@@ -318,7 +337,21 @@ public sealed class KeyTranslationTests
     {
         Assert.Equal((uint)'A', KeyTranslation.FromKey(Down(VkA, ScA), new Modifiers { Ctrl = true, Shift = true }, time: 1)!.Value.KeySym.Value);
         Assert.Equal((uint)'A', KeyTranslation.FromKey(Down(VkA, ScA), new Modifiers { Ctrl = true, CapsLock = true }, time: 1)!.Value.KeySym.Value);
-        Assert.Equal((uint)'a', KeyTranslation.FromKey(Down(VkA, ScA), new Modifiers { Ctrl = true, Shift = true, CapsLock = true }, time: 1)!.Value.KeySym.Value);
+        Assert.Equal(
+            (uint)'a',
+            KeyTranslation
+                .FromKey(
+                    Down(VkA, ScA),
+                    new Modifiers
+                    {
+                        Ctrl = true,
+                        Shift = true,
+                        CapsLock = true,
+                    },
+                    time: 1
+                )!
+                .Value.KeySym.Value
+        );
     }
 
     [Fact]
@@ -335,7 +368,11 @@ public sealed class KeyTranslationTests
     {
         Assert.Equal(KeySym.Space, KeyTranslation.FromKey(Down(VkSpace, 0x39), Ctrl, time: 1)!.Value.KeySym);
         Assert.Equal((uint)'2', KeyTranslation.FromKey(Down(Vk2, Sc2), Ctrl, time: 1)!.Value.KeySym.Value);
-        Assert.Equal(0xffb7u /* KP_7 */, KeyTranslation.FromKey(Down(VkNumpad7, 0x47), Ctrl, time: 1)!.Value.KeySym.Value);
+        Assert.Equal(
+            0xffb7u /* KP_7 */
+            ,
+            KeyTranslation.FromKey(Down(VkNumpad7, 0x47), Ctrl, time: 1)!.Value.KeySym.Value
+        );
     }
 
     [Fact]
@@ -452,6 +489,15 @@ public sealed class KeyTranslationTests
     {
         Assert.False(KeyTranslation.SkipsOutsideComposition(Down(VkA, ScA), None));
         Assert.False(KeyTranslation.SkipsOutsideComposition(Down(VkSpace, 0x39), Ctrl));
-        Assert.False(KeyTranslation.SkipsOutsideComposition(Down(0x2D /* VK_INSERT */, 0x52), None));
+        Assert.False(
+            KeyTranslation.SkipsOutsideComposition(
+                Down(
+                    0x2D /* VK_INSERT */
+                    ,
+                    0x52
+                ),
+                None
+            )
+        );
     }
 }

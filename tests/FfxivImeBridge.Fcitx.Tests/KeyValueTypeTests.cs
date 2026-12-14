@@ -1,5 +1,5 @@
-using Xunit;
 using FfxivImeBridge.Fcitx;
+using Xunit;
 
 namespace FfxivImeBridge.Fcitx.Tests;
 

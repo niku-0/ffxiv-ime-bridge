@@ -59,7 +59,9 @@ public sealed class MouseGateTests
     }
 
     private static MouseMessage Press(Vector2 at, uint message = MouseWindowMessage.LButtonDown) => MouseMessage.Of(message, 0, at);
+
     private static MouseMessage Release(Vector2 at, uint message = MouseWindowMessage.LButtonUp) => MouseMessage.Of(message, 0, at);
+
     private static MouseMessage Wheel(Vector2 at, int delta) => MouseMessage.Of(MouseWindowMessage.MouseWheel, unchecked((nuint)(uint)(delta << 16)), at);
 
     [Fact]

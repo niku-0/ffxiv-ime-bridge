@@ -15,6 +15,7 @@ internal readonly record struct ChatBoxStyle(byte FontSizePt, byte FontType, flo
 {
     /// <summary>Alpha under this and the colour is a hint, not ink.</summary>
     private const int MinAlpha = 0x80;
+
     /// <summary>The Preedit sits on a near-black ground; ink darker than this vanishes into it.</summary>
     private const int MinBrightness = 0x60;
 
@@ -36,8 +37,7 @@ internal readonly record struct ChatBoxStyle(byte FontSizePt, byte FontType, flo
         return new Vector4(r, g, b, a) / 255f;
     }
 
-    private static (byte R, byte G, byte B, byte A) Channels(uint rgba) =>
-        ((byte)rgba, (byte)(rgba >> 8), (byte)(rgba >> 16), (byte)(rgba >> 24));
+    private static (byte R, byte G, byte B, byte A) Channels(uint rgba) => ((byte)rgba, (byte)(rgba >> 8), (byte)(rgba >> 16), (byte)(rgba >> 24));
 
     public override string ToString() =>
         $"font size={FontSizePt}pt type={FontType} scale={Scale:0.###} ime colour uld=#{ImeColor:X8} handler={(HandlerImeColor is { } h ? $"#{h:X8}" : "-")} candidate colour=#{CandidateColor:X8}";

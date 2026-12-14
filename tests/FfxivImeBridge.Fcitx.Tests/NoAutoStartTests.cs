@@ -105,21 +105,32 @@ internal sealed class PrivateBus : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        try { daemon.Kill(entireProcessTree: true); } catch (InvalidOperationException) { /* never started, or already gone */ }
+        try
+        {
+            daemon.Kill(entireProcessTree: true);
+        }
+        catch (InvalidOperationException)
+        { /* never started, or already gone */
+        }
         await daemon.WaitForExitAsync().WaitAsync(Limit);
         daemon.Dispose();
-        if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        if (Directory.Exists(root))
+            Directory.Delete(root, recursive: true);
     }
 
     private async Task WriteFilesAndStartAsync()
     {
         var services = Directory.CreateDirectory(Path.Combine(root, "services")).FullName;
-        await File.WriteAllTextAsync(Path.Combine(services, $"{ActivatableName}.service"),
-            $"[D-BUS Service]\nName={ActivatableName}\nExec={TouchPath} {MarkerPath}\n");
+        await File.WriteAllTextAsync(
+            Path.Combine(services, $"{ActivatableName}.service"),
+            $"[D-BUS Service]\nName={ActivatableName}\nExec={TouchPath} {MarkerPath}\n"
+        );
 
         // The permissive default policy of a real session bus; a narrower one drops the replies too.
         var config = Path.Combine(root, "bus.conf");
-        await File.WriteAllTextAsync(config, $"""
+        await File.WriteAllTextAsync(
+            config,
+            $"""
             <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
             <busconfig>
               <type>session</type>
@@ -131,7 +142,8 @@ internal sealed class PrivateBus : IAsyncDisposable
                 <allow own="*"/>
               </policy>
             </busconfig>
-            """);
+            """
+        );
 
         daemon.StartInfo = new ProcessStartInfo(DaemonPath!, ["--config-file=" + config, "--nofork"])
         {
@@ -150,14 +162,14 @@ internal sealed class PrivateBus : IAsyncDisposable
         var deadline = DateTime.UtcNow + Limit;
         while (!done())
         {
-            if (DateTime.UtcNow > deadline) throw new TimeoutException(message);
+            if (DateTime.UtcNow > deadline)
+                throw new TimeoutException(message);
             await Task.Delay(20);
         }
     }
 
-    private static string? Which(string name) => Environment.GetEnvironmentVariable("PATH")?.Split(':')
-        .Select(dir => Path.Combine(dir, name))
-        .FirstOrDefault(File.Exists);
+    private static string? Which(string name) =>
+        Environment.GetEnvironmentVariable("PATH")?.Split(':').Select(dir => Path.Combine(dir, name)).FirstOrDefault(File.Exists);
 }
 
 /// <summary>A fact that starts a <c>dbus-daemon</c> of its own, with a <c>touch</c> for it to activate; skipped where there is neither.</summary>
@@ -165,7 +177,9 @@ public sealed class PrivateBusFactAttribute : FactAttribute
 {
     public PrivateBusFactAttribute()
     {
-        if (PrivateBus.DaemonPath is null) Skip = "dbus-daemon is not installed.";
-        else if (PrivateBus.TouchPath is null) Skip = "touch is not installed.";
+        if (PrivateBus.DaemonPath is null)
+            Skip = "dbus-daemon is not installed.";
+        else if (PrivateBus.TouchPath is null)
+            Skip = "touch is not installed.";
     }
 }

@@ -1,6 +1,6 @@
-using FfxivImeBridge.Fcitx.Testing;
 using FfxivImeBridge.Capture;
 using FfxivImeBridge.Fcitx;
+using FfxivImeBridge.Fcitx.Testing;
 using FfxivImeBridge.Session;
 using Xunit;
 
@@ -94,8 +94,10 @@ public sealed class ForwardingSessionTests
 
     private void LoseFcitx(bool connectionDies)
     {
-        if (connectionDies) fcitx.Die("socket closed");
-        else fcitx.Leave();
+        if (connectionDies)
+            fcitx.Die("socket closed");
+        else
+            fcitx.Leave();
         session.Tick();
         Assert.True(session.Degraded);
     }
@@ -108,7 +110,8 @@ public sealed class ForwardingSessionTests
         session.ObserveFocus(chatBoxFocused: true);
         LoseFcitx(connectionDies);
 
-        for (var i = 0; i < 3; i++) Assert.Equal(new KeyAnswer.NotAsked(), session.Ask(K));
+        for (var i = 0; i < 3; i++)
+            Assert.Equal(new KeyAnswer.NotAsked(), session.Ask(K));
         Assert.Empty(Context.Asked);
     }
 
@@ -177,7 +180,8 @@ public sealed class ForwardingSessionTests
     public void The_game_window_going_inactive_with_the_box_focused_is_a_focus_loss_and_coming_back_a_gain()
     {
         // Alt-tab: the box keeps its native focus; the session must still Reset (else Mozc commits on fcitx5's own focus-out) and refocus on return (ticket 11).
-        static FocusSnapshot Snapshot(bool boxFocused, bool windowActive) => new(TextInputActive: boxFocused, OwnerAddon: "ChatLog", UiHidden: false, WindowActive: windowActive);
+        static FocusSnapshot Snapshot(bool boxFocused, bool windowActive) =>
+            new(TextInputActive: boxFocused, OwnerAddon: "ChatLog", UiHidden: false, WindowActive: windowActive);
 
         session.ObserveFocus(Snapshot(boxFocused: true, windowActive: true).ChatBoxFocused);
         session.ObserveFocus(Snapshot(boxFocused: true, windowActive: false).ChatBoxFocused);

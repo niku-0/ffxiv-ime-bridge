@@ -55,19 +55,20 @@ internal abstract record MouseMessage
     public Vector2 Point { get; }
 
     /// <summary>Decodes the raw message into its kind.</summary>
-    public static MouseMessage Of(uint message, nuint wParam, Vector2 point) => message switch
-    {
-        MouseWindowMessage.LButtonDown or MouseWindowMessage.LButtonDblClk => new Press(message, point, MouseButton.Left),
-        MouseWindowMessage.RButtonDown or MouseWindowMessage.RButtonDblClk => new Press(message, point, MouseButton.Right),
-        MouseWindowMessage.MButtonDown or MouseWindowMessage.MButtonDblClk => new Press(message, point, MouseButton.Middle),
-        MouseWindowMessage.XButtonDown or MouseWindowMessage.XButtonDblClk => new Press(message, point, MouseButton.X),
-        MouseWindowMessage.LButtonUp => new Release(message, point, MouseButton.Left),
-        MouseWindowMessage.RButtonUp => new Release(message, point, MouseButton.Right),
-        MouseWindowMessage.MButtonUp => new Release(message, point, MouseButton.Middle),
-        MouseWindowMessage.XButtonUp => new Release(message, point, MouseButton.X),
-        MouseWindowMessage.MouseWheel => new Wheel(message, point, (short)((wParam >> 16) & 0xFFFF)),
-        _ => new NotMouse(message, point),
-    };
+    public static MouseMessage Of(uint message, nuint wParam, Vector2 point) =>
+        message switch
+        {
+            MouseWindowMessage.LButtonDown or MouseWindowMessage.LButtonDblClk => new Press(message, point, MouseButton.Left),
+            MouseWindowMessage.RButtonDown or MouseWindowMessage.RButtonDblClk => new Press(message, point, MouseButton.Right),
+            MouseWindowMessage.MButtonDown or MouseWindowMessage.MButtonDblClk => new Press(message, point, MouseButton.Middle),
+            MouseWindowMessage.XButtonDown or MouseWindowMessage.XButtonDblClk => new Press(message, point, MouseButton.X),
+            MouseWindowMessage.LButtonUp => new Release(message, point, MouseButton.Left),
+            MouseWindowMessage.RButtonUp => new Release(message, point, MouseButton.Right),
+            MouseWindowMessage.MButtonUp => new Release(message, point, MouseButton.Middle),
+            MouseWindowMessage.XButtonUp => new Release(message, point, MouseButton.X),
+            MouseWindowMessage.MouseWheel => new Wheel(message, point, (short)((wParam >> 16) & 0xFFFF)),
+            _ => new NotMouse(message, point),
+        };
 
     public abstract T Match<T>(Func<NotMouse, T> notMouse, Func<Press, T> press, Func<Release, T> release, Func<Wheel, T> wheel);
 
@@ -77,9 +78,8 @@ internal abstract record MouseMessage
     /// <summary>Not a button or the wheel.</summary>
     public sealed record NotMouse : MouseMessage
     {
-        public NotMouse(uint message, Vector2 point) : base(message, point)
-        {
-        }
+        public NotMouse(uint message, Vector2 point)
+            : base(message, point) { }
 
         public override T Match<T>(Func<NotMouse, T> notMouse, Func<Press, T> press, Func<Release, T> release, Func<Wheel, T> wheel) => notMouse(this);
     }
@@ -87,7 +87,8 @@ internal abstract record MouseMessage
     /// <summary>A button down — or a double-click, which Windows posts in place of the second down.</summary>
     public sealed record Press : MouseMessage
     {
-        public Press(uint message, Vector2 point, MouseButton button) : base(message, point) => Button = button;
+        public Press(uint message, Vector2 point, MouseButton button)
+            : base(message, point) => Button = button;
 
         public MouseButton Button { get; }
 
@@ -96,7 +97,8 @@ internal abstract record MouseMessage
 
     public sealed record Release : MouseMessage
     {
-        public Release(uint message, Vector2 point, MouseButton button) : base(message, point) => Button = button;
+        public Release(uint message, Vector2 point, MouseButton button)
+            : base(message, point) => Button = button;
 
         public MouseButton Button { get; }
 
@@ -105,7 +107,8 @@ internal abstract record MouseMessage
 
     public sealed record Wheel : MouseMessage
     {
-        public Wheel(uint message, Vector2 point, int delta) : base(message, point) => Delta = delta;
+        public Wheel(uint message, Vector2 point, int delta)
+            : base(message, point) => Delta = delta;
 
         /// <summary>The wheel's travel, in the high word of <c>wParam</c>: positive away from the user (up), a notch is 120.</summary>
         public int Delta { get; }
@@ -132,11 +135,7 @@ internal abstract record MouseMessage
             MouseWindowMessage.XButtonDblClk => "XBUTTONDBLCLK",
             _ => $"WM_0x{Message:X4}",
         };
-        var delta = Match(
-            notMouse: _ => "",
-            press: _ => "",
-            release: _ => "",
-            wheel: wheel => $" {wheel.Delta:+#;-#;0}");
+        var delta = Match(notMouse: _ => "", press: _ => "", release: _ => "", wheel: wheel => $" {wheel.Delta:+#;-#;0}");
         return $"{name}{delta} ({Point.X:0},{Point.Y:0})";
     }
 }

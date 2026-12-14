@@ -29,27 +29,34 @@ public sealed class DomainValueCodeFix : CodeFixProvider
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
         var diagnostic = context.Diagnostics.First();
-        if (!diagnostic.Properties.TryGetValue(DomainValueAnalyzer.TypeNameProperty, out var typeName) || typeName is null) return;
+        if (!diagnostic.Properties.TryGetValue(DomainValueAnalyzer.TypeNameProperty, out var typeName) || typeName is null)
+            return;
         var domain = DomainValues.All.FirstOrDefault(d => d.TypeName == typeName);
-        if (domain is null) return;
+        if (domain is null)
+            return;
 
         var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
-        if (root?.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true) is not TypeSyntax type) return;
+        if (root?.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true) is not TypeSyntax type)
+            return;
 
         context.RegisterCodeFix(
             CodeAction.Create(
                 title: "Declare as its domain type",
                 createChangedDocument: ct => ReplaceTypeAsync(context.Document, type, domain, ct),
-                equivalenceKey: DomainValueAnalyzer.DiagnosticId),
-            diagnostic);
+                equivalenceKey: DomainValueAnalyzer.DiagnosticId
+            ),
+            diagnostic
+        );
     }
 
     private static async Task<Document> ReplaceTypeAsync(Document document, TypeSyntax type, DomainValue domain, CancellationToken ct)
     {
         var root = await document.GetSyntaxRootAsync(ct).ConfigureAwait(false);
-        if (root is null) return document;
+        if (root is null)
+            return document;
 
-        TypeSyntax domainType = SyntaxFactory.ParseTypeName("global::" + domain.FullName)
+        TypeSyntax domainType = SyntaxFactory
+            .ParseTypeName("global::" + domain.FullName)
             .WithAdditionalAnnotations(Simplifier.Annotation, Simplifier.AddImportsAnnotation);
         var replacement = type is NullableTypeSyntax nullable
             ? (TypeSyntax)nullable.WithElementType(domainType.WithTriviaFrom(nullable.ElementType))

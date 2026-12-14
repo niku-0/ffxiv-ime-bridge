@@ -6,7 +6,8 @@ internal static class Strings
     private const string Prefix = "IME Bridge: ";
 
     // Commands
-    public const string CommandHelp = "Opens the settings window.\n"
+    public const string CommandHelp =
+        "Opens the settings window.\n"
         + "/imebridge toggle [on|off] – turn Forwarding on or off (same as the Toggle Key, Alt+§ by default)\n"
         + "/imebridge indicator [on|off] – show or hide the Indicator\n"
         + "/imebridge reconnect – reconnect to fcitx5 from scratch\n"
@@ -15,19 +16,28 @@ internal static class Strings
 
     // Chat lines and toasts
     public static string ForwardingFlipped(bool on) => Prefix + (on ? "forwarding on" : "forwarding off");
+
     public const string NotReachable = Prefix + "fcitx5 not reachable, disabled";
-    public static string NativePathTakesKeys(string xmodifiers) => Prefix + $"XMODIFIERS={xmodifiers} lets fcitx5 take your keys before the plugin sees them. Before your next launch, tick Settings → Troubleshooting → Hack: XMODIFIERS=\"@im=null\" in XIVLauncher";
+
+    public static string NativePathTakesKeys(string xmodifiers) =>
+        Prefix
+        + $"XMODIFIERS={xmodifiers} lets fcitx5 take your keys before the plugin sees them. Before your next launch, tick Settings → Troubleshooting → Hack: XMODIFIERS=\"@im=null\" in XIVLauncher";
+
     public static string Reachable(bool forwarding) => Prefix + $"fcitx5 reachable, forwarding {(forwarding ? "on" : "off")}";
+
     public const string StillConnecting = Prefix + "still connecting to fcitx5";
     public const string DegradedBusLost = Prefix + "fcitx5 left the bus, forwarding degraded";
     public const string DegradedNotAnswering = Prefix + "fcitx5 is not answering, forwarding degraded";
     public const string DegradedConnectionLost = Prefix + "lost the connection to fcitx5, forwarding degraded";
+
     public static string Overflow(string detail) => Prefix + "the committed text does not fit: " + detail;
+
     public static string ProbeResult(string summary) => Prefix + summary;
 
     // Settings window
     public const string SettingsTitle = "IME Bridge settings";
-    public const string WindowsOnly = "This plugin only works on Linux, where it connects to the fcitx5 input method. On Windows it stays loaded but does nothing.";
+    public const string WindowsOnly =
+        "This plugin only works on Linux, where it connects to the fcitx5 input method. On Windows it stays loaded but does nothing.";
     public const string ForwardingLabel = "Forwarding";
     public const string ForwardingHelp = "While on, your typing in the chat box goes to fcitx5, so you can compose Japanese there.";
     public const string ForwardingInert = "(can't reach fcitx5 — check it is running, then press Reconnect)";
@@ -35,9 +45,11 @@ internal static class Strings
     public const string ForwardingConnectionLost = "(lost the connection to fcitx5 — press Reconnect)";
     public const string Reconnect = "Reconnect";
     public const string Reconnecting = "Reconnecting…";
-    public const string ReconnectHelp = "Connects to fcitx5 again from scratch.\nThis also happens by itself when you click into the chat box while disconnected.";
+    public const string ReconnectHelp =
+        "Connects to fcitx5 again from scratch.\nThis also happens by itself when you click into the chat box while disconnected.";
     public const string ToggleKeyHeading = "Toggle Key";
-    public const string ToggleKeyHelp = "Turns Forwarding on or off while the chat box is focused.\nThe key is recognised by where it sits on the keyboard, not by the character it types.";
+    public const string ToggleKeyHelp =
+        "Turns Forwarding on or off while the chat box is focused.\nThe key is recognised by where it sits on the keyboard, not by the character it types.";
     public const string ToggleKeyUnbound = "unbound";
     public const string ToggleKeyNeedsModifier = "The shortcut needs at least one of Ctrl, Alt or Shift.";
     public const string PressAKey = "Press a key";

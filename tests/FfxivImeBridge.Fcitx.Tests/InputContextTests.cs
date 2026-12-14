@@ -1,5 +1,5 @@
-using FfxivImeBridge.Fcitx.Testing;
 using System.Xml.Linq;
+using FfxivImeBridge.Fcitx.Testing;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -17,6 +17,7 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
     private static readonly KeyCode EscKey = new(1 + 8);
     private static readonly KeyCode EnterKey = new(28 + 8);
     private static readonly KeyCode SpaceKey = new(57 + 8);
+
     /// <summary>The key left of 1 (scancode 0x29), which Mozc's <c>jp</c> layout reads as Hankaku/Zenkaku whatever keysym comes with it.</summary>
     private static readonly KeyCode HankakuZenkakuKey = new(41 + 8);
     private FcitxConnection connection = null!;
@@ -40,9 +41,15 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
 
         var xml = XDocument.Parse(await connection.IntrospectAsync(context.Path, Cts().Token));
         var iface = xml.Descendants("interface").Single(i => (string?)i.Attribute("name") == "org.fcitx.Fcitx.InputContext1");
-        string Signature(string kind, string name) => string.Concat(
-            iface.Elements(kind).Single(e => (string?)e.Attribute("name") == name)
-                 .Elements("arg").Where(a => (string?)a.Attribute("direction") != "out").Select(a => (string)a.Attribute("type")!));
+        string Signature(string kind, string name) =>
+            string.Concat(
+                iface
+                    .Elements(kind)
+                    .Single(e => (string?)e.Attribute("name") == name)
+                    .Elements("arg")
+                    .Where(a => (string?)a.Attribute("direction") != "out")
+                    .Select(a => (string)a.Attribute("type")!)
+            );
 
         Assert.Equal("a(si)ia(si)a(si)a(ss)iibb", Signature("signal", "UpdateClientSideUI"));
         Assert.Equal("s", Signature("signal", "CommitString"));
@@ -89,14 +96,18 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         Assert.Equal(3, context.State.Preedit.CursorByteOffset); // fcitx5 counts UTF-8 bytes
         Assert.Equal(1, context.State.Preedit.CursorIndex);
         Assert.True(context.State.IsComposing);
-        output.WriteLine($"aux: {string.Concat(context.State.AuxUp.Select(a => a.Text))}; predictions: {string.Join(" | ", context.State.Candidates.Select(c => c.Text))}");
+        output.WriteLine(
+            $"aux: {string.Concat(context.State.AuxUp.Select(a => a.Text))}; predictions: {string.Join(" | ", context.State.Candidates.Select(c => c.Text))}"
+        );
 
         // First Space converts (highlighted segment); second Space opens the candidate list.
         Assert.True(await Tap(context, KeyEvents.Press(KeySym.Space, SpaceKey)));
         Assert.Contains(context.State.Preedit.Segments, s => s.Format.HasFlag(TextFormat.Highlight));
         Assert.True(await Tap(context, KeyEvents.Press(KeySym.Space, SpaceKey)));
         var withCandidates = context.State;
-        output.WriteLine($"candidates: {string.Join(" | ", withCandidates.Candidates.Select(c => $"{c.Label}{c.Text}"))} layout={withCandidates.Layout} selected={withCandidates.SelectedCandidate} prev={withCandidates.HasPreviousPage} next={withCandidates.HasNextPage}");
+        output.WriteLine(
+            $"candidates: {string.Join(" | ", withCandidates.Candidates.Select(c => $"{c.Label}{c.Text}"))} layout={withCandidates.Layout} selected={withCandidates.SelectedCandidate} prev={withCandidates.HasPreviousPage} next={withCandidates.HasNextPage}"
+        );
         Assert.NotEmpty(withCandidates.Candidates);
         Assert.InRange(withCandidates.SelectedCandidate, 0, withCandidates.Candidates.Length - 1);
         Assert.Equal(CandidateLayout.Vertical, withCandidates.Layout);
@@ -234,14 +245,17 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         return handled;
     }
 
-    private static Task<T> WaitFor<T>(Func<T?> probe) where T : class => WaitFor(() => Task.FromResult(probe()));
+    private static Task<T> WaitFor<T>(Func<T?> probe)
+        where T : class => WaitFor(() => Task.FromResult(probe()));
 
-    private static async Task<T> WaitFor<T>(Func<Task<T?>> probe) where T : class
+    private static async Task<T> WaitFor<T>(Func<Task<T?>> probe)
+        where T : class
     {
         using var cts = Cts();
         while (true)
         {
-            if (await probe() is { } value) return value;
+            if (await probe() is { } value)
+                return value;
             cts.Token.ThrowIfCancellationRequested();
             await Task.Delay(10, cts.Token);
         }
@@ -272,7 +286,8 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
 
         public async ValueTask DisposeAsync()
         {
-            if (previous != "mozc") await connection.SetCurrentInputMethodAsync(previous, Cts().Token);
+            if (previous != "mozc")
+                await connection.SetCurrentInputMethodAsync(previous, Cts().Token);
             await context.FocusOutAsync(Cts().Token);
             await context.DisposeAsync();
         }

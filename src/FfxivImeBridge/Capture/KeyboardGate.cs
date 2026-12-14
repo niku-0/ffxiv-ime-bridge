@@ -72,10 +72,17 @@ internal sealed class KeyboardGate
             keyUp: up => DecideRelease(up, modifiers),
             character: character => DecideChar(session, character, modifiers),
             surrogateHalf: _ => DecideSurrogateHalf(),
-            deadChar: _ => DecideDeadChar());
+            deadChar: _ => DecideDeadChar()
+        );
     }
 
-    private GateDecision.Keyboard DecidePress(ForwardingSession? acting, ToggleKey toggleKey, KeyMessage.Key.Down message, Modifiers modifiers, bool chatBoxFocused)
+    private GateDecision.Keyboard DecidePress(
+        ForwardingSession? acting,
+        ToggleKey toggleKey,
+        KeyMessage.Key.Down message,
+        Modifiers modifiers,
+        bool chatBoxFocused
+    )
     {
         var vk = message.VirtualKey;
         var keyClass = KeyTranslation.Classify(message, modifiers);
@@ -92,7 +99,8 @@ internal sealed class KeyboardGate
 
         // Held, the chord is one toggle, not a flicker, whatever its modifiers do meanwhile: the repeats,
         // chars and release are eaten. A plain repeat asked would reach Mozc, whose jp layout reads 0x29 as Hankaku/Zenkaku.
-        if (held.IsToggled && message.IsRepeat) return new GateDecision.Keyboard.Unasked(GateVerdict.Swallow, KeyboardRule.FollowsPress, keyClass);
+        if (held.IsToggled && message.IsRepeat)
+            return new GateDecision.Keyboard.Unasked(GateVerdict.Swallow, KeyboardRule.FollowsPress, keyClass);
 
         if (chatBoxFocused && toggleKey.Matches(modifiers.For(message), message.Set1ScanCode))
         {
@@ -106,12 +114,14 @@ internal sealed class KeyboardGate
             return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive, keyClass);
         }
 
-        if (vk.Value is VirtualKey.Code.Return or VirtualKey.Code.Escape) bypass = false;
+        if (vk.Value is VirtualKey.Code.Return or VirtualKey.Code.Escape)
+            bypass = false;
 
         switch (keyClass)
         {
             case KeyClass.Modifier:
-                var modifier = KeyTranslation.FromKey(message, modifiers) ?? throw new InvalidOperationException("A modifier key-up or keydown always translates.");
+                var modifier = KeyTranslation.FromKey(message, modifiers)
+                    ?? throw new InvalidOperationException("A modifier key-up or keydown always translates.");
                 session.Tell(modifier);
                 presses[vk.Value] = new Press.Decided(GateVerdict.Pass, new SentKey(session, modifier));
                 return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Modifier, keyClass);
@@ -136,21 +146,25 @@ internal sealed class KeyboardGate
     private GateDecision.Keyboard DecideRelease(KeyMessage.Key.Up message, Modifiers modifiers)
     {
         var vk = message.VirtualKey;
-        if (charsBelongTo == vk) charsBelongTo = null;
+        if (charsBelongTo == vk)
+            charsBelongTo = null;
         var press = presses[vk.Value];
         presses[vk.Value] = Press.Idle;
 
         // Told only if its press was, and to the session that heard the press: fcitx5 never heard of a skipped or unforwarded keydown.
-        if (press.Sent is { } sent) sent.To.Tell(sent.Key.AsRelease());
+        if (press.Sent is { } sent)
+            sent.To.Tell(sent.Key.AsRelease());
         return new GateDecision.Keyboard.Unasked(press.Verdict, Following(press), KeyTranslation.Classify(message, modifiers));
     }
 
     private GateDecision.Keyboard DecideChar(ForwardingSession? acting, KeyMessage.Char message, Modifiers modifiers)
     {
-        if (charsBelongTo is not { } vk) return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive); // no press to follow: the gate did nothing to it
+        if (charsBelongTo is not { } vk)
+            return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive); // no press to follow: the gate did nothing to it
         var press = presses[vk.Value];
 
-        if (!press.IsProvisional) return new GateDecision.Keyboard.Unasked(press.Verdict, Following(press));
+        if (!press.IsProvisional)
+            return new GateDecision.Keyboard.Unasked(press.Verdict, Following(press));
 
         // The press is swallowed so far; this char decides it for good — and can only be asked while the gate still acts.
         if (Acting(acting) is not { } session)
@@ -174,18 +188,22 @@ internal sealed class KeyboardGate
     /// <summary>A surrogate half cannot be asked or passed alone: both halves pass, as if declined.</summary>
     private GateDecision.Keyboard DecideSurrogateHalf()
     {
-        if (charsBelongTo is not { } vk) return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive);
+        if (charsBelongTo is not { } vk)
+            return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive);
         var press = presses[vk.Value];
-        if (press.IsProvisional) presses[vk.Value] = new Press.Decided(GateVerdict.Pass);
+        if (press.IsProvisional)
+            presses[vk.Value] = new Press.Decided(GateVerdict.Pass);
         return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, Following(press, KeyboardRule.SurrogateHalf), KeyClass.Printing);
     }
 
     /// <summary>A dead key's own char: swallowed silently with its (provisional) press; the composed character follows the next key.</summary>
     private GateDecision.Keyboard DecideDeadChar()
     {
-        if (charsBelongTo is not { } vk) return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive);
+        if (charsBelongTo is not { } vk)
+            return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive);
         var press = presses[vk.Value];
-        if (press.IsProvisional) presses[vk.Value] = new Press.Decided(GateVerdict.Swallow);
+        if (press.IsProvisional)
+            presses[vk.Value] = new Press.Decided(GateVerdict.Swallow);
         return new GateDecision.Keyboard.Unasked(press.Verdict, press.IsProvisional ? KeyboardRule.DeadChar : Following(press));
     }
 
@@ -206,23 +224,30 @@ internal sealed class KeyboardGate
     private bool Bypasses(KeyMessage.Char character, ForwardingSession session)
     {
         var empty = chatBoxEmpty();
-        if (bypass && empty) bypass = false;
+        if (bypass && empty)
+            bypass = false;
         if (!bypass)
         {
-            if (character.CodePoint != '/' || !empty || session.IsComposing) return false;
+            if (character.CodePoint != '/' || !empty || session.IsComposing)
+                return false;
             bypass = true;
             return true;
         }
-        if (character.CodePoint == ' ') bypass = false;
+        if (character.CodePoint == ' ')
+            bypass = false;
         return true;
     }
 
     /// <summary>The waited call (ADR-0002): handled ⇒ swallow, declined ⇒ pass, no answer in time ⇒ swallow.</summary>
-    private static GateDecision.Keyboard Ask(ForwardingSession session, KeyEvent key, KeyClass keyClass) => session.Ask(key).Match<GateDecision.Keyboard>(
-        consumed: answer => new GateDecision.Keyboard.Asked(GateVerdict.Swallow, KeyboardRule.Answered, keyClass, answer.WaitMs),
-        declined: answer => new GateDecision.Keyboard.Asked(GateVerdict.Pass, KeyboardRule.Answered, keyClass, answer.WaitMs),
-        timedOut: answer => new GateDecision.Keyboard.Asked(GateVerdict.Swallow, KeyboardRule.TimedOut, keyClass, answer.WaitMs),
-        notAsked: _ => new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Answered, keyClass));
+    private static GateDecision.Keyboard Ask(ForwardingSession session, KeyEvent key, KeyClass keyClass) =>
+        session
+            .Ask(key)
+            .Match<GateDecision.Keyboard>(
+                consumed: answer => new GateDecision.Keyboard.Asked(GateVerdict.Swallow, KeyboardRule.Answered, keyClass, answer.WaitMs),
+                declined: answer => new GateDecision.Keyboard.Asked(GateVerdict.Pass, KeyboardRule.Answered, keyClass, answer.WaitMs),
+                timedOut: answer => new GateDecision.Keyboard.Asked(GateVerdict.Swallow, KeyboardRule.TimedOut, keyClass, answer.WaitMs),
+                notAsked: _ => new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Answered, keyClass)
+            );
 
     /// <summary>A press fcitx5 was told about, and the session it was told to: its release goes there too.</summary>
     private readonly record struct SentKey(ForwardingSession To, KeyEvent Key);
@@ -234,9 +259,7 @@ internal sealed class KeyboardGate
     /// </summary>
     private abstract record Press
     {
-        private Press()
-        {
-        }
+        private Press() { }
 
         /// <summary>No key held, or its press went by before the gate saw it.</summary>
         public static readonly Press Idle = new Decided(GateVerdict.Pass);
@@ -256,25 +279,29 @@ internal sealed class KeyboardGate
         /// <summary>The gate was not acting at the press: its chars and its release are <see cref="KeyboardRule.Inactive"/> too, so nothing typed past the gate is traced.</summary>
         public sealed record Untouched : Press
         {
-            public override T Match<T>(Func<Untouched, T> untouched, Func<Toggled, T> toggled, Func<Provisional, T> provisional, Func<Decided, T> decided) => untouched(this);
+            public override T Match<T>(Func<Untouched, T> untouched, Func<Toggled, T> toggled, Func<Provisional, T> provisional, Func<Decided, T> decided) =>
+                untouched(this);
         }
 
         /// <summary>The toggle chord: its repeats follow it until its release, whatever the modifiers do meanwhile.</summary>
         public sealed record Toggled : Press
         {
-            public override T Match<T>(Func<Untouched, T> untouched, Func<Toggled, T> toggled, Func<Provisional, T> provisional, Func<Decided, T> decided) => toggled(this);
+            public override T Match<T>(Func<Untouched, T> untouched, Func<Toggled, T> toggled, Func<Provisional, T> provisional, Func<Decided, T> decided) =>
+                toggled(this);
         }
 
         /// <summary>A printing key whose char has not come yet: swallowed so far, the char decides.</summary>
         public sealed record Provisional : Press
         {
-            public override T Match<T>(Func<Untouched, T> untouched, Func<Toggled, T> toggled, Func<Provisional, T> provisional, Func<Decided, T> decided) => provisional(this);
+            public override T Match<T>(Func<Untouched, T> untouched, Func<Toggled, T> toggled, Func<Provisional, T> provisional, Func<Decided, T> decided) =>
+                provisional(this);
         }
 
         /// <summary>Decided for good, with the press fcitx5 was told about, if any.</summary>
         public sealed record Decided(GateVerdict Where, SentKey? Key = null) : Press
         {
-            public override T Match<T>(Func<Untouched, T> untouched, Func<Toggled, T> toggled, Func<Provisional, T> provisional, Func<Decided, T> decided) => decided(this);
+            public override T Match<T>(Func<Untouched, T> untouched, Func<Toggled, T> toggled, Func<Provisional, T> provisional, Func<Decided, T> decided) =>
+                decided(this);
         }
     }
 }

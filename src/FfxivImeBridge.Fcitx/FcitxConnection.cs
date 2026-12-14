@@ -22,13 +22,23 @@ public sealed class FcitxConnection : IDisposable
     private FcitxConnection(DBusConnection connection)
     {
         this.connection = connection;
-        connection.DisconnectedAsync().ContinueWith(
-            t =>
-            {
-                if (disposing) return; // our own Dispose is not a loss
-                Disconnected?.Invoke(t.IsCompletedSuccessfully ? t.Result ?? new IOException("The D-Bus connection closed.") : t.Exception?.InnerException ?? new IOException("The D-Bus connection closed."));
-            },
-            CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        connection
+            .DisconnectedAsync()
+            .ContinueWith(
+                t =>
+                {
+                    if (disposing)
+                        return; // our own Dispose is not a loss
+                    Disconnected?.Invoke(
+                        t.IsCompletedSuccessfully
+                            ? t.Result ?? new IOException("The D-Bus connection closed.")
+                            : t.Exception?.InnerException ?? new IOException("The D-Bus connection closed.")
+                    );
+                },
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default
+            );
     }
 
     /// <summary>
@@ -58,8 +68,8 @@ public sealed class FcitxConnection : IDisposable
     /// <c>DBUS_SESSION_BUS_ADDRESS</c>; pass it explicitly when the environment
     /// variable is not visible (e.g. inside Wine).
     /// </summary>
-    public static Task<FcitxConnection> ConnectAsync(string? address = null, CancellationToken cancellationToken = default)
-        => ConnectAsync(new FcitxConnectionOptions { Address = address }, cancellationToken);
+    public static Task<FcitxConnection> ConnectAsync(string? address = null, CancellationToken cancellationToken = default) =>
+        ConnectAsync(new FcitxConnectionOptions { Address = address }, cancellationToken);
 
     /// <summary>Connect with explicit transport settings (see <see cref="FcitxConnectionOptions"/>).</summary>
     public static async Task<FcitxConnection> ConnectAsync(FcitxConnectionOptions options, CancellationToken cancellationToken = default)
@@ -100,35 +110,41 @@ public sealed class FcitxConnection : IDisposable
             Member = "NameOwnerChanged",
             Arg0 = name,
         };
-        var watch = await connection.AddMatchAsync(
-            rule,
-            static (Message m, object? _) =>
-            {
-                // s s s : name, old owner, new owner (empty when there is none)
-                var reader = m.GetBodyReader();
-                reader.ReadString();
-                var oldOwner = reader.ReadString();
-                var newOwner = reader.ReadString();
-                return (HadOwner: oldOwner.Length > 0, HasOwner: newOwner.Length > 0);
-            },
-            (Notification<(bool HadOwner, bool HasOwner)> n) =>
-            {
-                if (!n.HasValue) return;
-                var (had, has) = n.Value;
-                if (had && has)
+        var watch = await connection
+            .AddMatchAsync(
+                rule,
+                static (Message m, object? _) =>
                 {
-                    // Handed from one connection to another: the old one is gone before the new one is up.
-                    FcitxAvailabilityChanged?.Invoke(false);
-                    FcitxAvailabilityChanged?.Invoke(true);
-                }
-                else if (had != has)
+                    // s s s : name, old owner, new owner (empty when there is none)
+                    var reader = m.GetBodyReader();
+                    reader.ReadString();
+                    var oldOwner = reader.ReadString();
+                    var newOwner = reader.ReadString();
+                    return (HadOwner: oldOwner.Length > 0, HasOwner: newOwner.Length > 0);
+                },
+                (Notification<(bool HadOwner, bool HasOwner)> n) =>
                 {
-                    FcitxAvailabilityChanged?.Invoke(has);
-                }
-            },
-            emitOnCapturedContext: false,
-            flags: ObserverFlags.None,
-            state: null).AsTask().WaitAsync(cancellationToken).ConfigureAwait(false);
+                    if (!n.HasValue)
+                        return;
+                    var (had, has) = n.Value;
+                    if (had && has)
+                    {
+                        // Handed from one connection to another: the old one is gone before the new one is up.
+                        FcitxAvailabilityChanged?.Invoke(false);
+                        FcitxAvailabilityChanged?.Invoke(true);
+                    }
+                    else if (had != has)
+                    {
+                        FcitxAvailabilityChanged?.Invoke(has);
+                    }
+                },
+                emitOnCapturedContext: false,
+                flags: ObserverFlags.None,
+                state: null
+            )
+            .AsTask()
+            .WaitAsync(cancellationToken)
+            .ConfigureAwait(false);
         Interlocked.Exchange(ref availabilityWatch, watch)?.Dispose();
     }
 
@@ -145,17 +161,24 @@ public sealed class FcitxConnection : IDisposable
             Interface = Fcitx5Names.StatusNotifierItemInterface,
             Member = "NewIcon",
         };
-        var watch = await connection.AddMatchAsync(
-            rule,
-            static (Message m, object? _) => m.SenderAsString ?? "",
-            (Notification<string> n) =>
-            {
-                if (!n.HasValue) return;
-                if (trayItem is not { } item || item.Service == n.Value) TrayIconChanged?.Invoke();
-            },
-            emitOnCapturedContext: false,
-            flags: ObserverFlags.None,
-            state: null).AsTask().WaitAsync(cancellationToken).ConfigureAwait(false);
+        var watch = await connection
+            .AddMatchAsync(
+                rule,
+                static (Message m, object? _) => m.SenderAsString ?? "",
+                (Notification<string> n) =>
+                {
+                    if (!n.HasValue)
+                        return;
+                    if (trayItem is not { } item || item.Service == n.Value)
+                        TrayIconChanged?.Invoke();
+                },
+                emitOnCapturedContext: false,
+                flags: ObserverFlags.None,
+                state: null
+            )
+            .AsTask()
+            .WaitAsync(cancellationToken)
+            .ConfigureAwait(false);
         Interlocked.Exchange(ref trayIconWatch, watch)?.Dispose();
     }
 
@@ -179,14 +202,17 @@ public sealed class FcitxConnection : IDisposable
                 trayItem = null; // fcitx5 restarted, or the tray went and took the item with it: look it up again
             }
         }
-        if (await FindTrayItemAsync(cancellationToken).ConfigureAwait(false) is not { } found) return null;
+        if (await FindTrayItemAsync(cancellationToken).ConfigureAwait(false) is not { } found)
+            return null;
         trayItem = found;
         return await GetIconNameAsync(found, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<string?> GetIconNameAsync(TrayItem item, CancellationToken cancellationToken)
     {
-        var icon = (await GetPropertyAsync(item.Service, item.Path, Fcitx5Names.StatusNotifierItemInterface, "IconName", cancellationToken).ConfigureAwait(false)).GetString();
+        var icon = (
+            await GetPropertyAsync(item.Service, item.Path, Fcitx5Names.StatusNotifierItemInterface, "IconName", cancellationToken).ConfigureAwait(false)
+        ).GetString();
         return icon.Length > 0 ? icon : null;
     }
 
@@ -200,15 +226,27 @@ public sealed class FcitxConnection : IDisposable
         string[] registered;
         try
         {
-            registered = (await GetPropertyAsync(Fcitx5Names.StatusNotifierWatcherName, Fcitx5Names.StatusNotifierWatcherPath, Fcitx5Names.StatusNotifierWatcherName, "RegisteredStatusNotifierItems", cancellationToken).ConfigureAwait(false)).GetArray<string>();
+            registered = (
+                await GetPropertyAsync(
+                        Fcitx5Names.StatusNotifierWatcherName,
+                        Fcitx5Names.StatusNotifierWatcherPath,
+                        Fcitx5Names.StatusNotifierWatcherName,
+                        "RegisteredStatusNotifierItems",
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false)
+            ).GetArray<string>();
         }
         catch (DBusErrorReplyException)
         {
             return null; // no tray on this desktop
         }
-        await foreach (var lookup in Task.WhenEach(registered.Select(entry => FcitxOrNullAsync(TrayItem.Parse(entry), cancellationToken))).ConfigureAwait(false))
+        await foreach (
+            var lookup in Task.WhenEach(registered.Select(entry => FcitxOrNullAsync(TrayItem.Parse(entry), cancellationToken))).ConfigureAwait(false)
+        )
         {
-            if (await lookup.ConfigureAwait(false) is { } fcitx) return fcitx;
+            if (await lookup.ConfigureAwait(false) is { } fcitx)
+                return fcitx;
         }
         return null;
     }
@@ -238,9 +276,10 @@ public sealed class FcitxConnection : IDisposable
     /// <summary>A tray item's address as the watcher lists it: <c>service/path</c>, or a bare service at the default path.</summary>
     private sealed record TrayItem(string Service, string Path)
     {
-        public static TrayItem Parse(string registered) => registered.IndexOf('/') is var slash and > 0
-            ? new(registered[..slash], registered[slash..])
-            : new(registered, Fcitx5Names.StatusNotifierItemDefaultPath);
+        public static TrayItem Parse(string registered) =>
+            registered.IndexOf('/') is var slash and > 0
+                ? new(registered[..slash], registered[slash..])
+                : new(registered, Fcitx5Names.StatusNotifierItemDefaultPath);
     }
 
     /// <summary>fcitx5's <c>InputMethod1.Version</c>.</summary>
@@ -258,12 +297,20 @@ public sealed class FcitxConnection : IDisposable
     public async Task<InputContext> CreateInputContextAsync(
         string program,
         CapabilityFlags capabilities = CapabilityFlags.ClientDrawsComposition,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         MessageBuffer message;
         using (var writer = connection.GetMessageWriter())
         {
-            writer.WriteMethodCallHeader(Fcitx5Names.BusName, Fcitx5Names.InputMethodPath, Fcitx5Names.InputMethodInterface, "CreateInputContext", "a(ss)", MethodCall.Flags);
+            writer.WriteMethodCallHeader(
+                Fcitx5Names.BusName,
+                Fcitx5Names.InputMethodPath,
+                Fcitx5Names.InputMethodInterface,
+                "CreateInputContext",
+                "a(ss)",
+                MethodCall.Flags
+            );
             var array = writer.WriteArrayStart(DBusType.Struct);
             writer.WriteStructureStart();
             writer.WriteString("program");
@@ -272,8 +319,10 @@ public sealed class FcitxConnection : IDisposable
             message = writer.CreateMessage();
         }
 
-        var path = await connection.CallMethodAsync(message, static (m, _) => m.GetBodyReader().ReadObjectPathAsString())
-            .WaitAsync(cancellationToken).ConfigureAwait(false);
+        var path = await connection
+            .CallMethodAsync(message, static (m, _) => m.GetBodyReader().ReadObjectPathAsString())
+            .WaitAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         var context = new InputContext(connection, path);
         try

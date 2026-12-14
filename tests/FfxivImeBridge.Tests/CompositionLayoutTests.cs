@@ -23,8 +23,14 @@ public sealed class CompositionLayoutTests
 
     private static CompositionState Composing(Preedit preedit) => CompositionState.Idle with { Preedit = preedit };
 
-    private static CompositionState WithCandidates(CompositionState state, CandidateLayout layout, int selected, bool hasPrev = false, bool hasNext = false, params Candidate[] candidates) =>
-        state with { Candidates = [.. candidates], SelectedCandidate = selected, Layout = layout, HasPreviousPage = hasPrev, HasNextPage = hasNext };
+    private static CompositionState WithCandidates(
+        CompositionState state,
+        CandidateLayout layout,
+        int selected,
+        bool hasPrev = false,
+        bool hasNext = false,
+        params Candidate[] candidates
+    ) => state with { Candidates = [.. candidates], SelectedCandidate = selected, Layout = layout, HasPreviousPage = hasPrev, HasNextPage = hasNext };
 
     private static ImmutableArray<TextSegment> Aux(string text) => [new TextSegment(text, TextFormat.None)];
 
@@ -55,7 +61,9 @@ public sealed class CompositionLayoutTests
         // A size override: the overlay's font is taller than the chat text (ascent 24 vs 13), so its line starts above the text node.
         var overridden = Metrics with { Ascent = 24f, ChatAscent = 13f };
 
-        var plan = Assert.IsType<CompositionPlan.Showing>(CompositionLayout.Plan(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Underline))), LowerAnchor, Screen, overridden));
+        var plan = Assert.IsType<CompositionPlan.Showing>(
+            CompositionLayout.Plan(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Underline))), LowerAnchor, Screen, overridden)
+        );
 
         var text = Assert.Single(plan.Ops.OfType<Text>());
         Assert.Equal(702 + 13 - 24, text.At.Y);
@@ -78,9 +86,7 @@ public sealed class CompositionLayoutTests
     [Fact]
     public void Segments_are_laid_out_left_to_right_and_the_highlighted_one_gets_a_fill_under_its_text()
     {
-        var state = Composing(PreeditOf(0,
-            new TextSegment("きょう", TextFormat.Highlight),
-            new TextSegment("は", TextFormat.Underline)));
+        var state = Composing(PreeditOf(0, new TextSegment("きょう", TextFormat.Highlight), new TextSegment("は", TextFormat.Underline)));
 
         var plan = Showing(state, LowerAnchor);
 
@@ -137,8 +143,12 @@ public sealed class CompositionLayoutTests
     [Fact]
     public void Vertical_list_opens_above_the_preedit_when_the_cursor_is_in_the_lower_half()
     {
-        var state = WithCandidates(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))), CandidateLayout.Vertical, selected: 0,
-            candidates: [new Candidate("1. ", "化"), new Candidate("2. ", "か [ひらがな]")]);
+        var state = WithCandidates(
+            Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))),
+            CandidateLayout.Vertical,
+            selected: 0,
+            candidates: [new Candidate("1. ", "化"), new Candidate("2. ", "か [ひらがな]")]
+        );
 
         var plan = Showing(state, LowerAnchor);
 
@@ -156,8 +166,12 @@ public sealed class CompositionLayoutTests
     [Fact]
     public void List_opens_below_the_preedit_when_the_cursor_is_in_the_upper_half()
     {
-        var state = WithCandidates(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))), CandidateLayout.Vertical, selected: 0,
-            candidates: [new Candidate("1. ", "化")]);
+        var state = WithCandidates(
+            Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))),
+            CandidateLayout.Vertical,
+            selected: 0,
+            candidates: [new Candidate("1. ", "化")]
+        );
 
         var plan = Showing(state, UpperAnchor);
 
@@ -168,8 +182,12 @@ public sealed class CompositionLayoutTests
     [Fact]
     public void Selected_row_is_filled_under_its_text()
     {
-        var state = WithCandidates(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))), CandidateLayout.Vertical, selected: 1,
-            candidates: [new Candidate("1. ", "化"), new Candidate("2. ", "可")]);
+        var state = WithCandidates(
+            Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))),
+            CandidateLayout.Vertical,
+            selected: 1,
+            candidates: [new Candidate("1. ", "化"), new Candidate("2. ", "可")]
+        );
 
         var plan = Showing(state, LowerAnchor);
 
@@ -185,8 +203,12 @@ public sealed class CompositionLayoutTests
     [Fact]
     public void Prediction_list_has_no_selected_row()
     {
-        var state = WithCandidates(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Underline))), CandidateLayout.Vertical, selected: -1,
-            candidates: [new Candidate("", "化"), new Candidate("", "から")]);
+        var state = WithCandidates(
+            Composing(PreeditOf(0, new TextSegment("か", TextFormat.Underline))),
+            CandidateLayout.Vertical,
+            selected: -1,
+            candidates: [new Candidate("", "化"), new Candidate("", "から")]
+        );
 
         var plan = Showing(state, LowerAnchor);
 
@@ -201,8 +223,14 @@ public sealed class CompositionLayoutTests
     [InlineData(true, true, "▲ ▼")]
     public void Vertical_list_ends_with_the_paging_marks_it_has(bool hasPrev, bool hasNext, string marks)
     {
-        var state = WithCandidates(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))), CandidateLayout.Vertical, selected: 0, hasPrev, hasNext,
-            [new Candidate("1. ", "化")]);
+        var state = WithCandidates(
+            Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))),
+            CandidateLayout.Vertical,
+            selected: 0,
+            hasPrev,
+            hasNext,
+            [new Candidate("1. ", "化")]
+        );
 
         var plan = Showing(state, LowerAnchor);
 
@@ -210,14 +238,21 @@ public sealed class CompositionLayoutTests
         Assert.Equal(marks.Split(' ', StringSplitOptions.RemoveEmptyEntries), footer.Select(t => t.Value));
         var lastRow = plan.Ops.OfType<Text>().Single(t => t.Value == "1. 化");
         Assert.All(footer, mark => Assert.True(mark.At.Y > lastRow.At.Y, "the marks come after the rows"));
-        if (footer.Length > 0) Assert.Single(footer.Select(t => t.At.Y).Distinct()); // one footer line
+        if (footer.Length > 0)
+            Assert.Single(footer.Select(t => t.At.Y).Distinct()); // one footer line
     }
 
     [Fact]
     public void Vertical_rows_and_marks_are_hit_regions_spanning_the_content_width()
     {
-        var state = WithCandidates(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))), CandidateLayout.Vertical, selected: 0, hasPrev: true, hasNext: true,
-            [new Candidate("1. ", "化"), new Candidate("2. ", "か [ひらがな]")]);
+        var state = WithCandidates(
+            Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))),
+            CandidateLayout.Vertical,
+            selected: 0,
+            hasPrev: true,
+            hasNext: true,
+            [new Candidate("1. ", "化"), new Candidate("2. ", "か [ひらがな]")]
+        );
 
         var plan = Showing(state, LowerAnchor);
 
@@ -238,8 +273,14 @@ public sealed class CompositionLayoutTests
     [Fact]
     public void Horizontal_cells_and_marks_are_hit_regions_the_width_of_their_text()
     {
-        var state = WithCandidates(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))), CandidateLayout.NotSet, selected: 0, hasPrev: true, hasNext: true,
-            [new Candidate("1. ", "化"), new Candidate("2. ", "可")]);
+        var state = WithCandidates(
+            Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))),
+            CandidateLayout.NotSet,
+            selected: 0,
+            hasPrev: true,
+            hasNext: true,
+            [new Candidate("1. ", "化"), new Candidate("2. ", "可")]
+        );
 
         var plan = Showing(state, LowerAnchor);
 
@@ -257,8 +298,16 @@ public sealed class CompositionLayoutTests
     [Fact]
     public void Aux_lines_are_not_hit_regions()
     {
-        var state = WithCandidates(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Underline))), CandidateLayout.Vertical, selected: -1,
-            candidates: [new Candidate("", "化")]) with { AuxUp = Aux("[Tabキーで選択]"), AuxDown = Aux("1/3") };
+        var state = WithCandidates(
+            Composing(PreeditOf(0, new TextSegment("か", TextFormat.Underline))),
+            CandidateLayout.Vertical,
+            selected: -1,
+            candidates: [new Candidate("", "化")]
+        ) with
+        {
+            AuxUp = Aux("[Tabキーで選択]"),
+            AuxDown = Aux("1/3"),
+        };
 
         var plan = Showing(state, LowerAnchor);
 
@@ -269,8 +318,13 @@ public sealed class CompositionLayoutTests
     [Fact]
     public void A_point_is_placed_in_the_preedit_the_candidate_box_or_outside_and_on_its_region()
     {
-        var state = WithCandidates(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))), CandidateLayout.Vertical, selected: 0, hasNext: true,
-            candidates: [new Candidate("1. ", "化"), new Candidate("2. ", "可")]);
+        var state = WithCandidates(
+            Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))),
+            CandidateLayout.Vertical,
+            selected: 0,
+            hasNext: true,
+            candidates: [new Candidate("1. ", "化"), new Candidate("2. ", "可")]
+        );
 
         var plan = Showing(state, LowerAnchor);
         var box = plan.CandidateBox!.Value;
@@ -300,8 +354,14 @@ public sealed class CompositionLayoutTests
     [Fact]
     public void Horizontal_list_puts_the_candidates_side_by_side_with_the_marks_at_either_end()
     {
-        var state = WithCandidates(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))), CandidateLayout.NotSet, selected: 0, hasPrev: true, hasNext: true,
-            [new Candidate("1. ", "化"), new Candidate("2. ", "可")]);
+        var state = WithCandidates(
+            Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))),
+            CandidateLayout.NotSet,
+            selected: 0,
+            hasPrev: true,
+            hasNext: true,
+            [new Candidate("1. ", "化"), new Candidate("2. ", "可")]
+        );
 
         var plan = Showing(state, LowerAnchor);
 
@@ -315,8 +375,16 @@ public sealed class CompositionLayoutTests
     [Fact]
     public void Aux_text_goes_above_and_below_the_rows()
     {
-        var state = WithCandidates(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Underline))), CandidateLayout.Vertical, selected: -1,
-            candidates: [new Candidate("", "化")]) with { AuxUp = Aux("[Tabキーで選択]"), AuxDown = Aux("1/3") };
+        var state = WithCandidates(
+            Composing(PreeditOf(0, new TextSegment("か", TextFormat.Underline))),
+            CandidateLayout.Vertical,
+            selected: -1,
+            candidates: [new Candidate("", "化")]
+        ) with
+        {
+            AuxUp = Aux("[Tabキーで選択]"),
+            AuxDown = Aux("1/3"),
+        };
 
         var plan = Showing(state, LowerAnchor);
 
@@ -339,14 +407,23 @@ public sealed class CompositionLayoutTests
     [Fact]
     public void List_is_clamped_to_the_screen()
     {
-        var state = WithCandidates(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))), CandidateLayout.Vertical, selected: 0,
-            candidates: [new Candidate("1. ", "a long candidate that runs off the edge")]);
+        var state = WithCandidates(
+            Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))),
+            CandidateLayout.Vertical,
+            selected: 0,
+            candidates: [new Candidate("1. ", "a long candidate that runs off the edge")]
+        );
 
         var rightEdge = Showing(state, LowerAnchor with { X = 990 });
         Assert.Equal(Screen.X, rightEdge.CandidateBox!.Value.Right);
 
         // Twenty rows do not fit on either side of a Cursor near the middle: just above it the list goes below and is pushed up, just below it the reverse.
-        var tall = WithCandidates(state, CandidateLayout.Vertical, selected: 0, candidates: [.. Enumerable.Range(1, 20).Select(i => new Candidate($"{i}. ", "化"))]);
+        var tall = WithCandidates(
+            state,
+            CandidateLayout.Vertical,
+            selected: 0,
+            candidates: [.. Enumerable.Range(1, 20).Select(i => new Candidate($"{i}. ", "化"))]
+        );
         var bottomEdge = Showing(tall, UpperAnchor with { Y = 370, TextTop = 372 });
         Assert.Equal(Screen.Y, bottomEdge.CandidateBox!.Value.Bottom);
         var topEdge = Showing(tall, LowerAnchor with { Y = 401, TextTop = 403 });
@@ -356,8 +433,12 @@ public sealed class CompositionLayoutTests
     [Fact]
     public void Candidate_box_has_an_opaque_background_under_its_rows()
     {
-        var state = WithCandidates(Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))), CandidateLayout.Vertical, selected: 0,
-            candidates: [new Candidate("1. ", "化")]);
+        var state = WithCandidates(
+            Composing(PreeditOf(0, new TextSegment("か", TextFormat.Highlight))),
+            CandidateLayout.Vertical,
+            selected: 0,
+            candidates: [new Candidate("1. ", "化")]
+        );
 
         var plan = Showing(state, LowerAnchor);
 

@@ -10,17 +10,19 @@ namespace FfxivImeBridge.Capture;
 /// </summary>
 internal sealed partial class Win32KeyStateReader : IKeyStateReader
 {
-    public Modifiers Read() => new()
-    {
-        Shift = IsDown(new(VirtualKey.Code.Shift)),
-        Ctrl = IsDown(new(VirtualKey.Code.Control)),
-        Alt = IsDown(new(VirtualKey.Code.Menu)),
-        RightAlt = IsDown(new(VirtualKey.Code.RMenu)),
-        CapsLock = IsToggled(new(VirtualKey.Code.Capital)),
-        NumLock = IsToggled(new(VirtualKey.Code.NumLock)),
-    };
+    public Modifiers Read() =>
+        new()
+        {
+            Shift = IsDown(new(VirtualKey.Code.Shift)),
+            Ctrl = IsDown(new(VirtualKey.Code.Control)),
+            Alt = IsDown(new(VirtualKey.Code.Menu)),
+            RightAlt = IsDown(new(VirtualKey.Code.RMenu)),
+            CapsLock = IsToggled(new(VirtualKey.Code.Capital)),
+            NumLock = IsToggled(new(VirtualKey.Code.NumLock)),
+        };
 
     private static bool IsDown(VirtualKey vk) => (GetKeyState(vk.Value) & 0x8000) != 0;
+
     private static bool IsToggled(VirtualKey vk) => (GetKeyState(vk.Value) & 0x0001) != 0;
 
     [LibraryImport("user32.dll")]

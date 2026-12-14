@@ -64,8 +64,10 @@ internal sealed class GameThreadDriver(IGameThreadHost host, IKeyStateReader key
         var session = host.Session;
         session?.ObserveFocus(focus.ChatBoxFocused); // a key can reach the hook before the tick has seen a focus gain
         var decision = keyboardGate.Decide(session, host.ToggleKey, message, focus.ChatBoxFocused);
-        if (decision.Match(unasked: _ => false, asked: _ => true, mouse: _ => false)) Settle(session);
-        if (decision.Rule == KeyboardRule.Toggle) host.SetForwarding(null);
+        if (decision.Match(unasked: _ => false, asked: _ => true, mouse: _ => false))
+            Settle(session);
+        if (decision.Rule == KeyboardRule.Toggle)
+            host.SetForwarding(null);
         return (decision, focus);
     }
 
@@ -81,7 +83,8 @@ internal sealed class GameThreadDriver(IGameThreadHost host, IKeyStateReader key
     {
         var focused = host.ReadFocus().ChatBoxFocused;
         host.ObserveFocus(focused);
-        if (host.Session is not { } live) return;
+        if (host.Session is not { } live)
+            return;
         live.Tick();
         live.ObserveFocus(focused);
         Drain(live);
@@ -89,13 +92,15 @@ internal sealed class GameThreadDriver(IGameThreadHost host, IKeyStateReader key
 
     private void Settle(ForwardingSession? session)
     {
-        if (session is null) return;
+        if (session is null)
+            return;
         session.TakeSnapshot();
         Drain(session);
     }
 
     private void Drain(ForwardingSession session)
     {
-        while (session.TryTakeCommit(out var text)) host.Write(text);
+        while (session.TryTakeCommit(out var text))
+            host.Write(text);
     }
 }

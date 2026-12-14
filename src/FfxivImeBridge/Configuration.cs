@@ -23,6 +23,7 @@ internal enum IndicatorStyle
 {
     /// <summary>The bare glyph in the channel label's colours, its edge as an outline.</summary>
     Label,
+
     /// <summary>The Windows client's badge as a texture: its own <c>あ</c> badge, or any other glyph in dark gold on the same badge with the <c>あ</c> painted out.</summary>
     Badge,
 }
@@ -57,17 +58,17 @@ internal sealed class Configuration : IPluginConfiguration
 
     /// <summary>The Forwarding the session opens with, from <see cref="Startup"/> and the saved value.</summary>
     [JsonIgnore]
-    public bool InitialForwarding => Startup switch
-    {
-        StartupBehaviour.AlwaysOn => true,
-        StartupBehaviour.AlwaysOff => false,
-        StartupBehaviour.RememberLast => Forwarding,
-        _ => Forwarding,
-    };
+    public bool InitialForwarding =>
+        Startup switch
+        {
+            StartupBehaviour.AlwaysOn => true,
+            StartupBehaviour.AlwaysOff => false,
+            StartupBehaviour.RememberLast => Forwarding,
+            _ => Forwarding,
+        };
 
     /// <summary>What a loaded file becomes: a missing or older one is the defaults; the current version is taken as it is.</summary>
-    public static Configuration Upgrade(Configuration? loaded) =>
-        loaded is { Version: >= CurrentVersion } ? loaded : new Configuration();
+    public static Configuration Upgrade(Configuration? loaded) => loaded is { Version: >= CurrentVersion } ? loaded : new Configuration();
 }
 
 /// <summary>
@@ -102,7 +103,8 @@ internal sealed class ConfigStore
             log.Warning(ex, "Config: the file could not be read; using the defaults");
         }
         var current = Configuration.Upgrade(loaded);
-        if (loaded is not null && !ReferenceEquals(current, loaded)) log.Information("Config: version {Version} file replaced by the defaults", loaded.Version);
+        if (loaded is not null && !ReferenceEquals(current, loaded))
+            log.Information("Config: version {Version} file replaced by the defaults", loaded.Version);
         return new ConfigStore(current, pluginInterface.SavePluginConfig, log);
     }
 

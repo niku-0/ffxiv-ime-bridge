@@ -25,7 +25,8 @@ public sealed class MouseMessageTests
             notMouse: _ => ((bool?)null, (MouseButton?)null),
             press: p => (true, p.Button),
             release: r => (false, r.Button),
-            wheel: _ => ((bool?)null, (MouseButton?)null));
+            wheel: _ => ((bool?)null, (MouseButton?)null)
+        );
         Assert.Equal((isPress, (MouseButton)button), decoded);
     }
 

@@ -7,8 +7,10 @@ internal enum IndicatorState
 {
     /// <summary>Forwarding is Degraded: a warning.</summary>
     Degraded,
+
     /// <summary>Mozc in hiragana: the game's own <c>あ</c> badge.</summary>
     Hiragana,
+
     /// <summary>Any other input method or Mozc mode: a letter on the empty badge.</summary>
     Letter,
 }
@@ -40,10 +42,11 @@ internal readonly record struct IndicatorGlyph(IndicatorState State, string Text
     /// names none of them; <c>A</c> for a keyboard layout; the input method's
     /// initial otherwise.
     /// </summary>
-    public static IndicatorGlyph For(InputMethodInfo inputMethod, string? trayIcon) => inputMethod.UniqueName switch
-    {
-        "mozc" => trayIcon is not null && MozcModes.TryGetValue(trayIcon, out var mode) ? mode : Hiragana,
-        var name when name.StartsWith("keyboard-", StringComparison.Ordinal) => new(IndicatorState.Letter, "A"),
-        var name => new(IndicatorState.Letter, name[..1].ToUpperInvariant()),
-    };
+    public static IndicatorGlyph For(InputMethodInfo inputMethod, string? trayIcon) =>
+        inputMethod.UniqueName switch
+        {
+            "mozc" => trayIcon is not null && MozcModes.TryGetValue(trayIcon, out var mode) ? mode : Hiragana,
+            var name when name.StartsWith("keyboard-", StringComparison.Ordinal) => new(IndicatorState.Letter, "A"),
+            var name => new(IndicatorState.Letter, name[..1].ToUpperInvariant()),
+        };
 }

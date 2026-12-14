@@ -18,6 +18,7 @@ internal sealed class FakeInputContext : IInputContextClient
 
     /// <summary>Keys the Gate waited on, in order.</summary>
     public List<KeyEvent> Asked { get; } = new();
+
     /// <summary>Keys sent fire-and-forget, in order.</summary>
     public List<KeyEvent> Sent { get; } = new();
 
@@ -37,7 +38,9 @@ internal sealed class FakeInputContext : IInputContextClient
         Calls.Add("FocusIn");
         Order.Add("FocusIn");
     }
+
     public void FocusOut() => Calls.Add("FocusOut");
+
     public void Reset() => Calls.Add("Reset");
 
     public Task<bool> ProcessKeyAsync(KeyEvent key)
@@ -50,7 +53,9 @@ internal sealed class FakeInputContext : IInputContextClient
     public void SendKey(KeyEvent key) => Sent.Add(key);
 
     public void SelectCandidate(int index) => Calls.Add($"SelectCandidate {index}");
+
     public void NextPage() => Calls.Add("NextPage");
+
     public void PreviousPage() => Calls.Add("PrevPage");
 
     /// <summary>When set, <see cref="DisposeAsync"/> waits on it: the teardown a hung fcitx5 never answers (ticket 19).</summary>
@@ -58,7 +63,8 @@ internal sealed class FakeInputContext : IInputContextClient
 
     public async ValueTask DisposeAsync()
     {
-        if (BlockDisposal is { } block) await block.Task;
+        if (BlockDisposal is { } block)
+            await block.Task;
         Disposed = true;
         Calls.Add("Dispose");
     }
@@ -124,6 +130,7 @@ internal sealed class FakeFcitx : IInputContextFactory
     }
 
     public void Leave() => AvailabilityChanged?.Invoke(false);
+
     public void Return() => AvailabilityChanged?.Invoke(true);
 
     /// <summary>The socket under the connection went away (ticket 13).</summary>

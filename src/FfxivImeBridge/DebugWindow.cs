@@ -20,13 +20,15 @@ internal sealed class DebugWindow : Window
 
     private readonly ProbeRunner probe;
     private readonly Bridge bridge;
+
     /// <summary>Null on Windows proper, where nothing is hooked; the Keyboard tab then says so and the Transport tab carries the answer.</summary>
     private readonly KeyboardCapture? capture;
     private readonly NativeWriter writer;
     private readonly CompositionOverlay overlay;
     private bool showCursorMarkers;
 
-    public DebugWindow(ProbeRunner probe, Bridge bridge, KeyboardCapture? capture, NativeWriter writer, CompositionOverlay overlay) : base(Strings.DebugTitle + "###FfxivImeBridgeDebug")
+    public DebugWindow(ProbeRunner probe, Bridge bridge, KeyboardCapture? capture, NativeWriter writer, CompositionOverlay overlay)
+        : base(Strings.DebugTitle + "###FfxivImeBridgeDebug")
     {
         this.probe = probe;
         this.bridge = bridge;
@@ -40,32 +42,38 @@ internal sealed class DebugWindow : Window
     public override void Draw()
     {
         using var tabs = ImRaii.TabBar("##tabs");
-        if (!tabs) return;
+        if (!tabs)
+            return;
 
         using (var tab = ImRaii.TabItem("Transport"))
         {
-            if (tab) DrawTransport();
+            if (tab)
+                DrawTransport();
         }
 
         using (var tab = ImRaii.TabItem("Keyboard"))
         {
-            if (tab) DrawKeyboard();
+            if (tab)
+                DrawKeyboard();
         }
 
         using (var tab = ImRaii.TabItem("Chat Box"))
         {
-            if (tab) DrawChatBox();
+            if (tab)
+                DrawChatBox();
         }
     }
 
     private void DrawTransport()
     {
-        if (ImGui.Button(probe.IsRunning ? "Running…" : "Run the transport ladder again")) probe.Start();
+        if (ImGui.Button(probe.IsRunning ? "Running…" : "Run the transport ladder again"))
+            probe.Start();
         ImGui.SameLine();
         // From the steps, not the report: a crashed climb has a "crash" step but no report. Never mid-climb, whose steps would read as a pass.
         using (ImRaii.Disabled(probe.IsRunning || probe.Steps.IsEmpty))
         {
-            if (ImGui.Button("Copy ladder")) ImGui.SetClipboardText(new ProbeReport(probe.Steps).ToShareableText(WineHomeDirectory()));
+            if (ImGui.Button("Copy ladder"))
+                ImGui.SetClipboardText(new ProbeReport(probe.Steps).ToShareableText(WineHomeDirectory()));
         }
         ImGui.SameLine();
         ImGui.TextUnformatted(probe.Report?.Summary ?? (probe.IsRunning ? "Climbing…" : "Not run yet."));
@@ -74,13 +82,16 @@ internal sealed class DebugWindow : Window
         ImGui.PushTextWrapPos();
         foreach (var step in probe.Steps)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, step.Outcome switch
-            {
-                ProbeOutcome.Passed => Passed,
-                ProbeOutcome.Failed => Failed,
-                ProbeOutcome.Skipped => Skipped,
-                _ => Skipped,
-            });
+            ImGui.PushStyleColor(
+                ImGuiCol.Text,
+                step.Outcome switch
+                {
+                    ProbeOutcome.Passed => Passed,
+                    ProbeOutcome.Failed => Failed,
+                    ProbeOutcome.Skipped => Skipped,
+                    _ => Skipped,
+                }
+            );
             ImGui.TextUnformatted($"[{step.Outcome}] {step.Name}");
             ImGui.PopStyleColor();
             ImGui.Indent();
@@ -106,7 +117,8 @@ internal sealed class DebugWindow : Window
         var forwarding = session?.Forwarding ?? false;
         using (ImRaii.Disabled(session is null))
         {
-            if (ImGui.Checkbox(Strings.DebugForwardingLabel, ref forwarding)) bridge.SetForwarding(forwarding);
+            if (ImGui.Checkbox(Strings.DebugForwardingLabel, ref forwarding))
+                bridge.SetForwarding(forwarding);
         }
         ImGui.TextUnformatted(SessionSummary(session));
         ImGui.PushTextWrapPos();
@@ -118,25 +130,36 @@ internal sealed class DebugWindow : Window
         ImGui.TextUnformatted($"Focus: {focus}");
         ImGui.PopStyleColor();
 
-        ImGui.TextUnformatted($"Messages seen: {hook.Seen}, swallowed: {hook.Swallowed}, asked: {hook.Asked} (wait max {hook.MaxWaitMs:0.0} ms, mean {hook.MeanWaitMs:0.0} ms)");
+        ImGui.TextUnformatted(
+            $"Messages seen: {hook.Seen}, swallowed: {hook.Swallowed}, asked: {hook.Asked} (wait max {hook.MaxWaitMs:0.0} ms, mean {hook.MeanWaitMs:0.0} ms)"
+        );
         ImGui.SameLine();
-        if (ImGui.Button("Copy trace")) ImGui.SetClipboardText(CaptureTraceText(hook, focus));
+        if (ImGui.Button("Copy trace"))
+            ImGui.SetClipboardText(CaptureTraceText(hook, focus));
         ImGui.SameLine();
-        if (ImGui.Button("Clear trace")) hook.ClearTrace();
-        ImGui.TextDisabled("Click the chat box (not this window) and type; the trace fills newest-last: verdict, class, rule, wait, message. Only messages the gate acted on are traced; clicks and wheel over the overlay are traced too.");
+        if (ImGui.Button("Clear trace"))
+            hook.ClearTrace();
+        ImGui.TextDisabled(
+            "Click the chat box (not this window) and type; the trace fills newest-last: verdict, class, rule, wait, message. Only messages the gate acted on are traced; clicks and wheel over the overlay are traced too."
+        );
         ImGui.Separator();
 
         using var child = ImRaii.Child("##trace", new Vector2(0, 0), false, ImGuiWindowFlags.HorizontalScrollbar);
-        if (!child) return;
+        if (!child)
+            return;
         foreach (var entry in hook.Trace)
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, entry.Decision.Match(unasked: d => d.Rule == KeyboardRule.Toggle, asked: d => d.Rule == KeyboardRule.Toggle, mouse: _ => false) ? Passed
-                : entry.Decision.Verdict == GateVerdict.Pass ? Skipped
-                : Swallowed);
+            ImGui.PushStyleColor(
+                ImGuiCol.Text,
+                entry.Decision.Match(unasked: d => d.Rule == KeyboardRule.Toggle, asked: d => d.Rule == KeyboardRule.Toggle, mouse: _ => false) ? Passed
+                    : entry.Decision.Verdict == GateVerdict.Pass ? Skipped
+                    : Swallowed
+            );
             ImGui.TextUnformatted(entry.ToString());
             ImGui.PopStyleColor();
         }
-        if (ImGui.GetScrollY() >= ImGui.GetScrollMaxY() - 1) ImGui.SetScrollHereY(1f);
+        if (ImGui.GetScrollY() >= ImGui.GetScrollMaxY() - 1)
+            ImGui.SetScrollHereY(1f);
     }
 
     private void DrawChatBox()
@@ -144,17 +167,26 @@ internal sealed class DebugWindow : Window
         var state = writer.Read();
 
         var readout = state?.ToString() ?? (writer.ReadError != null ? $"Read failed: {writer.ReadError}" : "ChatLog addon or its text input not found.");
-        ImGui.PushStyleColor(ImGuiCol.Text, state == null ? Failed : state.IsModuleTarget ? Passed : Skipped);
+        ImGui.PushStyleColor(
+            ImGuiCol.Text,
+            state == null ? Failed
+                : state.IsModuleTarget ? Passed
+                : Skipped
+        );
         ImGui.PushTextWrapPos();
         ImGui.TextUnformatted(readout);
         ImGui.PopStyleColor();
         ImGui.TextUnformatted(PreeditPlacementText());
         ImGui.PopTextWrapPos();
-        if (ImGui.Button("Copy readout")) ImGui.SetClipboardText(ChatBoxReadoutText(readout));
+        if (ImGui.Button("Copy readout"))
+            ImGui.SetClipboardText(ChatBoxReadoutText(readout));
         ImGui.SameLine();
         ImGui.Checkbox("Show cursor markers", ref showCursorMarkers);
-        ImGui.TextDisabled("Readout and the last Native Write as text (ImGui text cannot be selected). Red line: the input's cursor node; blue: text node + measured width.");
-        if (showCursorMarkers && state != null) DrawCursorMarkers(state);
+        ImGui.TextDisabled(
+            "Readout and the last Native Write as text (ImGui text cannot be selected). Red line: the input's cursor node; blue: text node + measured width."
+        );
+        if (showCursorMarkers && state != null)
+            DrawCursorMarkers(state);
         ImGui.Separator();
 
         var report = writer.LastReport;
@@ -163,11 +195,13 @@ internal sealed class DebugWindow : Window
             ImGui.TextDisabled("No Native Write yet: compose in the Chat Box and commit.");
             return;
         }
-        if (ImGui.Button("Copy report")) ImGui.SetClipboardText(report.ToString());
+        if (ImGui.Button("Copy report"))
+            ImGui.SetClipboardText(report.ToString());
         ImGui.SameLine();
         ImGui.TextUnformatted("Last Native Write:");
         using var child = ImRaii.Child("##report", new Vector2(0, 0), false, ImGuiWindowFlags.HorizontalScrollbar);
-        if (child) ImGui.TextUnformatted(report.ToString());
+        if (child)
+            ImGui.TextUnformatted(report.ToString());
     }
 
     /// <summary>Draws the two derived cursor positions over the game so they can be compared with the real caret.</summary>
@@ -181,13 +215,17 @@ internal sealed class DebugWindow : Window
         }
         if (state.MeasuredCursorX is { } measuredX && state.TextNode is { } text)
         {
-            draw.AddLine(new Vector2(measuredX, text.Y), new Vector2(measuredX, text.Y + Math.Max(text.Height, 4)), ImGui.GetColorU32(new Vector4(0.4f, 0.6f, 1f, 1f)), 2f);
+            draw.AddLine(
+                new Vector2(measuredX, text.Y),
+                new Vector2(measuredX, text.Y + Math.Max(text.Height, 4)),
+                ImGui.GetColorU32(new Vector4(0.4f, 0.6f, 1f, 1f)),
+                2f
+            );
         }
     }
 
     /// <summary>Where the overlay put the Preedit this frame against the text and cursor nodes, so a remaining offset can be read off.</summary>
-    private string PreeditPlacementText() =>
-        "preedit: " + (overlay.LastPreedit?.ToString() ?? "not drawn (compose in the Chat Box to place it)");
+    private string PreeditPlacementText() => "preedit: " + (overlay.LastPreedit?.ToString() ?? "not drawn (compose in the Chat Box to place it)");
 
     /// <summary>The Chat Box tab as plain text: the live readout and the Preedit's placement, then the last Native Write's report, ready to paste into a ticket.</summary>
     private string ChatBoxReadoutText(string readout)
@@ -203,14 +241,16 @@ internal sealed class DebugWindow : Window
         return sb.ToString();
     }
 
-    private string SessionSummary(Session.ForwardingSession? session) => session is null
-        ? (bridge.Inert ? "Session: inert (fcitx5 not reachable)" : "Session: connecting…")
-        : $"Session: forwarding={(session.Forwarding ? "on" : "off")} degraded={session.Degraded} gate={(session.GateActive ? "active" : "idle")} input method={session.CurrentInputMethod?.UniqueName ?? "-"} tray icon={session.TrayIcon ?? "-"} glyph={session.IndicatorGlyph?.Text ?? "-"}";
+    private string SessionSummary(Session.ForwardingSession? session) =>
+        session is null
+            ? (bridge.Inert ? "Session: inert (fcitx5 not reachable)" : "Session: connecting…")
+            : $"Session: forwarding={(session.Forwarding ? "on" : "off")} degraded={session.Degraded} gate={(session.GateActive ? "active" : "idle")} input method={session.CurrentInputMethod?.UniqueName ?? "-"} tray icon={session.TrayIcon ?? "-"} glyph={session.IndicatorGlyph?.Text ?? "-"}";
 
     /// <summary>The snapshot the overlay draws: what fcitx5 last sent, so a wrong drawing can be told from a wrong snapshot.</summary>
     private static string CompositionSummary(Session.ForwardingSession? session)
     {
-        if (session is null) return "Composition: -";
+        if (session is null)
+            return "Composition: -";
         var c = session.Composition;
         var segments = string.Join(" | ", c.Preedit.Segments.Select(s => $"\"{s.Text}\" {s.Format}"));
         var candidates = string.Join(" | ", c.Candidates.Select(k => k.Label + k.Text));
@@ -221,10 +261,13 @@ internal sealed class DebugWindow : Window
     private string CaptureTraceText(KeyboardCapture capture, FocusSnapshot focus)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"{SessionSummary(bridge.Session)} seen={capture.Seen} swallowed={capture.Swallowed} asked={capture.Asked} wait max={capture.MaxWaitMs:0.0}ms mean={capture.MeanWaitMs:0.0}ms");
+        sb.AppendLine(
+            $"{SessionSummary(bridge.Session)} seen={capture.Seen} swallowed={capture.Swallowed} asked={capture.Asked} wait max={capture.MaxWaitMs:0.0}ms mean={capture.MeanWaitMs:0.0}ms"
+        );
         sb.AppendLine(CompositionSummary(bridge.Session));
         sb.AppendLine($"focus: {focus}");
-        foreach (var entry in capture.Trace) sb.AppendLine(entry.ToString());
+        foreach (var entry in capture.Trace)
+            sb.AppendLine(entry.ToString());
         return sb.ToString();
     }
 }

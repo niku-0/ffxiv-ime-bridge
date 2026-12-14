@@ -18,7 +18,11 @@ public static class TransportProbe
 {
     public const string PreeditRung = "preedit";
 
-    public static async Task<ProbeReport> RunAsync(ProbeSettings? settings = null, Action<ProbeStep>? onStep = null, CancellationToken cancellationToken = default)
+    public static async Task<ProbeReport> RunAsync(
+        ProbeSettings? settings = null,
+        Action<ProbeStep>? onStep = null,
+        CancellationToken cancellationToken = default
+    )
     {
         settings ??= new ProbeSettings();
         var run = new Ladder(settings, onStep, cancellationToken);
@@ -110,10 +114,12 @@ public static class TransportProbe
         /// </summary>
         private static string WineDescription()
         {
-            if (!OperatingSystem.IsWindows()) return "not Windows";
+            if (!OperatingSystem.IsWindows())
+                return "not Windows";
             var prefix = Environment.GetEnvironmentVariable("WINEPREFIX");
             var underWine = prefix is not null || Environment.GetEnvironmentVariable("WINELOADERNOEXEC") is not null;
-            if (!underWine) return "not Wine";
+            if (!underWine)
+                return "not Wine";
             try
             {
                 return $"Wine {Marshal.PtrToStringAnsi(wine_get_version())} (WINEPREFIX={prefix})";
@@ -131,7 +137,9 @@ public static class TransportProbe
             // Not a rung: recorded so a report shows whether fcitx5's XIM frontend is attached to the game window (issue #3).
             var xmodifiers = Environment.GetEnvironmentVariable("XMODIFIERS") ?? "unset";
             if (string.IsNullOrEmpty(raw))
-                throw new InvalidOperationException($"DBUS_SESSION_BUS_ADDRESS is not visible to this process (XDG_RUNTIME_DIR={runtimeDir}; XMODIFIERS={xmodifiers}).");
+                throw new InvalidOperationException(
+                    $"DBUS_SESSION_BUS_ADDRESS is not visible to this process (XDG_RUNTIME_DIR={runtimeDir}; XMODIFIERS={xmodifiers})."
+                );
             address = new SessionBusAddress(raw, null, null);
             return $"DBUS_SESSION_BUS_ADDRESS={raw}; XDG_RUNTIME_DIR={runtimeDir}; XMODIFIERS={xmodifiers}";
         }
@@ -212,17 +220,21 @@ public static class TransportProbe
         private async Task<string> SwitchInputMethodAsync(CancellationToken ct)
         {
             var current = context!.CurrentInputMethod!.UniqueName;
-            if (current == settings.InputMethod) return $"{current} already active";
+            if (current == settings.InputMethod)
+                return $"{current} already active";
 
             previousInputMethod = current;
             await connection!.SetCurrentInputMethodAsync(settings.InputMethod, ct).ConfigureAwait(false);
             try
             {
-                await WaitFor(() => context.CurrentInputMethod?.UniqueName == settings.InputMethod ? context.CurrentInputMethod : null, ct).ConfigureAwait(false);
+                await WaitFor(() => context.CurrentInputMethod?.UniqueName == settings.InputMethod ? context.CurrentInputMethod : null, ct)
+                    .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                throw new InvalidOperationException($"fcitx5 did not switch to '{settings.InputMethod}' (installed and in the current group?). The transport rungs above passed.");
+                throw new InvalidOperationException(
+                    $"fcitx5 did not switch to '{settings.InputMethod}' (installed and in the current group?). The transport rungs above passed."
+                );
             }
             return $"{current} → {settings.InputMethod}";
         }
@@ -240,14 +252,16 @@ public static class TransportProbe
         private string PreeditText()
         {
             var preedit = context!.State.Preedit.Text;
-            if (preedit.Length == 0) throw new InvalidOperationException("No preedit after 'k'; is the input method really composing?");
+            if (preedit.Length == 0)
+                throw new InvalidOperationException("No preedit after 'k'; is the input method really composing?");
             return preedit;
         }
 
         private string ClientSideUi()
         {
             var count = Volatile.Read(ref panelUpdates);
-            if (count == 0) throw new InvalidOperationException("No UpdateClientSideUI signal arrived; is ClientSideInputPanel in the capabilities?");
+            if (count == 0)
+                throw new InvalidOperationException("No UpdateClientSideUI signal arrived; is ClientSideInputPanel in the capabilities?");
             return $"UpdateClientSideUI received {count}×";
         }
 
@@ -259,7 +273,8 @@ public static class TransportProbe
                 if (context is not null)
                 {
                     await context.ResetAsync(timeout.Token).ConfigureAwait(false);
-                    if (previousInputMethod is not null) await connection!.SetCurrentInputMethodAsync(previousInputMethod, timeout.Token).ConfigureAwait(false);
+                    if (previousInputMethod is not null)
+                        await connection!.SetCurrentInputMethodAsync(previousInputMethod, timeout.Token).ConfigureAwait(false);
                     await context.FocusOutAsync(timeout.Token).ConfigureAwait(false);
                     await context.DisposeAsync().ConfigureAwait(false);
                 }
@@ -281,21 +296,24 @@ public static class TransportProbe
             onStep?.Invoke(step);
         }
 
-        private static async Task<T> WaitFor<T>(Func<T?> probe, CancellationToken ct) where T : class
+        private static async Task<T> WaitFor<T>(Func<T?> probe, CancellationToken ct)
+            where T : class
         {
             while (true)
             {
-                if (probe() is { } value) return value;
+                if (probe() is { } value)
+                    return value;
                 await Task.Delay(10, ct).ConfigureAwait(false);
             }
         }
 
-        private static string Describe(Exception ex) => ex switch
-        {
-            SocketException s => $"SocketException {s.SocketErrorCode} ({s.NativeErrorCode}): {s.Message}",
-            OperationCanceledException => "timed out",
-            _ => $"{ex.GetType().Name}: {ex.Message}",
-        };
+        private static string Describe(Exception ex) =>
+            ex switch
+            {
+                SocketException s => $"SocketException {s.SocketErrorCode} ({s.NativeErrorCode}): {s.Message}",
+                OperationCanceledException => "timed out",
+                _ => $"{ex.GetType().Name}: {ex.Message}",
+            };
 
         [DllImport("ntdll.dll", ExactSpelling = true)]
         private static extern IntPtr wine_get_version();
