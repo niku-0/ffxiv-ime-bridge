@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Refuses to publish a commit or annotated tag whose date is not in UTC, since a pushed date
-# shows its author's time zone. Reads only what the remote's tracking refs do not hold yet.
+# shows its author's time zone. Reads only what the remote does not hold yet: the commits above
+# the remote's tip for that ref, as git push reads it. A new ref falls back on the remote's
+# tracking refs, which can be stale, so they are not trusted when the tip is known.
 set -euo pipefail
 
 remote=$1
@@ -13,8 +15,11 @@ while read -r local_ref local_sha _ remote_sha; do
     [ -z "$tagger" ] || [ "$tagger" = "+0000" ] || refused+=("${local_ref#refs/tags/}  tagger $tagger")
   fi
 
-  known=(--remotes="$remote")
-  if [[ ! $remote_sha =~ ^0+$ ]] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then known+=("$remote_sha"); fi
+  if [[ ! $remote_sha =~ ^0+$ ]] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    known=("$remote_sha")
+  else
+    known=(--remotes="$remote")
+  fi
   while IFS=$'\t' read -r hash author committer subject; do
     [ "${author: -5}" = "+0000" ] && [ "${committer: -5}" = "+0000" ] && continue
     refused+=("$hash  author $author  committer $committer  $subject")

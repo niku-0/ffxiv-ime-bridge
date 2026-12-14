@@ -76,6 +76,24 @@ public sealed class UtcCommitDateTests : IDisposable
         Assert.Equal(scratch.Head(), scratch.RemoteMain());
     }
 
+    /// <summary>
+    /// A branch deleted on the server leaves its tracking ref behind until a fetch prunes it. Its commits are not on the remote, so
+    /// pushing them again is checked like any other.
+    /// </summary>
+    [Fact]
+    public void A_push_is_checked_against_the_remote_tip_and_not_a_stale_tracking_ref()
+    {
+        var published = scratch.RemoteMain();
+        scratch.Commit("a.txt", "Remove dead code", "2026-12-13T16:35:05-05:00");
+        scratch.Git(Utc, "push", "--quiet", "--no-verify", "origin", "main:side").Succeeded();
+        scratch.Remote("branch", "--delete", "--force", "side").Succeeded();
+
+        var refused = scratch.Git(Utc, "push", "--quiet", "origin", "main");
+        Assert.NotEqual(0, refused.ExitCode);
+        Assert.Contains("Remove dead code", refused.Error);
+        Assert.Equal(published, scratch.RemoteMain());
+    }
+
     [Fact]
     public void A_push_of_a_tag_made_in_a_local_time_zone_is_refused()
     {
@@ -147,7 +165,9 @@ public sealed class UtcCommitDateTests : IDisposable
 
         public string Head() => Git(Utc, "rev-parse", "HEAD").Succeeded();
 
-        public string RemoteMain() => Run(Path.Combine(root, "remote.git"), Utc, "git", null, "rev-parse", "main").Succeeded();
+        public Result Remote(params string[] arguments) => Run(Path.Combine(root, "remote.git"), Utc, "git", null, arguments);
+
+        public string RemoteMain() => Remote("rev-parse", "main").Succeeded();
 
         public void Stage(string file)
         {
