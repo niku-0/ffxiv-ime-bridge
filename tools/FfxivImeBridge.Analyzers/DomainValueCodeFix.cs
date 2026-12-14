@@ -9,12 +9,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace FfxivImeBridge.Analyzers;
 
 /// <summary>
-/// Rewrites the declared type of an FFIB0001 declaration to its domain type,
-/// keeping a <c>?</c> and the surrounding trivia. It edits the type's syntax node,
-/// so a name that merely contains the text is never touched. What the new type
-/// breaks elsewhere is the compiler's to report. The <c>using</c> is added here,
-/// not by the simplifier: the simplifier shortens the qualified name to a partly
-/// qualified <c>Fcitx.KeySym</c> instead of importing the namespace.
+/// The using is added here: Roslyn's simplifier would shorten the name to a partly qualified Fcitx.KeySym instead of importing the namespace.
 /// </summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(DomainValueCodeFix)), Shared]
 public sealed class DomainValueCodeFix : CodeFixProvider
@@ -68,7 +63,6 @@ public sealed class DomainValueCodeFix : CodeFixProvider
         return document.WithSyntaxRoot(edited);
     }
 
-    /// <summary>True when the declaration sees the domain type only through a namespace it does not yet import.</summary>
     private static bool NeedsUsing(SyntaxNode declaration, CompilationUnitSyntax unit, string typeNamespace)
     {
         var declaredIn = declaration.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString() ?? "";

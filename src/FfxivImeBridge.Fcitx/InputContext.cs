@@ -35,13 +35,10 @@ public sealed class InputContext : IAsyncDisposable
 
     public string Path { get; }
 
-    /// <summary>Latest snapshot from <c>UpdateClientSideUI</c>.</summary>
     public CompositionState State => Volatile.Read(ref state);
 
-    /// <summary>Input method fcitx5 last reported for this context (after <c>FocusIn</c> or a switch); null until then.</summary>
     internal InputMethodInfo? CurrentInputMethod { get; private set; }
 
-    /// <summary>Raised for every <c>UpdateClientSideUI</c>, after it is merged into <see cref="State"/>.</summary>
     internal event Action<CompositionState>? PanelUpdated;
     public event Action<string>? Committed;
 
@@ -165,10 +162,7 @@ public sealed class InputContext : IAsyncDisposable
         {
             await Call("DestroyIC", CancellationToken.None).ConfigureAwait(false);
         }
-        catch (DBusExceptionBase)
-        {
-            // Connection gone or context already destroyed: nothing left to release.
-        }
+        catch (DBusExceptionBase) { }
         Unsubscribe();
     }
 
@@ -190,8 +184,6 @@ public sealed class InputContext : IAsyncDisposable
             subscription.Dispose();
         subscriptions.Clear();
     }
-
-    // --- signal body readers: signatures verified by live introspection (README.md) ---
 
     private static Preedit ReadFormattedPreedit(Message message, object? _)
     {
@@ -255,7 +247,7 @@ public sealed class InputContext : IAsyncDisposable
 
     private static InputMethodInfo ReadCurrentIM(Message message, object? _)
     {
-        // s s s : name, uniqueName, languageCode. Only the unique name is kept.
+        // s s s : name, uniqueName, languageCode.
         var reader = message.GetBodyReader();
         reader.ReadString();
         var uniqueName = reader.ReadString();

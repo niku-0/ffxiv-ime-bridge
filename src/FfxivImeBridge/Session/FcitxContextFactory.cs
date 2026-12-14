@@ -3,7 +3,6 @@ using FfxivImeBridge.Fcitx;
 
 namespace FfxivImeBridge.Session;
 
-/// <summary>The live <see cref="FcitxConnection"/> behind the <see cref="IInputContextFactory"/> seam.</summary>
 [GameEdge]
 internal sealed class FcitxContextFactory : IInputContextFactory
 {
@@ -52,11 +51,7 @@ internal sealed class FcitxContextFactory : IInputContextFactory
 }
 
 /// <summary>
-/// One real <see cref="InputContext"/> behind the seam. The calls are sent
-/// fire-and-forget (D-Bus keeps them in order on one connection) except the
-/// key the Gate waits on; a failure is logged, never thrown into the game
-/// thread. Events pass straight through on the reader thread; <c>ForwardKey</c>
-/// is logged and ignored.
+/// Fire-and-forget is safe: D-Bus keeps calls on one connection in order.
 /// </summary>
 [GameEdge]
 internal sealed class InputContextClient : IInputContextClient
@@ -113,7 +108,6 @@ internal sealed class InputContextClient : IInputContextClient
 
     public void Abandon() => context.Abandon();
 
-    /// <summary>Send and move on; a failure (connection gone, context destroyed) is logged, never thrown into the message pump.</summary>
     private void Forget(Func<Task> send, string name)
     {
         Task call;

@@ -7,10 +7,6 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace FfxivImeBridge.CodeShape.Tests;
 
-/// <summary>
-/// The production projects loaded from source with MSBuildWorkspace, and every place in them that names a symbol.
-/// Nothing is compiled to an output or run: the workspace only reads the source and its compilation.
-/// </summary>
 internal sealed class ProductionCode
 {
     private static readonly string[] ProductionFolders = ["src/", "tools/FfxivImeBridge.TransportProbe/"];
@@ -24,16 +20,10 @@ internal sealed class ProductionCode
         CompilationErrors = compilationErrors;
     }
 
-    /// <summary>
-    /// Every type and member the production projects declare, with the project that declares it. Compiler-generated members
-    /// are included, so the rules can name what they skip.
-    /// </summary>
     public IReadOnlyList<(ISymbol Symbol, string Project)> Declared { get; }
 
-    /// <summary>The compilation errors in the production projects, which would hide references the rules need.</summary>
     public IReadOnlyList<string> CompilationErrors { get; }
 
-    /// <summary>Every production name that binds to <paramref name="symbol"/>, with the project it sits in.</summary>
     public IReadOnlyList<Site> SitesOf(ISymbol symbol) => sitesByKey.TryGetValue(Key(symbol), out var sites) ? sites : [];
 
     public static async Task<ProductionCode> LoadAsync()
@@ -119,7 +109,6 @@ internal sealed class ProductionCode
         }
     }
 
-    /// <summary>Ordinary methods, operators, constructors, properties, fields and events; accessors belong to their property.</summary>
     private static bool IsAnalyzedMember(ISymbol member) =>
         member switch
         {
@@ -132,11 +121,6 @@ internal sealed class ProductionCode
             _ => false,
         };
 
-    /// <summary>
-    /// The identity of a declaration that holds across compilations: each project is compiled on its own, so a library type
-    /// seen from the plugin is a different symbol object from the library's own. Accessors count as their property, and an
-    /// extension method call counts as its declaring method.
-    /// </summary>
     internal static string Key(ISymbol symbol)
     {
         var declaration = symbol switch
@@ -172,5 +156,4 @@ internal sealed class ProductionCode
     }
 }
 
-/// <summary>One production name: the project it sits in, and the syntax span that names the symbol.</summary>
 internal sealed record Site(string ProjectName, SyntaxTree Tree, TextSpan Span);

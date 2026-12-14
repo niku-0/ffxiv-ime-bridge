@@ -3,11 +3,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace FfxivImeBridge.Analyzers;
 
-/// <summary>
-/// What FFIB0005 and FFIB0006 mean by "a type references another type": inside one top-level type declaration, a simple name
-/// that binds to a type or to a member of one. Nested types count as part of their top-level type. A name's own type counts
-/// too for a field, property, local or parameter, so a <c>var</c> local of a game type is a reference.
-/// </summary>
 internal static class TypeReferences
 {
     public static IEnumerable<MemberDeclarationSyntax> TopLevelTypes(SyntaxNode root) =>
@@ -50,7 +45,6 @@ internal static class TypeReferences
 
     private static void Add(List<INamedTypeSymbol> into, ITypeSymbol? type)
     {
-        // Pointers are how the plugin reaches the client structs, so a pointer to a game struct is a reference to it.
         while (type is IArrayTypeSymbol or IPointerTypeSymbol)
             type = type is IArrayTypeSymbol array ? array.ElementType : ((IPointerTypeSymbol)type).PointedAtType;
         if (type is not INamedTypeSymbol named)

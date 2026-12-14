@@ -4,16 +4,10 @@ using Xunit;
 
 namespace FfxivImeBridge.Tests;
 
-/// <summary>
-/// The text input's own styling as the overlay uses it (ticket 14): the IME
-/// colour is the handler's value when the addon set one, else the ULD data's,
-/// and it only colours the Preedit when it would read on our dark ground.
-/// Colours are the game's <c>ByteColor</c>: R in the low byte, A in the high one.
-/// </summary>
 public sealed class ChatBoxStyleTests
 {
     private const uint OpaqueWhite = 0xFFFFFFFF;
-    private const uint OpaqueGold = 0xFF40C0FF; // R=FF G=C0 B=40 A=FF
+    private const uint OpaqueGold = 0xFF40C0FF;
 
     [Fact]
     public void The_handler_ime_colour_wins_over_the_uld_one_when_set()
@@ -40,10 +34,10 @@ public sealed class ChatBoxStyleTests
     }
 
     [Theory]
-    [InlineData(0x00000000u)] // nothing set
-    [InlineData(0x40FFFFFFu)] // faint: alpha under half
-    [InlineData(0xFF000000u)] // black on our dark ground
-    [InlineData(0xFF202020u)] // near-black
+    [InlineData(0x00000000u)]
+    [InlineData(0x40FFFFFFu)]
+    [InlineData(0xFF000000u)]
+    [InlineData(0xFF202020u)]
     public void An_unreadable_ime_colour_leaves_the_preedit_ink_alone(uint rgba)
     {
         var style = new ChatBoxStyle(FontSizePt: 12, FontType: 0, Scale: 1f, ImeColor: rgba, HandlerImeColor: null, CandidateColor: 0);

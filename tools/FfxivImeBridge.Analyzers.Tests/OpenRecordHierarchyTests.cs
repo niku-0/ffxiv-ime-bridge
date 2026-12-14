@@ -2,12 +2,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Analyzers.Tests;
 
-/// <summary>
-/// FFIB0003: an abstract record that sealed records in the same assembly derive
-/// from is a closed type: a private constructor, the cases nested in it, an
-/// abstract Match. Source: the task "Enforce closed types and typed-text logging
-/// in the build" and CODING_STANDARDS.md's closed-type paragraph.
-/// </summary>
 public class OpenRecordHierarchyTests
 {
     private static Microsoft.CodeAnalysis.Testing.DiagnosticResult Open(string name, string cases, string faults) =>

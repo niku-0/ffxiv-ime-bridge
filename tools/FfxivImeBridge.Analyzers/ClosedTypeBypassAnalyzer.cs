@@ -6,13 +6,6 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace FfxivImeBridge.Analyzers;
 
-/// <summary>
-/// FFIB0002: outside a closed type's own declaration, no <c>is</c>, <c>as</c>,
-/// cast, type pattern or switch arm names one of its cases. A consumer that
-/// tests for a case compiles when a case is added or removed; one that calls
-/// <c>Match</c> does not. <c>nameof</c> and constructing a case are not a test
-/// for it and stay allowed.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ClosedTypeBypassAnalyzer : DiagnosticAnalyzer
 {

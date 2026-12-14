@@ -9,14 +9,7 @@ using FfxivImeBridge.NativeWrite;
 namespace FfxivImeBridge.Rendering;
 
 /// <summary>
-/// The AXIS handles the overlay draws with, on an atlas of the plugin's own
-/// that Dalamud's global scale leaves alone, so a requested pixel size is the
-/// size on screen: one for the Preedit and the candidates at the Chat Box
-/// text's size, one for the Indicator at the channel label's. A new size builds
-/// a second handle asynchronously while the current one keeps drawing, scaled
-/// by ImGui to the wanted size; the new one takes over once it is available.
-/// Only a slot's very first build has nothing to fall back on but the font
-/// ImGui has current. Main thread (Draw).
+/// An atlas of the plugin's own, which Dalamud's global scale leaves alone, so a requested pixel size is the size on screen.
 /// </summary>
 [GameEdge]
 internal sealed class OverlayFont : IDisposable
@@ -34,14 +27,8 @@ internal sealed class OverlayFont : IDisposable
         indicator = new Slot(atlas, log);
     }
 
-    /// <summary>
-    /// Pushes the overlay's handle for the Chat Box's style — its text size at
-    /// its HUD scale, or the config override — and hands back what a draw
-    /// needs: the font, the pixel size to draw it at, and a measurer. Dispose to pop.
-    /// </summary>
     public PushedFont PushFor(ChatBoxStyle style) => Push(overlay, OverlayFontSize.Choose(style.FontSizePt, style.Scale, config.Current.FontSizeOverride));
 
-    /// <summary>The Indicator's handle at the channel label's size: the label's, not the chat text's, and never the override.</summary>
     public PushedFont PushForIndicator(byte labelFontSizePt, float labelScale) =>
         Push(indicator, OverlayFontSize.Choose(labelFontSizePt, labelScale, overridePx: 0f));
 
@@ -59,7 +46,6 @@ internal sealed class OverlayFont : IDisposable
         atlas.Dispose();
     }
 
-    /// <summary>One size's worth of handle: the one drawing and, after a size change, the one building to replace it.</summary>
     private sealed class Slot(IFontAtlas atlas, IPluginLog log) : IDisposable
     {
         private IFontHandle? current;
@@ -67,12 +53,6 @@ internal sealed class OverlayFont : IDisposable
         private IFontHandle? pending;
         private float pendingPx;
 
-        /// <summary>
-        /// The handle to draw with at <paramref name="wantedPx"/>: the current one,
-        /// or the first ever while it builds. A landed build takes over if its size
-        /// is still wanted and goes if the size moved on meanwhile; one build runs
-        /// at a time, so a dragged slider costs one rebuild per landing.
-        /// </summary>
         public IFontHandle At(float wantedPx)
         {
             if (pending is not null && (pending.Available || pending.LoadException is not null))
@@ -107,7 +87,6 @@ internal sealed class OverlayFont : IDisposable
     }
 }
 
-/// <summary>A pushed overlay font for one draw: the font, the pixel size to draw it at, and the measure of a run at that size. Dispose pops it.</summary>
 [GameEdge]
 internal readonly struct PushedFont(IDisposable pop, ImFontPtr font, float sizePx) : IDisposable
 {
@@ -116,23 +95,13 @@ internal readonly struct PushedFont(IDisposable pop, ImFontPtr font, float sizeP
 
     public Vector2 Measure(string text) => ImGui.CalcTextSizeA(font, sizePx, float.MaxValue, 0f, text, out _);
 
-    /// <summary>The baseline below the top of a line drawn at <see cref="SizePx"/>.</summary>
     public float Ascent => AscentAt(sizePx);
 
     /// <summary>
-    /// The baseline below the top of a line drawn at <paramref name="atPx"/>: the
-    /// font's ascent scaled from its built size. For an AXIS handle this is the
-    /// fdt's own ascent, so at the Chat Box text's size it is where the game
-    /// draws that text's baseline.
+    /// For an AXIS handle this is the fdt's own ascent, where the game draws the Chat Box text's baseline.
     /// </summary>
     public float AscentAt(float atPx) => font.Ascent * atPx / font.FontSize;
 
-    /// <summary>
-    /// The ink of <paramref name="text"/>'s first character, relative to the pen
-    /// position text is drawn at: the glyph's own bounds, scaled from the font's
-    /// built size to <see cref="SizePx"/>. The advance box has air around the ink
-    /// that a tight frame must not inherit.
-    /// </summary>
     public unsafe Rect InkOf(string text)
     {
         var glyph = font.FindGlyph(text.Length > 0 ? text[0] : ' ');

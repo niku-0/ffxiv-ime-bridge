@@ -4,11 +4,6 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace FfxivImeBridge.Analyzers;
 
-/// <summary>
-/// FFIB0005: a type that references Dalamud, FFXIVClientStructs, InteropGenerator or ImGui symbols carries <c>[GameEdge]</c>,
-/// so the game references live in the marked types and the rest stay free of them. A project that declares no <c>GameEdgeAttribute</c>, such
-/// as the Fcitx library, has no way to carry it, so any game reference there fails.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class GameEdgeAnalyzer : DiagnosticAnalyzer
 {
@@ -20,7 +15,7 @@ public sealed class GameEdgeAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
         title: "A type that references the game carries [GameEdge]",
-        messageFormat: "'{0}' references the game API '{1}' ({2}) and needs [GameEdge], an internal attribute of the plugin; move the game access into a [GameEdge] type, or into the plugin if this is the Fcitx library (see GameEdgeAttribute.cs)",
+        messageFormat: "'{0}' references the game API '{1}' ({2}) and needs [GameEdge], an internal attribute of the plugin; move the game access into a [GameEdge] type, or into the plugin if this is the Fcitx library",
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,

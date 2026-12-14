@@ -2,12 +2,6 @@ using Microsoft.CodeAnalysis;
 
 namespace FfxivImeBridge.Analyzers;
 
-/// <summary>
-/// What FFIB0002 and FFIB0003 mean by a closed type: an abstract record whose
-/// declared constructors are all private and which declares an abstract
-/// <c>Match</c>. Only the type's own declaration can derive from it, so
-/// <c>Match</c> is the one way for a consumer to tell the cases apart.
-/// </summary>
 internal static class ClosedTypes
 {
     public const string StandardsSource = "CODING_STANDARDS.md, \"A state with fields valid only in some cases is a closed type\"";
@@ -21,10 +15,6 @@ internal static class ClosedTypes
         return declared.Count > 0 && declared.All(constructor => constructor.DeclaredAccessibility == Accessibility.Private);
     }
 
-    /// <summary>
-    /// The type declares an abstract <c>Match</c>, or inherits one that it leaves abstract: a nested layer such as
-    /// <c>GateDecision.Keyboard</c> narrows the cases without repeating the method.
-    /// </summary>
     public static bool DeclaresAbstractMatch(INamedTypeSymbol type)
     {
         var below = new List<INamedTypeSymbol>();
@@ -50,7 +40,6 @@ internal static class ClosedTypes
 
     public static bool IsClosed(INamedTypeSymbol type) => IsAbstractRecord(type) && HasOnlyPrivateConstructors(type) && DeclaresAbstractMatch(type);
 
-    /// <summary>Every closed type that <paramref name="type"/> derives from, nearest first.</summary>
     public static IEnumerable<INamedTypeSymbol> ClosedAncestors(INamedTypeSymbol type)
     {
         for (var baseType = type.BaseType; baseType is not null; baseType = baseType.BaseType)

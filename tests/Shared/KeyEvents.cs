@@ -1,19 +1,13 @@
 namespace FfxivImeBridge.Fcitx.Testing;
 
-/// <summary>
-/// Key events for tests, built on a QWERTY physical layout. Linked into both test
-/// projects, so the production library carries none of these helpers.
-/// </summary>
 public static class KeyEvents
 {
     private const uint EvdevOffset = 8;
 
     public static KeyEvent Press(KeySym keySym, KeyCode keyCode, KeyState state = KeyState.None) => new(keySym, keyCode, state);
 
-    /// <summary>A press of an ASCII letter, digit or space on its usual physical key.</summary>
     public static KeyEvent Char(char c, KeyState state = KeyState.None) => new(KeySym.FromCodePoint(c), KeyCodeOf(c), state);
 
-    /// <summary>X keycode of the key that produces <paramref name="c"/> on a QWERTY layout (letters, digits, space); 0 for any other character.</summary>
     public static KeyCode KeyCodeOf(char c)
     {
         var evdev = char.ToLowerInvariant(c) switch

@@ -1,14 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- A Roslyn analyzer and code fix, loaded by the compiler and by `dotnet format analyzers`; see docs/agents/codemods.md.
-       netstandard2.0 is what the compiler hosting an analyzer loads. -->
+  <!-- netstandard2.0 is what the compiler hosting an analyzer loads -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <IsRoslynComponent>true</IsRoslynComponent>
-    <!-- Not a library anyone references for its API, and the host supplies the Roslyn assemblies. -->
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
-    <!-- One rule, no release history to track. -->
     <NoWarn>$(NoWarn);RS2008</NoWarn>
   </PropertyGroup>
 

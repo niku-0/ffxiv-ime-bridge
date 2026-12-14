@@ -3,12 +3,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Tests;
 
-/// <summary>
-/// Which pixel size the AXIS handle is built at (ticket 14): the Chat Box text
-/// node's own size at its HUD scale by default, the config override otherwise.
-/// The node's <c>FontSize</c> is the game's pt unit (AXIS_12 draws 16 px lines
-/// at 100 %), so px = pt × 4/3.
-/// </summary>
 public sealed class OverlayFontSizeTests
 {
     [Fact]
@@ -22,7 +16,7 @@ public sealed class OverlayFontSizeTests
     public void The_hud_scale_multiplies_the_node_size()
     {
         Assert.Equal(24f, OverlayFontSize.Choose(nodeFontSizePt: 12, scale: 1.5f, overridePx: 0f));
-        Assert.Equal(13f, OverlayFontSize.Choose(nodeFontSizePt: 12, scale: 0.8f, overridePx: 0f)); // 12.8 rounded: one handle per whole px
+        Assert.Equal(13f, OverlayFontSize.Choose(nodeFontSizePt: 12, scale: 0.8f, overridePx: 0f));
     }
 
     [Fact]

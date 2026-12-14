@@ -2,8 +2,6 @@ using Dalamud.Plugin.Services;
 
 namespace FfxivImeBridge.Capture;
 
-/// <summary>One keyboard or mouse message as it went through its gate, for the debug window.</summary>
-/// <summary>The message names the keys typed, so it is a <see cref="UserText"/>: the trace goes to the clipboard and the log, and reads out only through <see cref="UserText.Reveal"/>.</summary>
 internal readonly record struct CaptureTraceEntry(DateTime At, UserText Message, GateDecision Decision, FocusSnapshot Focus)
 {
     public override string ToString()
@@ -17,14 +15,6 @@ internal readonly record struct CaptureTraceEntry(DateTime At, UserText Message,
     }
 }
 
-/// <summary>
-/// Wires the <see cref="MessagePumpHook"/> to the <see cref="GameThreadDriver"/>,
-/// which decides each keyboard message and each button or wheel message
-/// (ADR-0003), and keeps one trace of what happened to both, with the counters
-/// and the log lines. The settings window's "Press a key" runs through
-/// <see cref="BeginToggleKeyCapture"/>. Everything here runs on the game's
-/// main thread (message pump and draw).
-/// </summary>
 [GameEdge]
 internal sealed class KeyboardCapture : IDisposable
 {
@@ -50,23 +40,15 @@ internal sealed class KeyboardCapture : IDisposable
     public int Swallowed { get; private set; }
     public IEnumerable<CaptureTraceEntry> Trace => trace;
 
-    /// <summary>How many messages fcitx5 was asked about, and the longest and mean wait, since the trace was last cleared.</summary>
     public int Asked { get; private set; }
     public double MaxWaitMs { get; private set; }
     public double MeanWaitMs => Asked == 0 ? 0 : totalWaitMs / Asked;
     private double totalWaitMs;
 
-    /// <summary>Current focus state, for the debug window; main thread only.</summary>
     public FocusSnapshot ReadFocus() => driver.ReadFocus();
 
-    /// <summary>A "Press a key" capture is waiting for its keydown.</summary>
     public bool CapturingToggleKey => driver.CapturingToggleKey;
 
-    /// <summary>
-    /// The next non-modifier keydown, wherever focus is, is handed to
-    /// <paramref name="onCaptured"/> with the modifiers held at it (null when it
-    /// was Escape) and swallowed whole; the chord is the caller's to store.
-    /// </summary>
     public void BeginToggleKeyCapture(Action<ToggleKey?> onCaptured) => driver.BeginToggleKeyCapture(onCaptured);
 
     public void CancelToggleKeyCapture() => driver.CancelToggleKeyCapture();
@@ -99,9 +81,7 @@ internal sealed class KeyboardCapture : IDisposable
     }
 
     /// <summary>
-    /// Focus and the overlay's plan come from game memory and the draw, which
-    /// are only safe on the main thread. The pump is expected to be that thread;
-    /// if it is not, say so once and touch nothing.
+    /// Game memory and the draw are only safe on the main thread.
     /// </summary>
     private bool OnMainThread()
     {
@@ -126,7 +106,6 @@ internal sealed class KeyboardCapture : IDisposable
                 log.Information("Keyboard capture: Toggle Key capture ended by {Message}", message);
                 break;
             case KeyboardRule.SurrogateHalf:
-                // The message names the code unit typed, so it is logged at Debug, like the trace.
                 log.Debug("Keyboard capture: surrogate half {Message} passed unasked", message);
                 break;
             case KeyboardRule.Toggle
@@ -141,26 +120,19 @@ internal sealed class KeyboardCapture : IDisposable
             or KeyboardRule.FollowsPress
             or KeyboardRule.DeadChar:
             default:
-                break; // no log line: Record above already traced the decision
+                break;
         }
         return decision.Verdict != GateVerdict.Pass;
     }
 
-    /// <summary>The mouse over the overlay: the gate hit-tests the last frame's plan; a hit acts on the session's context and is swallowed.</summary>
     private bool DecideMouse(MouseMessage message)
     {
         var decision = driver.OnMouse(message);
         if (decision.Acted)
-            Record(new UserText(message.ToString()), decision, driver.ReadFocus()); // nothing to read focus for otherwise
+            Record(new UserText(message.ToString()), decision, driver.ReadFocus());
         return decision.Verdict != GateVerdict.Pass;
     }
 
-    /// <summary>
-    /// Counts every message, and traces only the ones the gate
-    /// <see cref="GateDecision.Acted"/> on: the trace goes on the clipboard
-    /// and into the log, so a key the gate let through untouched must leave no
-    /// record of itself.
-    /// </summary>
     private void Record(UserText message, GateDecision decision, FocusSnapshot focus)
     {
         Seen++;

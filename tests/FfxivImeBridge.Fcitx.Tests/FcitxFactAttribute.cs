@@ -2,7 +2,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Fcitx.Tests;
 
-/// <summary>A fact that needs a live session bus with fcitx5 on it; skipped otherwise.</summary>
 public sealed class FcitxFactAttribute : FactAttribute
 {
     private static readonly Lazy<string?> SkipReason = new(Probe);

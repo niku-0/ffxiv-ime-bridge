@@ -4,7 +4,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Tests;
 
-/// <summary>Mouse messages as Windows packs them (ticket 16): which are filtered, what a press, release and wheel look like.</summary>
 public sealed class MouseMessageTests
 {
     private const uint MouseMove = 0x0200;

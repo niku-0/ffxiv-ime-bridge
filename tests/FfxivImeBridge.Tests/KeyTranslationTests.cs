@@ -34,7 +34,7 @@ public sealed class KeyTranslationTests
     private const int VkF24 = 0x87;
     private const int VkNumLock = 0x90;
     private const int VkScroll = 0x91;
-    private const int VkOem7 = 0xDE; // what Wine reports for § on a Nordic layout (M0.3 trace)
+    private const int VkOem7 = 0xDE; // what Wine reports for § on a Nordic layout
     private const int VkOemComma = 0xBC;
 
     private const int ScK = 0x25;
@@ -50,14 +50,12 @@ public sealed class KeyTranslationTests
     private static KeyMessage.Key.Down ExtDown(int vk, int sc) =>
         (KeyMessage.Key.Down)KeyMessage.Of(WindowMessage.KeyDown, (nuint)vk, LParam(sc, extended: true));
 
-    // --- Classification ---
-
     [Theory]
     [InlineData(VkK, ScK)]
     [InlineData(VkA, ScA)]
     [InlineData(Vk2, Sc2)]
     [InlineData(VkSpace, 0x39)]
-    [InlineData(VkOem7, ScSection)] // § on a Nordic layout
+    [InlineData(VkOem7, ScSection)]
     [InlineData(VkOemComma, 0x33)]
     [InlineData(VkNumpad7, 0x47)]
     public void A_text_key_alone_is_Printing(int vk, int sc)
@@ -153,7 +151,7 @@ public sealed class KeyTranslationTests
     [Fact]
     public void AltGr_as_Wine_posts_it_is_a_Modifier_press_of_right_Alt()
     {
-        // Ticket 07 trace, Nordic layout: KEYDOWN vk=0xE4 sc=0x38 ext — not VK_RMENU, and no Alt context bit.
+        // Nordic layout: KEYDOWN vk=0xE4 sc=0x38 ext — not VK_RMENU, and no Alt context bit.
         var down = (KeyMessage.Key.Down)KeyMessage.Of(WindowMessage.KeyDown, 0xE4, LParam(0x38, extended: true));
 
         Assert.Equal(KeyClass.Modifier, KeyTranslation.Classify(down, None));
@@ -165,19 +163,13 @@ public sealed class KeyTranslationTests
     [Fact]
     public void Alt_pressed_alone_is_Modifier_even_as_a_system_key()
     {
-        // M0.3 trace: SYSKEYDOWN vk=0x12 sc=0x38 alt
         Assert.Equal(KeyClass.Modifier, KeyTranslation.Classify(SysDown(VkMenu, 0x38), None));
     }
 
     [Fact]
     public void A_dead_char_message_is_decoded_as_a_DeadChar()
     {
-        var dead = KeyMessage.Of(
-            WindowMessage.DeadChar,
-            0x00A8 /* ¨ */
-            ,
-            LParam(0x1B)
-        );
+        var dead = KeyMessage.Of(WindowMessage.DeadChar, 0x00A8, LParam(0x1B));
 
         Assert.IsType<KeyMessage.DeadChar>(dead);
     }
@@ -188,8 +180,6 @@ public sealed class KeyTranslationTests
         Assert.Equal(KeyClass.Printing, KeyTranslation.Classify(Up(VkK, ScK), None));
         Assert.Equal(KeyClass.Fixed, KeyTranslation.Classify(Up(VkReturn, 0x1C), None));
     }
-
-    // --- KeyEvent from a WM_CHAR ---
 
     [Fact]
     public void A_char_becomes_a_press_with_its_code_point_and_its_own_scancode()
@@ -202,7 +192,6 @@ public sealed class KeyTranslationTests
     [Fact]
     public void Section_on_a_Nordic_layout_is_Latin1_on_its_own_key()
     {
-        // M0.3 trace: SYSCHAR U+00A7 '§' sc=0x29 (vk=0xDE). Latin-1 maps to the keysym directly.
         var e = KeyTranslation.FromChar(Char(0x00A7, ScSection), None, time: 1);
 
         Assert.Equal(0x00A7u, e.KeySym.Value);
@@ -212,15 +201,7 @@ public sealed class KeyTranslationTests
     [Fact]
     public void A_char_beyond_Latin1_uses_the_Unicode_keysym_range()
     {
-        var e = KeyTranslation.FromChar(
-            Char(
-                0x0101 /* ā */
-                ,
-                ScA
-            ),
-            None,
-            time: 1
-        );
+        var e = KeyTranslation.FromChar(Char(0x0101, ScA), None, time: 1);
 
         Assert.Equal(0x01000101u, e.KeySym.Value);
     }
@@ -263,7 +244,6 @@ public sealed class KeyTranslationTests
     [Fact]
     public void A_surrogate_half_is_not_a_char_message()
     {
-        // A surrogate half decodes to its own kind, which FromChar does not take: it has no event.
         Assert.IsType<KeyMessage.SurrogateHalf>(KeyMessage.Of(WindowMessage.Char, 0xD83D, LParam(ScA)));
         Assert.IsType<KeyMessage.SurrogateHalf>(KeyMessage.Of(WindowMessage.Char, 0xDE00, LParam(ScA)));
         Assert.IsType<KeyMessage.Char>(KeyMessage.Of(WindowMessage.Char, 'k', LParam(ScK)));
@@ -286,8 +266,6 @@ public sealed class KeyTranslationTests
 
         Assert.InRange(e.Time, before, after);
     }
-
-    // --- KeyEvent from a Fixed or Modifier key message ---
 
     [Theory]
     [InlineData(VkReturn, 0x1C, false, 0xff0du, 28 + 8u)]
@@ -324,7 +302,7 @@ public sealed class KeyTranslationTests
     [Fact]
     public void Ctrl_V_is_the_letter_with_Ctrl_state()
     {
-        // M0.3 trace: KEYDOWN vk=0x56 sc=0x2F while Ctrl is held; the WM_CHAR that follows is U+0016, not the keysym.
+        // KEYDOWN vk=0x56 sc=0x2F while Ctrl is held; the WM_CHAR that follows is U+0016, not the keysym.
         var e = KeyTranslation.FromKey(Down(VkV, 0x2F), Ctrl, time: 1)!.Value;
 
         Assert.Equal((uint)'v', e.KeySym.Value);
@@ -368,11 +346,7 @@ public sealed class KeyTranslationTests
     {
         Assert.Equal(KeySym.Space, KeyTranslation.FromKey(Down(VkSpace, 0x39), Ctrl, time: 1)!.Value.KeySym);
         Assert.Equal((uint)'2', KeyTranslation.FromKey(Down(Vk2, Sc2), Ctrl, time: 1)!.Value.KeySym.Value);
-        Assert.Equal(
-            0xffb7u /* KP_7 */
-            ,
-            KeyTranslation.FromKey(Down(VkNumpad7, 0x47), Ctrl, time: 1)!.Value.KeySym.Value
-        );
+        Assert.Equal(0xffb7u, KeyTranslation.FromKey(Down(VkNumpad7, 0x47), Ctrl, time: 1)!.Value.KeySym.Value);
     }
 
     [Fact]
@@ -426,8 +400,6 @@ public sealed class KeyTranslationTests
     [Fact]
     public void Only_a_modifier_release_is_translated_from_its_key_up()
     {
-        // Ctrl+A pressed, Ctrl released first: the key-up of A no longer looks like a chord.
-        // Its release is the stored press's AsRelease, never a fresh translation.
         Assert.Null(KeyTranslation.FromKey(Up(VkA, ScA), None, time: 1));
         Assert.Null(KeyTranslation.FromKey(Up(VkReturn, 0x1C), None, time: 1));
     }
@@ -439,20 +411,17 @@ public sealed class KeyTranslationTests
     }
 
     [Theory]
-    [InlineData(0x0D, 0x1C)] // Enter
-    [InlineData(0x1B, 0x01)] // Escape
-    [InlineData(0x08, 0x0E)] // Backspace
-    [InlineData(0x16, 0x2F)] // Ctrl+V (M0.3 trace: CHAR U+0016 sc=0x2F)
+    [InlineData(0x0D, 0x1C)]
+    [InlineData(0x1B, 0x01)]
+    [InlineData(0x08, 0x0E)]
+    [InlineData(0x16, 0x2F)]
     public void A_control_char_translates_to_its_raw_code_point_and_is_the_Gates_to_pair_with_its_press(uint cp, int sc)
     {
-        // M0.3 trace: KEYDOWN vk=0x0D then CHAR U+000D — the keydown is Fixed and asked; this char goes where it went.
         var e = KeyTranslation.FromChar(Char(cp, sc), None, time: 1);
 
         Assert.Equal(cp, e.KeySym.Value);
         Assert.Equal(sc + 8u, e.KeyCode.Value);
     }
-
-    // --- SkipsOutsideComposition ---
 
     [Theory]
     [InlineData(VkReturn, 0x1C, false)]
@@ -489,15 +458,6 @@ public sealed class KeyTranslationTests
     {
         Assert.False(KeyTranslation.SkipsOutsideComposition(Down(VkA, ScA), None));
         Assert.False(KeyTranslation.SkipsOutsideComposition(Down(VkSpace, 0x39), Ctrl));
-        Assert.False(
-            KeyTranslation.SkipsOutsideComposition(
-                Down(
-                    0x2D /* VK_INSERT */
-                    ,
-                    0x52
-                ),
-                None
-            )
-        );
+        Assert.False(KeyTranslation.SkipsOutsideComposition(Down(0x2D, 0x52), None));
     }
 }

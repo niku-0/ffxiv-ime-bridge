@@ -11,19 +11,6 @@ using FfxivImeBridge.Session;
 
 namespace FfxivImeBridge;
 
-/// <summary>
-/// On load the plugin climbs the session-bus transport ladder from inside the
-/// game and, if it holds, keeps one fcitx5 Input Context tied to the Chat Box's
-/// focus with the Indicator showing its input method. While Forwarding, the
-/// message pump hook's Gate asks fcitx5 about each key and the Preedit and
-/// candidates are drawn at the Cursor; a Commit is written into the native Chat
-/// Box at the Cursor for the user's own Enter to send (ADR-0001). The config
-/// file and the settings window hold the Toggle Key, the startup behaviour and
-/// the rest; <c>/imebridge debug</c> shows all of it. On Windows proper nothing
-/// is hooked and no session is opened: the windows open and say so, and
-/// <c>/imebridge probe</c> still climbs the ladder to show at which rung it
-/// stops.
-/// </summary>
 [GameEdge]
 public sealed class Plugin : IDalamudPlugin
 {
@@ -39,7 +26,6 @@ public sealed class Plugin : IDalamudPlugin
     private readonly Bridge bridge;
     private readonly GameThreadDriver driver;
 
-    /// <summary>Null on Windows proper: the message pump is not hooked there.</summary>
     private readonly KeyboardCapture? capture;
     private readonly NativeWriter writer;
     private readonly OverlayFont overlayFont;
@@ -73,11 +59,6 @@ public sealed class Plugin : IDalamudPlugin
         overlayFont = new OverlayFont(pluginInterface.UiBuilder, config, log);
         indicator = new Indicator(bridge, gui, config, overlayFont, textures, Path.Combine(pluginInterface.AssemblyLocation.DirectoryName!, "Assets"));
         overlay = new CompositionOverlay(driver, gui, overlayFont);
-        // Wine is the whole point of the plugin; on Windows proper the manifest
-        // promises it loads and does nothing, so nothing is hooked and no
-        // session is opened. Without the hook the Toggle Key would
-        // only be swallowed for a "not reachable" toast, and the ladder would
-        // be re-run on every Chat Box focus gain to fail at its first rung.
         var wine = Util.IsWine();
         if (wine)
             capture = new KeyboardCapture(driver, interop, framework, log);
@@ -86,9 +67,7 @@ public sealed class Plugin : IDalamudPlugin
         windows.AddWindow(settingsWindow);
         windows.AddWindow(debugWindow);
 
-        // The Chat Box stays usable in cutscenes and gpose, so the Indicator and Preedit must
-        // too; Dalamud would otherwise stop calling every Draw handler there. Both gate
-        // themselves on the Chat Box being focused, so nothing extra is drawn over a cutscene.
+        // Dalamud stops calling Draw handlers in cutscenes and gpose unless told otherwise; the Chat Box stays usable there.
         pluginInterface.UiBuilder.DisableCutsceneUiHide = true;
         pluginInterface.UiBuilder.DisableGposeUiHide = true;
         pluginInterface.UiBuilder.Draw += windows.Draw;
@@ -135,13 +114,12 @@ public sealed class Plugin : IDalamudPlugin
             case ("debug", _):
                 OpenDebugWindow();
                 break;
-            default: // bare, "config", or anything unknown
+            default:
                 OpenSettingsWindow();
                 break;
         }
     }
 
-    /// <summary><c>on</c>/<c>off</c> as a bool; anything else (usually nothing) means "flip".</summary>
     private static bool? OnOff(string argument) =>
         argument switch
         {
@@ -150,7 +128,6 @@ public sealed class Plugin : IDalamudPlugin
             _ => null,
         };
 
-    /// <summary>The first word and the rest, both lower-cased.</summary>
     private static (string Word, string Arguments) SplitCommand(string arguments)
     {
         var trimmed = arguments.Trim().ToLowerInvariant();
@@ -162,11 +139,6 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OpenDebugWindow() => debugWindow.IsOpen = true;
 
-    /// <summary>
-    /// One budget for the whole unload, spent in order: the session's teardown
-    /// first, then whatever is left for a climbing ladder, so an unload with
-    /// fcitx5 hung freezes the game for one budget, not one per wait.
-    /// </summary>
     public void Dispose()
     {
         var spent = Stopwatch.StartNew();
@@ -180,7 +152,7 @@ public sealed class Plugin : IDalamudPlugin
         windows.RemoveAllWindows();
         framework.Update -= OnFrameworkUpdate;
         capture?.Dispose();
-        bridge.Dispose(SessionLifecycle.Grace - spent.Elapsed); // before the ladder: a climb it is waiting on is cancelled quietly instead of reporting failure
+        bridge.Dispose(SessionLifecycle.Grace - spent.Elapsed);
         probe.Dispose(SessionLifecycle.Grace - spent.Elapsed);
         overlayFont.Dispose();
     }

@@ -3,34 +3,19 @@ using Vk = FfxivImeBridge.Capture.VirtualKey.Code;
 
 namespace FfxivImeBridge.Capture;
 
-/// <summary>How the Gate must treat a key.</summary>
 internal enum KeyClass
 {
-    /// <summary>Its keysym is the layout-translated character, which only exists at its <c>WM_CHAR</c>: asked there.</summary>
     Printing,
 
-    /// <summary>A non-printing key, or a Ctrl/Alt chord: the keysym is known at the keydown and it is asked there.</summary>
     Fixed,
 
-    /// <summary>Shift, Ctrl, Alt, Win or a lock key on its own: sent, never asked, always passed.</summary>
     Modifier,
 }
 
-/// <summary>
-/// Pure mapping from a Win32 keyboard message to what fcitx5 wants: the
-/// <see cref="KeyClass"/> the Gate decides by, and the <see cref="KeyEvent"/>
-/// for <c>ProcessKeyEvent</c>. Nothing here decides swallow-or-pass.
-/// </summary>
 internal static class KeyTranslation
 {
     private static readonly ScanCode ScRightShift = new(0x36);
 
-    /// <summary>
-    /// The class of a key-down or key-up message's key. A release is classified
-    /// from the modifiers as they stand at the release; that is only stable for
-    /// <see cref="KeyClass.Modifier"/> keys — any other release goes where its
-    /// press went, and its event is the press's <see cref="KeyEvent.AsRelease"/>.
-    /// </summary>
     public static KeyClass Classify(KeyMessage.Key message, Modifiers modifiers)
     {
         var vk = message.VirtualKey;
@@ -44,33 +29,15 @@ internal static class KeyTranslation
         return held.IsChorded && !held.IsAltGr ? KeyClass.Fixed : KeyClass.Printing;
     }
 
-    /// <summary>
-    /// The press fcitx5 is asked about at a <c>WM_CHAR</c>: keysym from the code
-    /// point, keycode from the char's own lParam, modifiers as read. A control
-    /// character's char (Enter's U+000D, Ctrl+V's U+0016) translates too, but the Gate
-    /// never asks at one: it goes where its <see cref="KeyClass.Fixed"/> keydown went.
-    /// </summary>
     public static KeyEvent FromChar(KeyMessage.Char message, Modifiers modifiers, uint? time = null) =>
         new(KeySym.FromCodePoint((int)message.CodePoint), KeyCodeOf(message), modifiers.For(message).ToKeyState(), IsRelease: false, time ?? Timestamp());
 
-    /// <summary>
-    /// The event for a <see cref="KeyClass.Fixed"/> or <see cref="KeyClass.Modifier"/>
-    /// keydown, or a <see cref="KeyClass.Modifier"/> key-up: the X keysym of a
-    /// non-printing key, the Latin keysym of a Ctrl/Alt+letter/digit chord
-    /// (layout-independent), <see cref="KeySym.VoidSymbol"/> for a chord on a
-    /// layout-specific key; keycode from the scancode. Null where the keysym is
-    /// not known at this message: a <see cref="KeyClass.Printing"/> key, whose
-    /// press comes from its <c>WM_CHAR</c> (<see cref="FromChar"/>), and any other
-    /// release, which is the stored press's <see cref="KeyEvent.AsRelease"/> — its
-    /// modifiers may have changed since.
-    /// </summary>
     public static KeyEvent? FromKey(KeyMessage.Key message, Modifiers modifiers, uint? time = null) =>
         message.Match<KeyEvent?>(
             down: down => Classify(down, modifiers) is KeyClass.Printing ? null : Translate(down, modifiers, time),
             up: up => Classify(up, modifiers) is KeyClass.Modifier ? Translate(up, modifiers, time) : null
         );
 
-    /// <summary>The event for a key message, with no check that its keysym is known at this message: <see cref="FromKey"/> decides that.</summary>
     private static KeyEvent Translate(KeyMessage.Key message, Modifiers modifiers, uint? time = null)
     {
         var held = modifiers.For(message);
@@ -85,11 +52,6 @@ internal static class KeyTranslation
         );
     }
 
-    /// <summary>
-    /// Enter, Escape, Tab, Backspace, Delete, arrows, Home/End/PgUp/PgDn and the
-    /// F-keys pass without asking while no Composition is active — unless Ctrl or
-    /// Alt is held (Ctrl+Space and the like are always asked).
-    /// </summary>
     public static bool SkipsOutsideComposition(KeyMessage.Key message, Modifiers modifiers)
     {
         if (modifiers.For(message).IsChorded)
@@ -105,10 +67,8 @@ internal static class KeyTranslation
         };
     }
 
-    /// <summary>fcitx5's optional <c>time</c> argument: the tick count, wrapped the way X11 timestamps wrap.</summary>
     public static uint Timestamp() => unchecked((uint)Environment.TickCount);
 
-    /// <summary>Keys whose press puts a character into the Chat Box: <see cref="KeyClass.Printing"/> unless chorded.</summary>
     private static bool IsTextKey(VirtualKey vk) =>
         vk.Value switch
         {

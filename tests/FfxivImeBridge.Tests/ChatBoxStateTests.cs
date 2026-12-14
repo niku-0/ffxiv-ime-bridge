@@ -83,7 +83,7 @@ public sealed class ChatBoxStateTests
     [Fact]
     public void A_handler_value_of_zero_means_unset_not_a_limit_of_zero()
     {
-        // What the Chat Box reads in-game (ticket 04): handler MaxChar=0, MaxByte=500, GetInputMaxLength=500.
+        // What the Chat Box reads in-game: handler MaxChar=0, MaxByte=500, GetInputMaxLength=500.
         var state = State("", moduleTarget: false, componentCursor: 0, moduleCursor: 0, beforeBytes: 0) with
         {
             MaxChar = 0,

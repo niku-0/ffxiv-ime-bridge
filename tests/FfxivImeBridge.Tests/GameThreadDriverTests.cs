@@ -7,11 +7,6 @@ using static FfxivImeBridge.Tests.Messages;
 
 namespace FfxivImeBridge.Tests;
 
-/// <summary>
-/// The game thread's one driver: what it does per hook message and per tick
-/// around the Gates, over the same scripted fcitx5 as the Gates' tests. The
-/// plugin around it (Dalamud) is a scripted host.
-/// </summary>
 public sealed class GameThreadDriverTests
 {
     private const int VkReturn = 0x0D;
@@ -67,7 +62,6 @@ public sealed class GameThreadDriverTests
     [Fact]
     public void A_waited_key_reply_is_settled_before_the_next_message_the_snapshot_taken_and_a_commit_written()
     {
-        // ADR-0002: signals precede the reply, so by the time a waited key returns its commit and state are in.
         Activate();
         Fcitx.Handled = true;
         Fcitx.Compose("こんにちは");
@@ -100,7 +94,7 @@ public sealed class GameThreadDriverTests
         Fcitx.Compose("か");
         Fcitx.RaiseCommit("か");
 
-        var (decision, _) = driver.OnKey(Down(0x41, 0x1E)); // Printing keys are not asked at their keydown
+        var (decision, _) = driver.OnKey(Down(0x41, 0x1E));
         Assert.IsType<GateDecision.Keyboard.Unasked>(decision);
         Assert.Empty(host.Written);
         Assert.True(host.Session!.Composition.Preedit.IsEmpty);
@@ -150,7 +144,6 @@ public sealed class GameThreadDriverTests
     [Fact]
     public void The_toggle_key_is_read_from_the_host_for_each_message()
     {
-        // The settings window may rebind it between two messages.
         host.Session = null;
         keyState.Modifiers = new Modifiers { Ctrl = true };
         driver.OnKey(Down(VkJ, ScJ));
@@ -166,7 +159,7 @@ public sealed class GameThreadDriverTests
     public void The_mouse_acts_on_the_frame_snapshot_not_the_live_state()
     {
         Activate();
-        Fcitx.Compose("か"); // live state composing; no snapshot taken yet
+        Fcitx.Compose("か");
         var press = MouseMessage.Of(MouseWindowMessage.LButtonDown, 0, new Vector2(150, 610));
 
         Assert.Equal(MouseRule.Inactive, driver.OnMouse(press).Rule);
@@ -183,7 +176,7 @@ public sealed class GameThreadDriverTests
 
         Activate();
         Fcitx.Compose("か");
-        Assert.True(driver.FrameComposition!.Preedit.IsEmpty); // live state is ahead; the snapshot is the frame's
+        Assert.True(driver.FrameComposition!.Preedit.IsEmpty);
 
         host.Session!.TakeSnapshot();
         Assert.False(driver.FrameComposition!.Preedit.IsEmpty);

@@ -4,10 +4,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Fcitx.Tests;
 
-/// <summary>
-/// The availability watch is exercised against a well-known name the test
-/// itself owns, on a second connection, so fcitx5 is never killed for it.
-/// </summary>
 public sealed class NameOwnerWatchTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
@@ -29,7 +25,6 @@ public sealed class NameOwnerWatchTests
         await owner.ReleaseNameAsync(name);
         Assert.False(await seen.Reader.ReadAsync(new CancellationTokenSource(Timeout).Token));
 
-        // Owner dropping off the bus entirely counts as leaving too.
         await owner.RequestNameAsync(name, RequestNameOptions.None);
         Assert.True(await seen.Reader.ReadAsync(new CancellationTokenSource(Timeout).Token));
         owner.Dispose();

@@ -1,11 +1,5 @@
 namespace FfxivImeBridge.NativeWrite;
 
-/// <summary>
-/// Words the refusal of a Commit that would push the Chat Box past the game's
-/// limit. The Chat Box's limit is 500 bytes, which means nothing to the user,
-/// so the byte count comes with an approximate character count at 3 bytes per
-/// kana or kanji, rounded up: the least they would have to remove.
-/// </summary>
 internal static class Overflow
 {
     private const int BytesPerKana = 3;
@@ -23,6 +17,5 @@ internal static class Overflow
         return string.Join(", ", parts);
     }
 
-    /// <summary>"1 byte" / "2 bytes"; the write report's count of dropped control characters shares it.</summary>
     internal static string Count(int n, string unit) => n == 1 ? $"1 {unit}" : $"{n} {unit}s";
 }

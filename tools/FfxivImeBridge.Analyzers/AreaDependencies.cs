@@ -2,10 +2,6 @@ using Microsoft.CodeAnalysis;
 
 namespace FfxivImeBridge.Analyzers;
 
-/// <summary>
-/// The parsed AreaDependencies.txt. A line is <c>From -> To: reason</c> for one allowed edge or <c>A &lt;-> B: reason</c> for a
-/// two-way pair that is kept on purpose; a blank line or a line starting with <c>#</c> is skipped. The reason is required.
-/// </summary>
 internal sealed class AreaDependencies
 {
     public const string FileName = "AreaDependencies.txt";
@@ -18,7 +14,6 @@ internal sealed class AreaDependencies
 
     public bool Allows(string from, string to) => allowed.Contains((from, to));
 
-    /// <summary>The area of a type in the plugin or the library: its namespace below <c>FfxivImeBridge</c>, or Root for that namespace itself; null for any other namespace.</summary>
     public static string? AreaOf(string @namespace)
     {
         if (@namespace == RootNamespace)

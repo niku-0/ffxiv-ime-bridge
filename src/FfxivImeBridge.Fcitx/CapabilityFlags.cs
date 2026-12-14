@@ -1,8 +1,7 @@
 namespace FfxivImeBridge.Fcitx;
 
 /// <summary>
-/// fcitx5 <c>CapabilityFlag</c> values (fcitx-utils/capabilityflags.h). Only the
-/// ones relevant to a chat box are listed.
+/// fcitx5 <c>CapabilityFlag</c> values (fcitx-utils/capabilityflags.h).
 /// </summary>
 [Flags]
 public enum CapabilityFlags : ulong
@@ -31,6 +30,5 @@ public enum CapabilityFlags : ulong
     Disable = 1ul << 40,
     CommitStringWithCursor = 1ul << 41,
 
-    /// <summary>What a client that draws its own composition UI wants.</summary>
     ClientDrawsComposition = Preedit | FormattedPreedit | ClientSideInputPanel | GetIMInfoOnFocus | NoOnScreenKeyboard,
 }

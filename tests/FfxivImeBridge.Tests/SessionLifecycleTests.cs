@@ -4,11 +4,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Tests;
 
-/// <summary>
-/// Reconnect (ticket 13): the way out of Inert and of a dead connection, by
-/// hand or automatically on a Chat Box focus gain at most once per 10 s, over
-/// a scripted Transport Ladder. Nothing here is Dalamud.
-/// </summary>
 public sealed class SessionLifecycleTests
 {
     private readonly FakeClock clock = new();
@@ -57,7 +52,7 @@ public sealed class SessionLifecycleTests
         clock.Advance(TimeSpan.FromSeconds(3));
         lifecycle.ObserveFocus(chatBoxFocused: true);
         await Settle();
-        Assert.Single(source.Attempts); // the load was 3 s ago
+        Assert.Single(source.Attempts);
 
         lifecycle.ObserveFocus(chatBoxFocused: false);
         clock.Advance(TimeSpan.FromSeconds(8));
@@ -65,13 +60,13 @@ public sealed class SessionLifecycleTests
         await Settle();
         Assert.Equal(2, source.Attempts.Count);
         Assert.True(source.Attempts[1].Silent);
-        Assert.Empty(chat); // a failed automatic attempt says nothing
+        Assert.Empty(chat);
 
         lifecycle.ObserveFocus(chatBoxFocused: false);
         clock.Advance(TimeSpan.FromSeconds(5));
         lifecycle.ObserveFocus(chatBoxFocused: true);
         await Settle();
-        Assert.Equal(2, source.Attempts.Count); // inside 10 s of the last one
+        Assert.Equal(2, source.Attempts.Count);
 
         source.Reachable = true;
         lifecycle.ObserveFocus(chatBoxFocused: false);
@@ -121,7 +116,7 @@ public sealed class SessionLifecycleTests
         Assert.True(source.Attempts[1].Silent);
         Assert.NotSame(first, lifecycle.Session);
         Assert.True(firstTransport.Disposed);
-        Assert.False(firstFcitx.Created[0].Disposed); // nothing to destroy on a dead connection
+        Assert.False(firstFcitx.Created[0].Disposed);
         Assert.True(lifecycle.Session!.Forwarding);
         Assert.Equal(["IME Bridge: lost the connection to fcitx5, forwarding degraded", "IME Bridge: fcitx5 reachable, forwarding on"], chat);
     }
@@ -211,11 +206,6 @@ public sealed class SessionLifecycleTests
         Assert.False(lifecycle.Reconnect());
     }
 
-    /// <summary>
-    /// The same unload with fcitx5 hung: it gives up at the budget it was
-    /// handed, so the ladder gets the rest of the plugin's five seconds
-    /// instead of waiting five more of its own (ticket 19).
-    /// </summary>
     [Fact]
     public async Task An_unload_whose_teardown_hangs_gives_up_at_the_budget_it_was_given()
     {
@@ -231,13 +221,12 @@ public sealed class SessionLifecycleTests
         lifecycle.Dispose(budget);
         spent.Stop();
 
-        // The lower bound allows for the timer's granularity; the upper is the point: not the whole five seconds.
         Assert.InRange(spent.Elapsed, TimeSpan.FromMilliseconds(150), TimeSpan.FromSeconds(2));
-        Assert.False(context.Disposed); // still waiting on fcitx5
+        Assert.False(context.Disposed);
         Assert.Contains("unload budget spent; fcitx5 reaps the context when the connection drops", log);
         Assert.Null(lifecycle.Session);
         Assert.False(lifecycle.Reconnect());
 
-        hung.SetResult(); // let the cut-short teardown finish so nothing outlives the test
+        hung.SetResult();
     }
 }

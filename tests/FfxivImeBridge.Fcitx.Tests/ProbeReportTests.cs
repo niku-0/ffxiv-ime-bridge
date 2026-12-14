@@ -4,7 +4,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Fcitx.Tests;
 
-/// <summary>The ladder as the debug window's <b>Copy ladder</b> hands it out, for pasting into a public issue (ticket 25).</summary>
 public sealed class ProbeReportTests
 {
     private const string Home = "/home/someone";

@@ -29,7 +29,6 @@ public sealed record Preedit(ImmutableArray<TextSegment> Segments, int CursorByt
 
 public readonly record struct Candidate(string Label, string Text);
 
-/// <summary>fcitx5's <c>CandidateLayoutHint</c>.</summary>
 public enum CandidateLayout
 {
     NotSet = 0,
@@ -38,10 +37,7 @@ public enum CandidateLayout
 }
 
 /// <summary>
-/// Everything fcitx5 wants drawn right now. Immutable; a new instance replaces
-/// the old. <see cref="AuxUp"/> is Mozc's mode/hint line ("あ (Hiragana)",
-/// "[Tabキーで選択]"); prediction candidates come with empty labels and
-/// <see cref="SelectedCandidate"/> = -1 until the user starts cycling.
+/// AuxUp is Mozc's mode/hint line; prediction candidates come with empty labels and SelectedCandidate = -1 until the user cycles.
 /// </summary>
 public sealed record CompositionState(
     Preedit Preedit,

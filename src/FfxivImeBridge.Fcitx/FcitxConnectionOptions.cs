@@ -10,7 +10,6 @@ namespace FfxivImeBridge.Fcitx;
 /// </summary>
 public sealed class FcitxConnectionOptions
 {
-    /// <summary>Bus address; null uses <c>DBUS_SESSION_BUS_ADDRESS</c>.</summary>
     internal string? Address { get; init; }
 
     /// <summary>

@@ -4,10 +4,7 @@ using Xunit;
 namespace FfxivImeBridge.CodeShape.Tests;
 
 /// <summary>
-/// Commits and tags here are dated in UTC, so a pushed one does not show its author's time zone (docs/dev-plugin.md, "Commit dates").
-/// Runs the repository's .githooks and tools/redate-utc.sh in real git, in a scratch repository with a bare remote. The subjects, moments
-/// and merge are those of the first history the script re-dated. The local zone is EST5, a POSIX zone fixed at -0500 with no daylight
-/// saving time, so every offset below holds in any season.
+/// EST5 is a POSIX zone fixed at -0500 with no daylight saving time, so every offset below holds in any season.
 /// </summary>
 public sealed class UtcCommitDateTests : IDisposable
 {
@@ -77,8 +74,7 @@ public sealed class UtcCommitDateTests : IDisposable
     }
 
     /// <summary>
-    /// A branch deleted on the server leaves its tracking ref behind until a fetch prunes it. Its commits are not on the remote, so
-    /// pushing them again is checked like any other.
+    /// A branch deleted on the server leaves its tracking ref behind until a fetch prunes it.
     /// </summary>
     [Fact]
     public void A_push_is_checked_against_the_remote_tip_and_not_a_stale_tracking_ref()
@@ -139,10 +135,6 @@ public sealed class UtcCommitDateTests : IDisposable
         public string Succeeded() => ExitCode == 0 ? Output.TrimEnd('\n') : throw new InvalidOperationException($"exit {ExitCode}: {Error}");
     }
 
-    /// <summary>
-    /// A clone of a bare remote, with this repository's hooks turned on and one commit already pushed. Git runs with a scratch home and
-    /// no system config, so the person's own settings and the shell's GIT_ variables do not reach it.
-    /// </summary>
     private sealed class Scratch : IDisposable
     {
         private readonly string root = Directory.CreateTempSubdirectory("utc-commit-dates-").FullName;
@@ -175,7 +167,6 @@ public sealed class UtcCommitDateTests : IDisposable
             Git(Utc, "add", file).Succeeded();
         }
 
-        /// <summary>A commit at <paramref name="date"/>, made as it was before the hooks existed, so the hooks do not run.</summary>
         public void Commit(string file, string subject, string date)
         {
             Stage(file);

@@ -6,14 +6,6 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace FfxivImeBridge.Analyzers;
 
-/// <summary>
-/// FFIB0004: the result of <c>UserText.Reveal()</c> reaches an
-/// <c>IPluginLog</c> method other than <c>Debug</c> or <c>Verbose</c>, as an
-/// argument, in an interpolation hole or in a concatenation. <c>dalamud.log</c>
-/// is a file users upload to support channels; the typed text may be there only
-/// in lines that are off by default. A value computed from it, such as a length,
-/// is not the text and passes.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TypedTextLogAnalyzer : DiagnosticAnalyzer
 {
@@ -22,7 +14,7 @@ public sealed class TypedTextLogAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
         title: "Typed text goes to the log only at Debug or Verbose",
-        messageFormat: "The typed text from Reveal() is passed to IPluginLog.{0}: log it with Debug or Verbose, or log a value computed from it, such as its byte count (see src/FfxivImeBridge/UserText.cs)",
+        messageFormat: "The typed text from Reveal() is passed to IPluginLog.{0}: log it with Debug or Verbose, or log a value computed from it, such as its byte count",
         category: "Privacy",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -57,7 +49,6 @@ public sealed class TypedTextLogAnalyzer : DiagnosticAnalyzer
     private static bool IsPluginLog(INamedTypeSymbol type) =>
         type is { Name: "IPluginLog", ContainingNamespace: { Name: "Services", ContainingNamespace.Name: "Plugin" } };
 
-    /// <summary>Follows only the shapes that keep the text itself: a hole, an operand of +, a branch, parentheses.</summary>
     private static IEnumerable<ExpressionSyntax> RevealsIn(ExpressionSyntax expression, SyntaxNodeAnalysisContext context)
     {
         switch (expression)

@@ -5,10 +5,6 @@ using Xunit.Abstractions;
 
 namespace FfxivImeBridge.Fcitx.Tests;
 
-/// <summary>
-/// Runs against the real fcitx5 on the developer's session bus. Switches the
-/// global input method to Mozc for the duration of a test and restores it.
-/// </summary>
 public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
@@ -117,7 +113,6 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         // Mozc appends its annotation to the candidate text ("か [ひらがな]"); only the word is committed.
         var selectedText = withCandidates.Candidates[withCandidates.SelectedCandidate].Text;
 
-        // Enter commits the selected candidate, empties the preedit and dismisses the candidates.
         Assert.True(await Tap(context, KeyEvents.Press(KeySym.Return, EnterKey)));
         var text = Assert.Single(committed);
         output.WriteLine($"committed: {text}");
@@ -125,7 +120,6 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         Assert.False(context.State.IsComposing);
         Assert.Empty(context.State.Candidates);
 
-        // With nothing composed, Enter is not fcitx5's to handle: this is what lets the game send the message.
         Assert.False(await Tap(context, KeyEvents.Press(KeySym.Return, EnterKey)));
         Assert.Single(committed);
     }
@@ -141,7 +135,6 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         Assert.NotEqual("mozc", (await WaitFor(() => other.CurrentInputMethod)).UniqueName);
         await other.FocusOutAsync(Cts().Token);
 
-        // Focused again, the first context still has Mozc.
         await session.Context.FocusInAsync(Cts().Token);
         Assert.Equal("mozc", (await WaitFor(() => session.Context.CurrentInputMethod)).UniqueName);
     }
@@ -186,7 +179,7 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         await WaitFor(() => context.State.IsComposing ? null : context.State);
         await context.FocusOutAsync(Cts().Token);
         Assert.Equal(["あ"], committed);
-        await context.FocusInAsync(Cts().Token); // MozcSession restores the IM and focuses out again
+        await context.FocusInAsync(Cts().Token);
     }
 
     [FcitxFact]
@@ -200,7 +193,7 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
 
         var error = await Assert.ThrowsAsync<Tmds.DBus.Protocol.DBusErrorReplyException>(() => connection.IntrospectAsync(path, Cts().Token));
         Assert.Contains("UnknownObject", error.Message);
-        await context.DisposeAsync(); // idempotent
+        await context.DisposeAsync();
     }
 
     [FcitxFact]
@@ -236,7 +229,6 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         await WaitFor(() => Volatile.Read(ref changes) > 0 ? context : null);
         Assert.False(await Tap(context, KeyEvents.Char('k')));
 
-        // Pressed again, it is back to hiragana.
         Assert.True(await Tap(context, KeyEvents.Press(KeySym.FromCodePoint('`'), HankakuZenkakuKey)));
         await WaitForTrayIcon("fcitx_mozc_hiragana");
         Assert.True(await Tap(context, KeyEvents.Char('k')));
@@ -256,7 +248,6 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         }
     }
 
-    /// <summary>Press and release, returning whether the press was handled.</summary>
     private static async Task<bool> Tap(InputContext context, KeyEvent press)
     {
         var handled = await context.ProcessKeyEventAsync(press, Cts().Token);

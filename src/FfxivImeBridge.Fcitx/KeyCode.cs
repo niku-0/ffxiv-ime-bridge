@@ -26,7 +26,6 @@ public readonly record struct KeyCode : IFormattable
 
     public override string ToString() => Value.ToString();
 
-    /// <summary>A format string formats the value, so <c>{x:X2}</c> prints hex; with none the text is <c>ToString()</c>'s.</summary>
     string IFormattable.ToString(string? format, IFormatProvider? formatProvider) => format is null ? ToString() : Value.ToString(format, formatProvider);
 
     /// <summary>
@@ -43,23 +42,23 @@ public readonly record struct KeyCode : IFormattable
         // E0-prefixed keys: the evdev code is unrelated to the scancode.
         var evdev = sc switch
         {
-            0x1c => 96u, // KP_Enter
-            0x1d => 97u, // right ctrl
-            0x35 => 98u, // KP_Divide
-            0x38 => 100u, // right alt
-            0x47 => 102u, // Home
-            0x48 => 103u, // Up
-            0x49 => 104u, // PageUp
-            0x4b => 105u, // Left
-            0x4d => 106u, // Right
-            0x4f => 107u, // End
-            0x50 => 108u, // Down
-            0x51 => 109u, // PageDown
-            0x52 => 110u, // Insert
-            0x53 => 111u, // Delete
-            0x5b => 125u, // left meta
-            0x5c => 126u, // right meta
-            0x5d => 127u, // Menu/compose
+            0x1c => 96u,
+            0x1d => 97u,
+            0x35 => 98u,
+            0x38 => 100u,
+            0x47 => 102u,
+            0x48 => 103u,
+            0x49 => 104u,
+            0x4b => 105u,
+            0x4d => 106u,
+            0x4f => 107u,
+            0x50 => 108u,
+            0x51 => 109u,
+            0x52 => 110u,
+            0x53 => 111u,
+            0x5b => 125u,
+            0x5c => 126u,
+            0x5d => 127u,
             _ => 0u,
         };
         return evdev == 0 ? None : new KeyCode(evdev + EvdevOffset);

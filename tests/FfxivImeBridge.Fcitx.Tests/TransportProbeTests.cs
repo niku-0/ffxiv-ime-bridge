@@ -4,11 +4,6 @@ using Xunit.Abstractions;
 
 namespace FfxivImeBridge.Fcitx.Tests;
 
-/// <summary>
-/// The ladder the dev plugin climbs inside Wine, run on the host where every
-/// rung is expected to hold. This pins down the report shape the plugin's
-/// debug window shows; the interesting run is the one inside the game.
-/// </summary>
 public sealed class TransportProbeTests(ITestOutputHelper output)
 {
     [FcitxFact]
@@ -41,7 +36,6 @@ public sealed class TransportProbeTests(ITestOutputHelper output)
         Assert.All(report.Steps, s => Assert.Equal(ProbeOutcome.Passed, s.Outcome));
         Assert.Equal("ｋ", report.PreeditText); // Mozc shows pending romaji full-width
 
-        // The settings that authenticated are handed out so the plugin can open its live connection the same way.
         var options = Assert.IsType<FcitxConnectionOptions>(report.ConnectionOptions);
         Assert.Equal(Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS"), options.Address);
         Assert.Equal(SessionBusAddress.Parse(options.Address!).UnixUserId, options.ExternalUserId);
@@ -53,7 +47,6 @@ public sealed class TransportProbeTests(ITestOutputHelper output)
     [FcitxFact]
     public async Task Stops_at_the_first_failing_rung_and_names_it()
     {
-        // A path under the real /run/user/<uid>/ so the uid still parses and the failure is the connect itself.
         var uid = SessionBusAddress.Parse(Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS")!).UnixUserId;
         var report = await TransportProbe.RunAsync(new ProbeSettings { Address = $"unix:path=/run/user/{uid}/nonexistent-bus" });
         output.WriteLine(report.ToString());

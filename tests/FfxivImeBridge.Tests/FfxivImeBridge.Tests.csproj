@@ -1,7 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Same TFM as the plugin so it can be referenced; only Dalamud-free types are exercised (plus the IPluginConfiguration
-         interface, which is why Dalamud.dll is copied next to the tests), so the tests run on the host. -->
     <TargetFramework>net10.0-windows</TargetFramework>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Platforms>x64</Platforms>
@@ -38,7 +36,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Key-event helpers both test projects share; the library carries none of them. -->
     <Compile Include="../Shared/KeyEvents.cs" Link="KeyEvents.cs" />
   </ItemGroup>
 </Project>

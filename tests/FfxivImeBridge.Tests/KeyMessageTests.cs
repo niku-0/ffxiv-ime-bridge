@@ -11,14 +11,7 @@ public sealed class KeyMessageTests
     [Fact]
     public void Parses_a_key_down_with_its_virtual_key_and_scancode()
     {
-        var m = Assert.IsType<KeyMessage.Key.Down>(
-            KeyMessage.Of(
-                WindowMessage.KeyDown,
-                0x4B /* K */
-                ,
-                LParam(0x25)
-            )
-        );
+        var m = Assert.IsType<KeyMessage.Key.Down>(KeyMessage.Of(WindowMessage.KeyDown, 0x4B, LParam(0x25)));
 
         Assert.Equal(0x4B, m.VirtualKey.Value);
         Assert.Equal(0x25, m.ScanCode.Value);
@@ -53,27 +46,13 @@ public sealed class KeyMessageTests
         Assert.IsType<KeyMessage.Char>(KeyMessage.Of(WindowMessage.UniChar, 0, 0));
         Assert.IsType<KeyMessage.DeadChar>(KeyMessage.Of(WindowMessage.DeadChar, 0, 0));
         Assert.IsType<KeyMessage.DeadChar>(KeyMessage.Of(WindowMessage.SysDeadChar, 0, 0));
-        Assert.IsType<KeyMessage.NotKeyboard>(
-            KeyMessage.Of(
-                0x0200 /* WM_MOUSEMOVE */
-                ,
-                0,
-                0
-            )
-        );
+        Assert.IsType<KeyMessage.NotKeyboard>(KeyMessage.Of(0x0200, 0, 0));
     }
 
     [Fact]
     public void A_char_message_carries_its_code_point()
     {
-        var m = Assert.IsType<KeyMessage.Char>(
-            KeyMessage.Of(
-                WindowMessage.Char,
-                0x00E4 /* ä */
-                ,
-                LParam(0x28)
-            )
-        );
+        var m = Assert.IsType<KeyMessage.Char>(KeyMessage.Of(WindowMessage.Char, 0x00E4, LParam(0x28)));
 
         Assert.Equal(0x00E4u, m.CodePoint);
         Assert.Equal(0x28, m.ScanCode.Value);

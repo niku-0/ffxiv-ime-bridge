@@ -7,12 +7,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Tests;
 
-/// <summary>
-/// The mouse over the overlay (ticket 16): a press, its release and the wheel
-/// over the candidate box are Swallowed and act; over the preedit Swallowed
-/// and inert; elsewhere passed. The plan is a fixed one, as the overlay would
-/// have kept it from the last frame.
-/// </summary>
 public sealed class MouseGateTests
 {
     private static readonly Rect PreeditBox = new(100, 700, 50, 20);
@@ -32,7 +26,7 @@ public sealed class MouseGateTests
 
     private readonly FakeFcitx fcitx = new();
     private readonly ForwardingSession session;
-    private ForwardingSession? current; // what the driver would hand the gate as the session, per message
+    private ForwardingSession? current;
     private readonly MouseGate gate;
     private CompositionPlan? plan = Shown;
 
@@ -45,10 +39,8 @@ public sealed class MouseGateTests
 
     private FakeInputContext Fcitx => fcitx.Created[^1];
 
-    /// <summary>The frame snapshot the driver would hand the gate: the session's own.</summary>
     private GateDecision.Mouse Decide(MouseMessage message) => gate.Decide(current, current?.Composition ?? CompositionState.Idle, message);
 
-    /// <summary>Forwarding on, Chat Box focused, a Composition up and drawn.</summary>
     private void Compose()
     {
         session.Forwarding = true;
@@ -139,7 +131,7 @@ public sealed class MouseGateTests
         Compose();
 
         Assert.Equal(new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Outside), Decide(Press(Elsewhere)));
-        Assert.Equal(new GateDecision.Mouse(GateVerdict.Pass, MouseRule.FollowsPress), Decide(Release(OnRow1))); // released over the box: still the press's
+        Assert.Equal(new GateDecision.Mouse(GateVerdict.Pass, MouseRule.FollowsPress), Decide(Release(OnRow1)));
         Assert.Equal(new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Outside), Decide(Wheel(Elsewhere, 120)));
         Assert.Equal(["FocusIn"], Fcitx.Calls);
     }
@@ -154,7 +146,7 @@ public sealed class MouseGateTests
 
         Assert.Equal(GateVerdict.Pass, Decide(Release(OnRow1, MouseWindowMessage.RButtonUp)).Verdict);
         Assert.Equal(GateVerdict.Swallow, Decide(Release(Elsewhere)).Verdict);
-        Assert.Equal(GateVerdict.Pass, Decide(Release(OnRow1)).Verdict); // a release with no press on record passes
+        Assert.Equal(GateVerdict.Pass, Decide(Release(OnRow1)).Verdict);
     }
 
     [Fact]
@@ -162,27 +154,22 @@ public sealed class MouseGateTests
     {
         var inert = new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Inactive);
 
-        // Forwarding off.
         Assert.Equal(inert, Decide(Press(OnRow1)));
 
-        // Forwarding on, but no Composition in the snapshot.
         session.Forwarding = true;
         session.ObserveFocus(chatBoxFocused: true);
         Assert.Equal(inert, Decide(Press(OnRow1)));
 
-        // A Composition, but the overlay drew nothing last frame.
         Fcitx.Compose("か");
         session.TakeSnapshot();
         plan = null;
         Assert.Equal(inert, Decide(Press(OnRow1)));
         Assert.Equal(inert, Decide(Wheel(OnRow1, 120)));
 
-        // No session at all.
         current = null;
         plan = Shown;
         Assert.Equal(inert, Decide(Press(OnRow1)));
 
-        // Drawn, but the Chat Box has since lost focus (the session's own Reset and FocusOut are not the mouse's).
         current = session;
         session.ObserveFocus(chatBoxFocused: false);
         Assert.Equal(inert, Decide(Press(OnRow1)));

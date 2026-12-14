@@ -17,7 +17,7 @@ the analyzers' own.
    to compile, and the compiler lists them. Edit each by hand: a `.Value` where the
    number is wanted, a `new KeySym(…)` where one is made. Done when `dotnet test` passes.
 4. Review the diff for a declaration the rule should not have touched. Add it to the
-   table's scope, or a pragma with its reason beside it, and add a case to
+   table's scope or suppress it with a pragma, and add a case to
    `DomainValueCodeFixTests`.
 
 ## Make a new codemod

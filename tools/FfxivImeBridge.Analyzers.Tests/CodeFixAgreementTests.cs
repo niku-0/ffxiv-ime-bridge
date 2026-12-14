@@ -12,9 +12,7 @@ using Xunit;
 namespace FfxivImeBridge.Analyzers.Tests;
 
 /// <summary>
-/// Every code fix for one diagnostic id registers the same title and equivalence key. dotnet format applies the fixes whose
-/// key and title match the first one it finds, so a fix that differs is applied alone or not at all. An id with a fix needs a
-/// sample here that triggers it; the check reads what each fix registers for that sample.
+/// dotnet format applies the fixes whose key and title match the first one it finds, so a fix that differs is applied alone or not at all.
 /// </summary>
 public class CodeFixAgreementTests
 {
@@ -53,7 +51,6 @@ public class CodeFixAgreementTests
         Assert.Single(findings);
     }
 
-    /// <summary>The ids whose fixes register more than one title and key between them, and the ones no sample triggers.</summary>
     private static async Task<List<string>> Disagreements(IEnumerable<CodeFixProvider> providers, IReadOnlyDictionary<string, Sample> samples)
     {
         var findings = new List<string>();
@@ -116,7 +113,6 @@ public class CodeFixAgreementTests
 
     private sealed record Sample(DiagnosticAnalyzer Analyzer, string Source);
 
-    /// <summary>A fix that registers one given title and key for FFIB0001, to stand in for a second fix that disagrees.</summary>
     private sealed class RegistersOne(string title, string key) : CodeFixProvider
     {
         public override ImmutableArray<string> FixableDiagnosticIds => [DomainValueAnalyzer.DiagnosticId];

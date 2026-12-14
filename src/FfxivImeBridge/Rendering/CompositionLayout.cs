@@ -5,24 +5,14 @@ using static FfxivImeBridge.Rendering.DrawOp;
 
 namespace FfxivImeBridge.Rendering;
 
-/// <summary>
-/// Turns a <see cref="CompositionState"/> snapshot into draw ops: the Preedit
-/// inline at the Cursor, segment by segment with fcitx5's formatting, and the
-/// candidate list anchored to it. Pure; the overlay supplies the font metrics
-/// and paints the ops.
-/// </summary>
 internal static class CompositionLayout
 {
-    /// <summary>Between the preedit and the candidate box.</summary>
     public const float Gap = 4f;
 
-    /// <summary>Inside the candidate box.</summary>
     public const float Padding = 4f;
 
-    /// <summary>Between rows of a vertical list (and the aux lines).</summary>
     public const float RowGap = 2f;
 
-    /// <summary>Between cells of a horizontal list.</summary>
     public const float CellGap = 12f;
 
     public static CompositionPlan Plan(CompositionState state, CursorAnchor anchor, Vector2 screen, TextMetrics metrics)
@@ -37,10 +27,7 @@ internal static class CompositionLayout
     }
 
     /// <summary>
-    /// Opaque ground the width of the text at the Cursor's x, then each segment
-    /// with its flags, then the cursor bar. The line's baseline sits on the Chat
-    /// Box text's (the text node's top plus the ascent AXIS has at its size),
-    /// not centred on the cursor node, which would sit the text low.
+    /// The baseline sits on the Chat Box text's (text node top plus AXIS ascent); centring on the game's cursor node would sit the text low.
     /// </summary>
     private static Rect LayoutPreedit(Preedit preedit, CursorAnchor anchor, TextMetrics metrics, ImmutableArray<DrawOp>.Builder ops)
     {
@@ -75,21 +62,8 @@ internal static class CompositionLayout
 
     private static Line HorizontalLine(float x, float width, float y) => new(new Vector2(x, y), new Vector2(x + width, y), Paint.Preedit);
 
-    /// <summary>
-    /// A cell of the candidate box, placed relative to the box's content origin:
-    /// its text, and for a candidate or a paging mark what a press on it does
-    /// (<see cref="Hit"/>, whose rect is placed on screen with the cell's) and whether it is the
-    /// selected candidate (<see cref="Selected"/>: filled).
-    /// </summary>
     private readonly record struct Cell(Rect Rect, string Value, Paint Paint, HitRegion? Hit = null, bool Selected = false);
 
-    /// <summary>
-    /// Aux-up line, the candidates (a column for fcitx5's vertical hint, a row
-    /// otherwise, with the paging marks after them), aux-down line; the box
-    /// above the preedit when the Cursor is in the lower half of the screen,
-    /// below otherwise, clamped to the screen. Null when there is nothing to
-    /// list. Candidates and marks become hit regions; aux lines do not.
-    /// </summary>
     private static Rect? LayoutCandidates(
         CompositionState state,
         Rect preeditBox,
@@ -116,7 +90,6 @@ internal static class CompositionLayout
             y += lineHeight + RowGap;
         }
 
-        // A row of cells, left to right on the current line: the horizontal list, and the vertical list's footer of marks.
         var x = 0f;
         void AddCell(string value, Paint paint, Func<Rect, HitRegion> hit, bool selected = false)
         {
@@ -177,7 +150,6 @@ internal static class CompositionLayout
         if (auxDown.Length > 0)
             AddLine(auxDown, Paint.Muted);
 
-        // Vertical rows span the whole content width once it is known.
         if (state.Layout == CandidateLayout.Vertical)
         {
             for (var i = 0; i < cells.Count; i++)

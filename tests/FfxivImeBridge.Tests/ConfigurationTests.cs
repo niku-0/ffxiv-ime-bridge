@@ -5,11 +5,7 @@ using Xunit;
 namespace FfxivImeBridge.Tests;
 
 /// <summary>
-/// The config file's shape and the startup rule, over the same Newtonsoft
-/// serializer Dalamud writes and reads plugin configs with (ticket 12):
-/// <c>SavePluginConfig</c> serializes with <c>TypeNameHandling.Objects</c>,
-/// <c>GetPluginConfig</c> deserializes with the defaults, so <c>$type</c> and
-/// unknown fields are ignored and missing ones keep their initializers.
+/// Dalamud's SavePluginConfig serializes with TypeNameHandling.Objects and GetPluginConfig deserializes with the defaults, so $type and unknown fields are ignored and missing ones keep their initializers.
 /// </summary>
 public sealed class ConfigurationTests
 {

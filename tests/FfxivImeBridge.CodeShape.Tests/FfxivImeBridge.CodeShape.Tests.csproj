@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Same TFM and platform as the plugin, so MSBuildWorkspace evaluates it the way the build does. Nothing here loads Dalamud. -->
     <TargetFramework>net10.0-windows</TargetFramework>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Platforms>x64</Platforms>
@@ -11,13 +10,11 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.1" />
-    <!-- Loads the production projects from source, so the test reads what the build reads and runs none of it. -->
     <PackageReference Include="Microsoft.Build.Locator" Version="1.9.1" />
     <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.0.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.0.0" />
   </ItemGroup>
 
-  <!-- Referenced for restore and build order only: the test reads their source, never their output. -->
   <ItemGroup>
     <ProjectReference Include="../../src/FfxivImeBridge/FfxivImeBridge.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../src/FfxivImeBridge.Fcitx/FfxivImeBridge.Fcitx.csproj" ReferenceOutputAssembly="false" />

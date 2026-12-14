@@ -1,4 +1,3 @@
-# How to release, and what this does: docs/dev-plugin.md, "Release".
 name: Release
 
 on:
@@ -6,7 +5,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write # creates the release and pushes repo.json to main
+  contents: write
 
 env:
   TZ: UTC
@@ -33,7 +32,6 @@ jobs:
             exit 1
           fi
 
-      # The manifest's Changelog is both the installer's changelog and the release notes.
       - name: Changelog is written for this release
         run: tools/check-changelog.sh
 
@@ -68,7 +66,6 @@ jobs:
 
           Built against Dalamud $dalamud_version (release branch)."
 
-      # repo.json is the manifest inside the zip plus the pinned download links, so the two cannot drift.
       - name: Commit repo.json to main
         run: |
           link="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$ASSET"
@@ -79,7 +76,7 @@ jobs:
           git switch -C main FETCH_HEAD
           cp "$RUNNER_TEMP/repo.json" repo.json
           git add repo.json
-          git diff --cached --quiet && exit 0 # a re-run with repo.json already current
+          git diff --cached --quiet && exit 0
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "repo.json: $GITHUB_REF_NAME"

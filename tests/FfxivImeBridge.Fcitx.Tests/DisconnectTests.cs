@@ -4,11 +4,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Fcitx.Tests;
 
-/// <summary>
-/// The connection's death is reported (ticket 13). The bus itself is never
-/// restarted for it: the test puts a relay socket of its own between the
-/// connection and the real bus and pulls the relay away.
-/// </summary>
 public sealed class DisconnectTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
@@ -20,7 +15,7 @@ public sealed class DisconnectTests
         var lost = Channel.CreateUnbounded<Exception>();
         using var connection = await FcitxConnection.ConnectAsync(relay.Address, new CancellationTokenSource(Timeout).Token);
         connection.Disconnected += reason => lost.Writer.TryWrite(reason);
-        Assert.True(await connection.IsFcitxAvailableAsync(new CancellationTokenSource(Timeout).Token)); // the relay carries traffic
+        Assert.True(await connection.IsFcitxAvailableAsync(new CancellationTokenSource(Timeout).Token));
 
         await relay.DisposeAsync();
 
@@ -43,7 +38,6 @@ public sealed class DisconnectTests
         Assert.Equal(0, raised);
     }
 
-    /// <summary>A unix socket the test owns, copying bytes both ways to the real session bus until disposed.</summary>
     private sealed class BusRelay : IAsyncDisposable
     {
         private readonly string path;
@@ -85,13 +79,9 @@ public sealed class DisconnectTests
             {
                 await Task.WhenAny(toBus.CopyToAsync(fromBus, stop.Token), fromBus.CopyToAsync(toBus, stop.Token));
             }
-            catch (Exception) when (stop.IsCancellationRequested)
-            {
-                // Torn down by the test.
-            }
+            catch (Exception) when (stop.IsCancellationRequested) { }
         }
 
-        /// <summary>Pulls the relay away; a second call does nothing.</summary>
         public async ValueTask DisposeAsync()
         {
             if (stop.IsCancellationRequested)

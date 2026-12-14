@@ -5,12 +5,6 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace FfxivImeBridge.Analyzers;
 
-/// <summary>
-/// FFIB0003: an abstract record that sealed records in the same assembly derive
-/// from is a closed type: a private constructor, its cases nested in it, and an
-/// abstract <c>Match</c>. Left open, a new case compiles at every consumer that
-/// has a default arm, and nothing says which consumers need to handle it.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class OpenRecordHierarchyAnalyzer : DiagnosticAnalyzer
 {

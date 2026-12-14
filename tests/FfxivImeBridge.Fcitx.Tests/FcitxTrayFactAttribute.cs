@@ -2,7 +2,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Fcitx.Tests;
 
-/// <summary>A fact that needs fcitx5's tray item with a named icon, on top of what <see cref="FcitxFactAttribute"/> needs; skipped otherwise.</summary>
 public sealed class FcitxTrayFactAttribute : FactAttribute
 {
     private static readonly Lazy<string?> SkipReason = new(Probe);

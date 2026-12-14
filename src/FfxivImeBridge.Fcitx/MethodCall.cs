@@ -2,7 +2,6 @@ using Tmds.DBus.Protocol;
 
 namespace FfxivImeBridge.Fcitx;
 
-/// <summary>The flags every method call this library sends is written with.</summary>
 internal static class MethodCall
 {
     /// <summary>

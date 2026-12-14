@@ -5,31 +5,20 @@ using FfxivImeBridge.Capture;
 
 namespace FfxivImeBridge;
 
-/// <summary>
-/// The settings window: the cog on Dalamud's plugin page, bare
-/// <c>/imebridge</c> and <c>/imebridge config</c>. Every control writes the
-/// <see cref="Configuration"/> and saves at once; Forwarding goes through the
-/// <see cref="Bridge"/> like the chord and the command do. On Windows proper
-/// (not Wine) nothing is hooked, so there is no capture and the window only
-/// explains that the plugin does nothing there. Main thread.
-/// </summary>
 [GameEdge]
 internal sealed class SettingsWindow : Window
 {
     private const float FontSizeMin = 8f;
     private const float FontSizeMax = 48f;
 
-    /// <summary>What the slider starts at when "match" is unchecked: about the chat box's own size.</summary>
     private const float FontSizeFirstOverride = 16f;
 
-    /// <summary>Where the help text wraps, in font heights: the window auto-resizes, so it needs a fixed width.</summary>
     private const float WrapWidthInFontHeights = 28f;
 
     private readonly Bridge bridge;
     private readonly KeyboardCapture? capture;
     private readonly ConfigStore config;
 
-    /// <param name="capture">The message-pump hook, or null on Windows proper where nothing is hooked: the window then has nothing to set.</param>
     public SettingsWindow(Bridge bridge, KeyboardCapture? capture, ConfigStore config)
         : base(Strings.SettingsTitle + "###FfxivImeBridgeSettings")
     {
@@ -123,7 +112,6 @@ internal sealed class SettingsWindow : Window
         }
         ImGui.TextDisabled(Strings.ToggleKeyNeedsModifier);
 
-        // Unchecking the last modifier is refused: a bare key can never be the chord (ADR-0004).
         if (changed && modifiers != ChordModifiers.None)
             SetToggleKey(Current.ToggleKey with { Modifiers = modifiers });
     }
@@ -137,11 +125,6 @@ internal sealed class SettingsWindow : Window
         return true;
     }
 
-    /// <summary>
-    /// The pressed key's scancode with the modifiers held at it, else the
-    /// checkboxes', else the default's — the chord never leaves here unbound
-    /// (ADR-0004). Escape (null) leaves the chord alone.
-    /// </summary>
     private void OnToggleKeyCaptured(ToggleKey? pressed)
     {
         if (pressed is not { } key)
@@ -176,7 +159,7 @@ internal sealed class SettingsWindow : Window
         if (ImGui.SliderFloat(Strings.FontSizeSlider, ref size, FontSizeMin, FontSizeMax, "%.0f"))
             Current.FontSizeOverride = size;
         if (ImGui.IsItemDeactivatedAfterEdit())
-            config.Save(); // once per drag, not once per frame
+            config.Save();
     }
 
     private void DrawIndicator()

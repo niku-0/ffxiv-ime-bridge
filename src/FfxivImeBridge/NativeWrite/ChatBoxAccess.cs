@@ -7,42 +7,29 @@ using FfxivImeBridge.Rendering;
 namespace FfxivImeBridge.NativeWrite;
 
 /// <summary>
-/// Reads and writes the ChatLog addon's text input through FFXIVClientStructs.
-/// Main thread only. The cursor is in code points and live on both the
-/// component and the input module; what each field touched means was measured
-/// in-game
-/// (<c>v0.1.2:.scratch/ffxiv-ime-bridge/issues/04-native-buffer-settext-cursor.md</c>).
+/// The cursor is in code points and live on both the component and the input module; each field's meaning was measured in-game (v0.1.2:.scratch/ffxiv-ime-bridge/issues/04-native-buffer-settext-cursor.md).
 /// </summary>
 [GameEdge]
 internal static unsafe class ChatBoxAccess
 {
-    /// <summary><c>AddonChatLog.TextInput</c>: the Chat Box, focused or not. Null while the addon is not loaded.</summary>
     public static AtkComponentTextInput* Find(IGameGui gui)
     {
         var addon = gui.GetAddonByName<AddonChatLog>(FocusSnapshot.ChatLogAddon);
         return addon == null ? null : addon->TextInput;
     }
 
-    /// <summary>The Chat Box holds no text (Slash Bypass starts on a <c>/</c> here). False while the addon is not loaded.</summary>
     public static bool IsEmpty(IGameGui gui)
     {
         var input = Find(gui);
         return input != null && input->RawString.AsSpan().IsEmpty;
     }
 
-    /// <summary>The Chat Box's text node on screen (the Indicator's fallback anchor), or null while the addon is not loaded.</summary>
     public static ScreenBox? TextNodeBox(IGameGui gui)
     {
         var input = Find(gui);
         return input == null || input->AtkTextNode == null ? null : Box(&input->AtkTextNode->AtkResNode);
     }
 
-    /// <summary>
-    /// The channel label (<c>Say</c>, <c>Party</c>, …) at the top-left of the
-    /// input frame, whose leading gap the game's own input-mode badge occupies:
-    /// the Indicator takes its vertical place, size and colours. Null while the
-    /// addon is not loaded or the node is missing.
-    /// </summary>
     public static ChannelLabel? ChannelLabel(IGameGui gui)
     {
         var addon = gui.GetAddonByName<AddonChatLog>(FocusSnapshot.ChatLogAddon);
@@ -58,7 +45,6 @@ internal static unsafe class ChatBoxAccess
         );
     }
 
-    /// <summary>The text input's font and IME colours, or null while the addon is not loaded.</summary>
     public static ChatBoxStyle? Style(IGameGui gui)
     {
         var input = Find(gui);
@@ -79,14 +65,6 @@ internal static unsafe class ChatBoxAccess
         );
     }
 
-    /// <summary>
-    /// The Cursor on screen, for the Preedit: the input's own cursor node
-    /// (exact, follows horizontal scrolling), else the text node's left edge
-    /// plus the drawn width of the text before the cursor (drifts once the text
-    /// scrolls). The text line's top is the text node's, which the Preedit's
-    /// baseline follows; the cursor node's when there is no text node. Null
-    /// while the addon is not loaded or neither node exists.
-    /// </summary>
     public static CursorAnchor? CursorAnchor(IGameGui gui)
     {
         var input = Find(gui);
@@ -109,14 +87,12 @@ internal static unsafe class ChatBoxAccess
         return new CursorAnchor(node->ScreenX + MeasureWidth(text, raw[..offset]), node->ScreenY, node->ScreenY);
     }
 
-    /// <summary>The live cursor index in code points: the module's while the Chat Box is its target, else the component's.</summary>
     private static CodePointIndex? CursorIndexOf(AtkComponentTextInput* input)
     {
         var module = Module();
         return CursorIndex.Live(IsModuleTarget(module, input), module->CursorPos, input->CursorPos);
     }
 
-    /// <summary>The node's own scale times every ancestor's: what its drawn height is in screen pixels per unit of <c>Height</c>.</summary>
     private static float AccumulatedScaleY(AtkResNode* node)
     {
         var scale = 1f;
@@ -125,7 +101,6 @@ internal static unsafe class ChatBoxAccess
         return scale;
     }
 
-    /// <summary>What a Native Write needs and nothing more: the raw text, the Cursor and the limits.</summary>
     public static ChatBoxText ReadText(AtkComponentTextInput* input)
     {
         var data = input->ComponentTextData;
@@ -142,7 +117,6 @@ internal static unsafe class ChatBoxAccess
         );
     }
 
-    /// <summary>Everything the debug readout shows, or null while the addon is not loaded.</summary>
     public static ChatBoxState? Read(IGameGui gui)
     {
         var input = Find(gui);
@@ -196,8 +170,6 @@ internal static unsafe class ChatBoxAccess
             )
         );
 
-        // Cursor x = text node's left edge + the drawn width of the text before the cursor,
-        // for the debug tab's blue marker: how CursorAnchor places the Preedit without a cursor node.
         if (textNode is { } box && state.CursorByteOffset is { } offset)
         {
             try
@@ -274,11 +246,6 @@ internal static unsafe class ChatBoxAccess
         input->UpdateTextSelection(&info);
     }
 
-    /// <summary>
-    /// Sets the cursor index (collapsing any selection) on the component and, if
-    /// the Chat Box is the module's target, on the module's editing state too.
-    /// Both hold past the next frame.
-    /// </summary>
     public static void SetCursor(AtkComponentTextInput* input, CodePointIndex index)
     {
         input->CursorPos = index.Value;
@@ -296,11 +263,9 @@ internal static unsafe class ChatBoxAccess
 
     public static string Describe(Exception ex) => ex.GetType().Name + ": " + ex.Message;
 
-    /// <summary>The module's editing state (cursor, selection) is live for the input it targets.</summary>
     private static bool IsModuleTarget(AtkTextInput* module, AtkComponentTextInput* input) =>
         module->TargetTextInputEventInterface == &input->AtkTextInputEventInterface;
 
-    /// <summary>The input module's editing state: cursor, selection and the text split around them for whichever input it targets.</summary>
     private static AtkTextInput* Module()
     {
         var atk = RaptureAtkModule.Instance();

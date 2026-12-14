@@ -21,7 +21,7 @@ public sealed class SessionBusAddressTests
         var address = SessionBusAddress.Parse("unix:path=/tmp/dbus-XyZ,guid=0123456789abcdef0123456789abcdef;tcp:host=localhost,port=1234");
 
         Assert.Equal("/tmp/dbus-XyZ", address.UnixPath);
-        Assert.Null(address.UnixUserId); // not a /run/user/<uid>/ path: the caller has to supply the uid
+        Assert.Null(address.UnixUserId);
     }
 
     [Fact]

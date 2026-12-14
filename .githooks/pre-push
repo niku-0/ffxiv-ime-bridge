@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Refuses to publish a commit or annotated tag whose date is not in UTC, since a pushed date
-# shows its author's time zone. Reads only what the remote does not hold yet: the commits above
-# the remote's tip for that ref, as git push reads it. A new ref falls back on the remote's
-# tracking refs, which can be stale, so they are not trusted when the tip is known.
+# a new ref falls back on tracking refs, which can be stale
 set -euo pipefail
 
 remote=$1

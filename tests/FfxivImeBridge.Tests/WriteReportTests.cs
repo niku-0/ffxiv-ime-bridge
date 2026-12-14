@@ -4,11 +4,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Tests;
 
-/// <summary>
-/// The report is logged twice: <see cref="WriteReport.Summary"/> at
-/// Information, which is on for everyone, and <see cref="WriteReport.ToString"/>
-/// at Debug. Only the second may name what the user typed (ticket 18).
-/// </summary>
 public sealed class WriteReportTests
 {
     private const string Draft = "/tell Someone@World ";
@@ -68,9 +63,9 @@ public sealed class WriteReportTests
     {
         var report = Written(committed);
 
-        Assert.Equal(Committed, report.Committed.Reveal()); // the controls are gone; the kana are not
+        Assert.Equal(Committed, report.Committed.Reveal());
         Assert.Contains($"text {expected}", report.Summary, StringComparison.Ordinal);
-        Assert.Contains("InsertText at byte 20", report.Summary, StringComparison.Ordinal); // measured against what went in
+        Assert.Contains("InsertText at byte 20", report.Summary, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -80,7 +75,7 @@ public sealed class WriteReportTests
         var report = new WriteReport.Refused(new UserText(Committed), plan, FiveHundredBytes);
 
         Assert.DoesNotContain(Committed, report.Summary, StringComparison.Ordinal);
-        Assert.DoesNotContain(Committed, report.Detail, StringComparison.Ordinal); // the Warning line and the chat line are the Detail
+        Assert.DoesNotContain(Committed, report.Detail, StringComparison.Ordinal);
         Assert.Contains("over the limit of 500 bytes", report.Detail, StringComparison.Ordinal);
     }
 

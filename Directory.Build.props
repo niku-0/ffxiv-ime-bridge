@@ -2,7 +2,6 @@
   <PropertyGroup>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- Pinned, not latest: a newer SDK must not switch on language or analyzer changes silently (global.json pins the SDK). -->
     <LangVersion>14</LangVersion>
     <AnalysisLevel>10.0</AnalysisLevel>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -10,27 +9,22 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <!-- Runs the IDE-only rules (IDE0010, IDE0072) during the build, so their severities in .editorconfig fail it. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <!-- The compiler checks each doc comment's crefs (CS1574) and param names (CS1572) as errors. The XML itself stays in obj/,
-         out of the output and so out of latest.zip. CS1591 (missing comment) and CS1573 (param without a doc) stay off. -->
+    <!-- GenerateDocumentationFile turns on the cref and param checks, and IDE0005 needs it -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <CopyDocumentationFileToOutputDirectory>false</CopyDocumentationFileToOutputDirectory>
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
 
   <PropertyGroup>
-    <!-- CSharpier formats the sources on every build, and CI only checks them, so unformatted code fails CI and never reaches main.
-         The package defaults to checking in Release, which would make a local release build refuse to format; this pins both. -->
+    <!-- CSharpier.MsBuild defaults to checking in Release -->
     <CSharpier_Check Condition="'$(CI)' == 'true'">true</CSharpier_Check>
     <CSharpier_Check Condition="'$(CI)' != 'true'">false</CSharpier_Check>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The formatter's rules are in .csharpierrc.yaml; the version is pinned here and in dotnet-tools.json. -->
     <PackageReference Include="CSharpier.MsBuild" Version="1.4.3" PrivateAssets="all" />
-    <!-- ADR-0001: the banned symbols and their reasons are in BannedSymbols.txt. -->
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="4.14.0" PrivateAssets="all" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
-    <!-- FFIB0006 reads the allowed edges between areas from this file. -->
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)AreaDependencies.txt" />
   </ItemGroup>
 </Project>

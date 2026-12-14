@@ -2,7 +2,6 @@ using FfxivImeBridge.Capture;
 
 namespace FfxivImeBridge.Tests;
 
-/// <summary>Builds keyboard messages the way Windows packs them, for the gate and parser tests.</summary>
 internal static class Messages
 {
     // lParam layout for keyboard messages: bits 0-15 repeat count, 16-23 scancode,

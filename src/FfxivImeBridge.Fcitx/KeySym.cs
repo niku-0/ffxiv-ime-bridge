@@ -1,9 +1,7 @@
 namespace FfxivImeBridge.Fcitx;
 
 /// <summary>
-/// X11 keysym values fcitx5 expects in <c>ProcessKeyEvent</c>. Only the keys a
-/// chat box can produce are listed; printable characters go through
-/// <see cref="FromCodePoint"/>.
+/// Printable characters go through FromCodePoint.
 /// </summary>
 public readonly record struct KeySym : IFormattable
 {
@@ -17,7 +15,6 @@ public readonly record struct KeySym : IFormattable
 
     public override string ToString() => $"0x{Value:X}";
 
-    /// <summary>A format string formats the value, so <c>{x:X2}</c> prints hex; with none the text is <c>ToString()</c>'s.</summary>
     string IFormattable.ToString(string? format, IFormatProvider? formatProvider) => format is null ? ToString() : Value.ToString(format, formatProvider);
 
     public static readonly KeySym BackSpace = new(0xff08);

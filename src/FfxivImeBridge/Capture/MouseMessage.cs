@@ -2,7 +2,6 @@ using System.Numerics;
 
 namespace FfxivImeBridge.Capture;
 
-/// <summary>The Win32 mouse window messages (<c>WM_MOUSEFIRST</c>..<c>WM_MOUSELAST</c>).</summary>
 internal static class MouseWindowMessage
 {
     public const uint LButtonDown = 0x0201;
@@ -19,11 +18,9 @@ internal static class MouseWindowMessage
     public const uint XButtonUp = 0x020C;
     public const uint XButtonDblClk = 0x020D;
 
-    /// <summary>What the hook hands the <see cref="MouseGate"/>: the buttons and the wheel. Never a move, nor the horizontal wheel.</summary>
     public static bool IsFiltered(uint message) => message is >= LButtonDown and <= XButtonDblClk;
 }
 
-/// <summary>The X buttons are one to the gate: which of the two is in the high word of <c>wParam</c> and does not matter.</summary>
 internal enum MouseButton
 {
     Left,
@@ -32,15 +29,6 @@ internal enum MouseButton
     X,
 }
 
-/// <summary>
-/// A mouse message as the game's message pump sees it, with its point in
-/// client pixels — the overlay's coordinates — as one of its kinds:
-/// <see cref="Press"/> or <see cref="Release"/> (with a <see cref="MouseButton"/>),
-/// <see cref="Wheel"/> (with its travel) or <see cref="NotMouse"/>. A button
-/// message's point is <c>lParam</c>'s; the wheel's is in screen pixels on the
-/// wire and the hook converts it (<see cref="PointOf"/> only unpacks).
-/// Closed: <see cref="Match{T}"/> has one function per kind. Pure: no Win32 calls.
-/// </summary>
 internal abstract record MouseMessage
 {
     private MouseMessage(uint message, Vector2 point)
@@ -52,7 +40,6 @@ internal abstract record MouseMessage
     public uint Message { get; }
     public Vector2 Point { get; }
 
-    /// <summary>Decodes the raw message into its kind.</summary>
     public static MouseMessage Of(uint message, nuint wParam, Vector2 point) =>
         message switch
         {
@@ -70,10 +57,8 @@ internal abstract record MouseMessage
 
     public abstract T Match<T>(Func<NotMouse, T> notMouse, Func<Press, T> press, Func<Release, T> release, Func<Wheel, T> wheel);
 
-    /// <summary>The signed x and y words a mouse message's <c>lParam</c> packs.</summary>
     public static Vector2 PointOf(nint lParam) => new((short)(lParam & 0xFFFF), (short)((lParam >> 16) & 0xFFFF));
 
-    /// <summary>Not a button or the wheel.</summary>
     public sealed record NotMouse : MouseMessage
     {
         public NotMouse(uint message, Vector2 point)

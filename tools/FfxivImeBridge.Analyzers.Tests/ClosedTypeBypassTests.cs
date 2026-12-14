@@ -2,12 +2,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Analyzers.Tests;
 
-/// <summary>
-/// FFIB0002: outside a closed type's own declaration, no <c>is</c>, <c>as</c>,
-/// cast, type pattern or switch arm names one of its cases. Source: the task
-/// "Enforce closed types and typed-text logging in the build" and
-/// CODING_STANDARDS.md's closed-type paragraph.
-/// </summary>
 public class ClosedTypeBypassTests
 {
     private const string Plan = """

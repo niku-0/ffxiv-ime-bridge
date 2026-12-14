@@ -4,13 +4,6 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace FfxivImeBridge.Analyzers;
 
-/// <summary>
-/// FFIB0006: a reference from a type in one area to a type in another is allowed only when AreaDependencies.txt, an
-/// AdditionalFiles item, lists that edge with a one-line reason. An area is a namespace below FfxivImeBridge, so the plugin's
-/// are Root, Capture, NativeWrite, Rendering and Session, and the library's are Fcitx and Fcitx.Diagnostics. A broken or
-/// missing file fails the build too, since an empty list would otherwise fail every reference one by one. The <c>[GameEdge]</c>
-/// mark is not a dependency on the area that declares it.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class AreaDependencyAnalyzer : DiagnosticAnalyzer
 {

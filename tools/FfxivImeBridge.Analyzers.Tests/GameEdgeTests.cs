@@ -3,11 +3,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Analyzers.Tests;
 
-/// <summary>
-/// FFIB0005: a type that references Dalamud, FFXIVClientStructs, InteropGenerator or ImGui symbols carries [GameEdge]; a project
-/// that declares no such attribute, like the Fcitx library, cannot reference them. Source: the task "Enforce game-edge and area
-/// boundaries in the build".
-/// </summary>
 public class GameEdgeTests
 {
     private const string Stubs = """

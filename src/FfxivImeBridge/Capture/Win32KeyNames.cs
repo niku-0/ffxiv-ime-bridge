@@ -2,19 +2,10 @@ using System.Runtime.InteropServices;
 
 namespace FfxivImeBridge.Capture;
 
-/// <summary>
-/// What the current layout prints on a set-1 scancode
-/// (<see cref="KeyMessage.Set1ScanCode"/>), for showing a <see cref="ToggleKey"/>
-/// as <c>Alt+§</c> rather than <c>Alt+sc 0x29</c>: <c>MapVirtualKeyW</c>
-/// scancode → virtual key → unshifted character, and for a key that prints
-/// nothing (F5, Home) the name <c>GetKeyNameTextW</c> gives it, told apart
-/// from its numpad twin by the extended bit; null when neither knows the key.
-/// Win32 only, so the settings window calls it on the main thread.
-/// </summary>
 internal static partial class Win32KeyNames
 {
-    private const uint MapScanCodeToVirtualKeyEx = 3; // MAPVK_VSC_TO_VK_EX
-    private const uint MapVirtualKeyToChar = 2; // MAPVK_VK_TO_CHAR
+    private const uint MapScanCodeToVirtualKeyEx = 3;
+    private const uint MapVirtualKeyToChar = 2;
     private const int ExtendedPrefix = 0xE000;
 
     public static string? NameFor(int set1ScanCode)

@@ -7,7 +7,6 @@ using static FfxivImeBridge.Rendering.DrawOp;
 
 namespace FfxivImeBridge.Tests;
 
-/// <summary>The segment → draw-op layout and the candidate list's placement, with a fixed-pitch stand-in for the font: 10 px per char, 20 px lines, the baseline 16 px down.</summary>
 public sealed class CompositionLayoutTests
 {
     private const float CharWidth = 10f;
@@ -16,7 +15,6 @@ public sealed class CompositionLayoutTests
     private static readonly TextMetrics Metrics = new(LineHeight, Ascent, ChatAscent: Ascent, text => text.Length * CharWidth);
     private static readonly Vector2 Screen = new(1000, 800);
 
-    /// <summary>A Cursor in the lower half of the screen, where the Chat Box usually is, with the text node's top 2 px below it as in-game.</summary>
     private static readonly CursorAnchor LowerAnchor = new(X: 100, Y: 700, TextTop: 702);
     private static readonly CursorAnchor UpperAnchor = new(X: 100, Y: 100, TextTop: 102);
 
@@ -52,14 +50,13 @@ public sealed class CompositionLayoutTests
 
         var background = Assert.IsType<Fill>(plan.Ops[0]);
         Assert.Equal(Paint.Background, background.Paint);
-        Assert.Equal(new Rect(100, 702, 50, LineHeight), background.Rect); // the line's top on the text node's, ascents being equal
+        Assert.Equal(new Rect(100, 702, 50, LineHeight), background.Rect);
         Assert.Equal(background.Rect, plan.PreeditBox);
     }
 
     [Fact]
     public void Preedit_baseline_sits_on_the_chat_texts_baseline_whatever_the_overlay_font_size()
     {
-        // A size override: the overlay's font is taller than the chat text (ascent 24 vs 13), so its line starts above the text node.
         var overridden = Metrics with { Ascent = 24f, ChatAscent = 13f };
 
         var plan = Assert.IsType<CompositionPlan.Showing>(
@@ -68,7 +65,7 @@ public sealed class CompositionLayoutTests
 
         var text = Assert.Single(plan.Ops.OfType<Text>());
         Assert.Equal(702 + 13 - 24, text.At.Y);
-        Assert.Equal(702 + 13, text.At.Y + overridden.Ascent); // the chat text's baseline: text node top + its ascent
+        Assert.Equal(702 + 13, text.At.Y + overridden.Ascent);
         Assert.Equal(text.At.Y, plan.PreeditBox.Y);
     }
 
@@ -100,7 +97,7 @@ public sealed class CompositionLayoutTests
         Assert.Equal(new Rect(100, 702, 30, LineHeight), highlight.Rect);
         Assert.True(plan.Ops.IndexOf(highlight) > 0, "the highlight sits over the background");
         Assert.True(plan.Ops.IndexOf(highlight) < plan.Ops.IndexOf(texts[0]), "the highlight sits under its text");
-        Assert.DoesNotContain(plan.Ops.OfType<Line>(), l => l.Paint == Paint.Preedit && l.From.X == 100); // the highlighted segment is not underlined
+        Assert.DoesNotContain(plan.Ops.OfType<Line>(), l => l.Paint == Paint.Preedit && l.From.X == 100);
     }
 
     [Fact]
@@ -117,7 +114,6 @@ public sealed class CompositionLayoutTests
     [Fact]
     public void Preedit_cursor_is_a_bar_at_the_utf8_byte_offset()
     {
-        // か is 3 bytes: a cursor at byte 3 sits after the first character.
         var plan = Showing(Composing(PreeditOf(3, new TextSegment("かき", TextFormat.Underline))), LowerAnchor);
 
         var bar = Assert.Single(plan.Ops.OfType<Line>(), l => l.Paint == Paint.Cursor);
@@ -240,7 +236,7 @@ public sealed class CompositionLayoutTests
         var lastRow = plan.Ops.OfType<Text>().Single(t => t.Value == "1. 化");
         Assert.All(footer, mark => Assert.True(mark.At.Y > lastRow.At.Y, "the marks come after the rows"));
         if (footer.Length > 0)
-            Assert.Single(footer.Select(t => t.At.Y).Distinct()); // one footer line
+            Assert.Single(footer.Select(t => t.At.Y).Distinct());
     }
 
     [Fact]
@@ -334,11 +330,11 @@ public sealed class CompositionLayoutTests
         Assert.Equal(HitZone.Preedit, plan.ZoneAt(new Vector2(preedit.X + 1, preedit.Y + 1)));
         Assert.Equal(HitZone.CandidateBox, plan.ZoneAt(new Vector2(box.X + 1, box.Y + 1)));
         Assert.Equal(HitZone.Outside, plan.ZoneAt(new Vector2(box.Right + 1, box.Y + 1)));
-        Assert.Equal(HitZone.Outside, plan.ZoneAt(new Vector2(box.Right, box.Y))); // edges are exclusive
+        Assert.Equal(HitZone.Outside, plan.ZoneAt(new Vector2(box.Right, box.Y)));
 
         var second = plan.HitRegions.OfType<HitRegion.SelectCandidate>().Single(r => r.Candidate == 1);
         Assert.Equal(second, plan.RegionAt(new Vector2(second.Rect.X, second.Rect.Y + LineHeight / 2)));
-        Assert.Null(plan.RegionAt(new Vector2(box.X + 1, box.Y + 1))); // the padding
+        Assert.Null(plan.RegionAt(new Vector2(box.X + 1, box.Y + 1)));
         Assert.Null(plan.RegionAt(new Vector2(preedit.X + 1, preedit.Y + 1)));
     }
 
@@ -418,7 +414,6 @@ public sealed class CompositionLayoutTests
         var rightEdge = Showing(state, LowerAnchor with { X = 990 });
         Assert.Equal(Screen.X, rightEdge.CandidateBox!.Value.Right);
 
-        // Twenty rows do not fit on either side of a Cursor near the middle: just above it the list goes below and is pushed up, just below it the reverse.
         var tall = WithCandidates(
             state,
             CandidateLayout.Vertical,

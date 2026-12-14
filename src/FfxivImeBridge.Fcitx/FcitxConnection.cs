@@ -3,13 +3,7 @@ using Tmds.DBus.Protocol;
 namespace FfxivImeBridge.Fcitx;
 
 /// <summary>
-/// A session-bus connection to fcitx5. Creates <see cref="InputContext"/>s and
-/// exposes the controller calls a client needs (current input method) and
-/// fcitx5's tray icon.
-/// Disposing the connection destroys every input context created on it. A
-/// connection that dies under the client (the bus restarting, the socket
-/// closing) says so once through <see cref="Disconnected"/> and is then only
-/// good for disposing.
+/// Disposing destroys every input context; a dead connection says so once through Disconnected and is then only good for disposing.
 /// </summary>
 public sealed class FcitxConnection : IDisposable
 {
@@ -28,7 +22,7 @@ public sealed class FcitxConnection : IDisposable
                 t =>
                 {
                     if (disposing)
-                        return; // our own Dispose is not a loss
+                        return;
                     Disconnected?.Invoke(
                         t.IsCompletedSuccessfully
                             ? t.Result ?? new IOException("The D-Bus connection closed.")
@@ -63,7 +57,6 @@ public sealed class FcitxConnection : IDisposable
     /// </summary>
     public event Action? TrayIconChanged;
 
-    /// <summary>Connect with explicit transport settings (see <see cref="FcitxConnectionOptions"/>).</summary>
     public static async Task<FcitxConnection> ConnectAsync(FcitxConnectionOptions options, CancellationToken cancellationToken = default)
     {
         var connection = new DBusConnection(options.ToDBusOptions());
@@ -79,7 +72,6 @@ public sealed class FcitxConnection : IDisposable
         return new FcitxConnection(connection);
     }
 
-    /// <summary>Whether fcitx5 currently owns its bus name.</summary>
     internal async Task<bool> IsFcitxAvailableAsync(CancellationToken cancellationToken = default)
     {
         var services = await connection.ListServicesAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -121,7 +113,6 @@ public sealed class FcitxConnection : IDisposable
                     var (had, has) = n.Value;
                     if (had && has)
                     {
-                        // Handed from one connection to another: the old one is gone before the new one is up.
                         FcitxAvailabilityChanged?.Invoke(false);
                         FcitxAvailabilityChanged?.Invoke(true);
                     }
@@ -141,9 +132,7 @@ public sealed class FcitxConnection : IDisposable
     }
 
     /// <summary>
-    /// Subscribe to the tray items' <c>NewIcon</c> and raise
-    /// <see cref="TrayIconChanged"/> for fcitx5's. Only one watch is kept;
-    /// calling again replaces it.
+    /// Only one watch is kept; calling again replaces it.
     /// </summary>
     public async Task WatchTrayIconAsync(CancellationToken cancellationToken = default)
     {
@@ -209,9 +198,7 @@ public sealed class FcitxConnection : IDisposable
     }
 
     /// <summary>
-    /// fcitx5's entry among the tray's registered items; null when there is no
-    /// tray or fcitx5 is not registered with it. Every item is asked for its
-    /// <c>Id</c> at once, so one that never answers holds nothing up.
+    /// Every item is asked for its Id at once, so one that never answers holds nothing up.
     /// </summary>
     private async Task<TrayItem?> FindTrayItemAsync(CancellationToken cancellationToken)
     {
@@ -231,7 +218,7 @@ public sealed class FcitxConnection : IDisposable
         }
         catch (DBusErrorReplyException)
         {
-            return null; // no tray on this desktop
+            return null;
         }
         await foreach (
             var lookup in Task.WhenEach(registered.Select(entry => FcitxOrNullAsync(TrayItem.Parse(entry), cancellationToken))).ConfigureAwait(false)
@@ -252,7 +239,7 @@ public sealed class FcitxConnection : IDisposable
         }
         catch (DBusErrorReplyException)
         {
-            return null; // gone since it registered
+            return null;
         }
     }
 
@@ -274,7 +261,6 @@ public sealed class FcitxConnection : IDisposable
                 : new(registered, Fcitx5Names.StatusNotifierItemDefaultPath);
     }
 
-    /// <summary>fcitx5's <c>InputMethod1.Version</c>.</summary>
     internal Task<uint> GetVersionAsync(CancellationToken cancellationToken = default)
     {
         using var writer = connection.GetMessageWriter();
@@ -330,7 +316,7 @@ public sealed class FcitxConnection : IDisposable
         return context;
     }
 
-    /// <summary>Switch fcitx5's active input method globally. Affects every application, not just this client.</summary>
+    /// <summary>Switches fcitx5's input method globally: every application, not only this client.</summary>
     internal Task SetCurrentInputMethodAsync(string uniqueName, CancellationToken cancellationToken = default)
     {
         using var writer = connection.GetMessageWriter();

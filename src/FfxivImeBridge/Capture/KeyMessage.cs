@@ -3,7 +3,6 @@ using FfxivImeBridge.Fcitx;
 
 namespace FfxivImeBridge.Capture;
 
-/// <summary>The Win32 keyboard window messages (<c>WM_KEYFIRST</c>..<c>WM_KEYLAST</c>).</summary>
 internal static class WindowMessage
 {
     public const uint KeyDown = 0x0100;
@@ -19,10 +18,6 @@ internal static class WindowMessage
     public static bool IsKeyboard(uint message) => message is >= KeyDown and <= UniChar;
 }
 
-/// <summary>
-/// A Win32 virtual-key code, one byte (what <c>WM_KEYDOWN</c> carries in its
-/// wParam). Not a scancode (<see cref="Fcitx.ScanCode"/>) and not a keysym.
-/// </summary>
 internal readonly record struct VirtualKey : IFormattable
 {
     public const int MaxValue = 0xFF;
@@ -38,14 +33,8 @@ internal readonly record struct VirtualKey : IFormattable
 
     public override string ToString() => $"0x{Value:X2}";
 
-    /// <summary>A format string formats the value, so <c>{x:X2}</c> prints hex; with none the text is <c>ToString()</c>'s.</summary>
     string IFormattable.ToString(string? format, IFormatProvider? formatProvider) => format is null ? ToString() : Value.ToString(format, formatProvider);
 
-    /// <summary>
-    /// The virtual-key codes the plugin tells apart, as constants so that a
-    /// <c>switch</c> over <see cref="Value"/> can match them and ranges of them.
-    /// Layout-specific (<c>VK_OEM_*</c>) keys are matched by range where needed.
-    /// </summary>
     public static class Code
     {
         public const int Back = 0x08;
@@ -105,15 +94,6 @@ internal readonly record struct VirtualKey : IFormattable
     }
 }
 
-/// <summary>
-/// A window message as the game's message pump sees it, decoded the way
-/// <c>WM_KEYDOWN</c>/<c>WM_CHAR</c> pack their parameters, as one of its kinds:
-/// <see cref="Key.Down"/>, <see cref="Key.Up"/>, <see cref="Char"/>,
-/// <see cref="SurrogateHalf"/>, <see cref="DeadChar"/> or <see cref="NotKeyboard"/>.
-/// Each kind holds only what it has (a virtual key for a key, a code point for
-/// a char). Closed: <see cref="Match{T}"/> has one function per kind. Pure: no
-/// Win32 calls.
-/// </summary>
 internal abstract record KeyMessage
 {
     private KeyMessage(uint message, nuint wParam, nint lParam)
@@ -127,7 +107,6 @@ internal abstract record KeyMessage
     public nuint WParam { get; }
     public nint LParam { get; }
 
-    /// <summary>Decodes the raw message into its kind.</summary>
     public static KeyMessage Of(uint message, nuint wParam, nint lParam) =>
         message switch
         {
@@ -150,22 +129,17 @@ internal abstract record KeyMessage
         Func<DeadChar, T> deadChar
     );
 
-    /// <summary>PC set-1 scancode, bits 16–23. What <c>KeyCode.FromWindowsScanCode</c> wants.</summary>
     public ScanCode ScanCode => new((int)((LParam >> 16) & 0xFF));
 
     public bool IsExtended => (LParam & (1L << 24)) != 0;
 
     /// <summary>
-    /// The full set-1 scancode: <see cref="ScanCode"/>, with the <c>E0</c> prefix an
-    /// extended key carries (<c>0xE047</c> for Home, <c>0x47</c> for Numpad 7).
-    /// What a <see cref="ToggleKey"/> stores, so the twins are different chords.
+    /// The E0 prefix an extended key carries: 0xE047 for Home, 0x47 for Numpad 7.
     /// </summary>
     public int Set1ScanCode => IsExtended ? 0xE000 | ScanCode.Value : ScanCode.Value;
 
-    /// <summary>Context code: Alt was down when the message was generated.</summary>
     public bool AltHeld => (LParam & (1L << 29)) != 0;
 
-    /// <summary>Not a keyboard message.</summary>
     public sealed record NotKeyboard : KeyMessage
     {
         public NotKeyboard(uint message, nuint wParam, nint lParam)
@@ -181,13 +155,11 @@ internal abstract record KeyMessage
         ) => notKeyboard(this);
     }
 
-    /// <summary>A key-down or key-up message: the key it is about.</summary>
     public abstract record Key : KeyMessage
     {
         private Key(uint message, nuint wParam, nint lParam)
             : base(message, wParam, lParam) { }
 
-        /// <summary>Virtual-key code.</summary>
         public VirtualKey VirtualKey => new((int)(WParam & 0xFF));
 
         public abstract T Match<T>(Func<Down, T> down, Func<Up, T> up);
@@ -197,7 +169,6 @@ internal abstract record KeyMessage
             public Down(uint message, nuint wParam, nint lParam)
                 : base(message, wParam, lParam) { }
 
-            /// <summary>Previous key state was down: auto-repeat.</summary>
             public bool IsRepeat => (LParam & (1L << 30)) != 0;
 
             public override T Match<T>(Func<Down, T> down, Func<Up, T> up) => down(this);
@@ -230,7 +201,6 @@ internal abstract record KeyMessage
         }
     }
 
-    /// <summary><c>WM_CHAR</c>, <c>WM_SYSCHAR</c> or <c>WM_UNICHAR</c>: the layout-translated character a press produced.</summary>
     public sealed record Char : KeyMessage
     {
         public Char(uint message, nuint wParam, nint lParam)
@@ -249,7 +219,6 @@ internal abstract record KeyMessage
         ) => character(this);
     }
 
-    /// <summary>A <c>WM_CHAR</c> carrying half of a UTF-16 surrogate pair.</summary>
     public sealed record SurrogateHalf : KeyMessage
     {
         public SurrogateHalf(uint message, nuint wParam, nint lParam)
@@ -267,7 +236,6 @@ internal abstract record KeyMessage
         ) => surrogateHalf(this);
     }
 
-    /// <summary><c>WM_DEADCHAR</c> or <c>WM_SYSDEADCHAR</c>: an accent waiting for the letter it goes on.</summary>
     public sealed record DeadChar : KeyMessage
     {
         public DeadChar(uint message, nuint wParam, nint lParam)

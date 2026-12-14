@@ -6,11 +6,6 @@ using Xunit;
 
 namespace FfxivImeBridge.CodeShape.Tests;
 
-/// <summary>
-/// Comments in src/ name the decision or the archived ticket behind a line by a path, never by a ticket number or a milestone:
-/// those numbers mean nothing once the archive leaves the working tree. Every cited ADR must exist in the tree, and every
-/// cited archived ticket must exist at the tag that holds it. Reads the source only and runs none of it.
-/// </summary>
 public sealed class CommentReferenceTests
 {
     private static readonly Regex BareReference = new(@"(?i:\bticket)\s+\d+\b|\bM\d+(\.\d+)?\b", RegexOptions.CultureInvariant);
@@ -64,7 +59,6 @@ public sealed class CommentReferenceTests
         return git.ExitCode == 0;
     }
 
-    /// <summary>Every comment in the production source, with its file and line, skipping generated code under obj and bin.</summary>
     private static IEnumerable<(string Where, string Text)> Comments()
     {
         var root = ProductionCode.RepositoryRoot();

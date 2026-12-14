@@ -6,21 +6,11 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace FfxivImeBridge.Analyzers;
 
-/// <summary>
-/// FFIB0001: a parameter, property, field, local or method whose name says it
-/// holds a keysym, keycode, scancode, virtual key, code-point index or byte
-/// offset, but whose type is the bare <c>int</c> or <c>uint</c>. Values that share
-/// a primitive and mean different things get their own types, so that swapping
-/// two no longer compiles. The code fix (<see cref="DomainValueCodeFix"/>)
-/// changes the declared type; <c>dotnet format analyzers</c> applies it across
-/// the repository.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DomainValueAnalyzer : DiagnosticAnalyzer
 {
     public const string DiagnosticId = "FFIB0001";
 
-    /// <summary>Carries the domain's type name to the code fix.</summary>
     public const string TypeNameProperty = "TypeName";
 
     private static readonly DiagnosticDescriptor Rule = new(

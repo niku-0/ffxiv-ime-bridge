@@ -7,11 +7,6 @@ using static FfxivImeBridge.Tests.Messages;
 
 namespace FfxivImeBridge.Tests;
 
-/// <summary>
-/// The Gate over a scripted fcitx5 (ticket 05's seam): which messages are
-/// asked, which are sent, and where each one goes. Everything is the game's
-/// message pump; nothing is Dalamud.
-/// </summary>
 public sealed class KeyboardGateTests
 {
     private const int VkK = 0x4B;
@@ -20,9 +15,9 @@ public sealed class KeyboardGateTests
     private const int VkShift = 0x10;
     private const int VkControl = 0x11;
     private const int VkV = 0x56;
-    private const int VkOem5 = 0xDC; // what Windows calls § on a Nordic layout; the gate matches the scancode, not this
+    private const int VkOem5 = 0xDC;
     private const int ScK = 0x25;
-    private const int ScSection = 0x29; // key left of 1: § on a Nordic layout, ` on US
+    private const int ScSection = 0x29;
 
     private static readonly TimeSpan ShortTimeout = TimeSpan.FromMilliseconds(20);
 
@@ -31,9 +26,9 @@ public sealed class KeyboardGateTests
     private readonly List<string> chat = new();
     private readonly ForwardingSession session;
     private readonly KeyboardGate gate;
-    private ForwardingSession? current; // what the driver would hand the gate as the session, per message
+    private ForwardingSession? current;
     private ToggleKey toggleKey = ToggleKey.Default;
-    private bool chatBoxEmpty = false; // set by the Slash Bypass tests
+    private bool chatBoxEmpty = false;
 
     public KeyboardGateTests()
     {
@@ -46,7 +41,6 @@ public sealed class KeyboardGateTests
 
     private FakeInputContext Fcitx => fcitx.Created[^1];
 
-    /// <summary>Forwarding on, Chat Box focused, fcitx5 answering: the gate acts.</summary>
     private void Activate()
     {
         session.Forwarding = true;
@@ -66,7 +60,7 @@ public sealed class KeyboardGateTests
         Fcitx.Handled = true;
 
         Assert.Equal(GateVerdict.Swallow, Verdict(Down(VkK, ScK)));
-        Assert.Empty(Fcitx.Asked); // provisional: the keysym is only known at the char
+        Assert.Empty(Fcitx.Asked);
         Assert.Equal(GateVerdict.Swallow, Verdict(Char('k', ScK)));
         Assert.Equal([KeyEvents.Char('k') with { Time = Fcitx.Asked[0].Time }], Fcitx.Asked);
         Assert.Equal(GateVerdict.Swallow, Verdict(Up(VkK, ScK)));
@@ -83,7 +77,7 @@ public sealed class KeyboardGateTests
         Assert.Equal(GateVerdict.Pass, Verdict(Char('k', ScK)));
         Assert.Equal(GateVerdict.Pass, Verdict(Up(VkK, ScK)));
         Assert.Single(Fcitx.Asked);
-        Assert.Single(Fcitx.Sent); // the release is still told
+        Assert.Single(Fcitx.Sent);
         Assert.True(Fcitx.Sent[0].IsRelease);
     }
 
@@ -122,7 +116,7 @@ public sealed class KeyboardGateTests
     public void Enter_and_escape_pass_unasked_with_their_chars_while_no_composition_is_active()
     {
         Activate();
-        Fcitx.Handled = true; // would swallow if asked
+        Fcitx.Handled = true;
 
         Assert.Equal(GateVerdict.Pass, Verdict(Down(VkReturn, 0x1C)));
         Assert.Equal(GateVerdict.Pass, Verdict(Char('\r', 0x1C)));
@@ -147,7 +141,7 @@ public sealed class KeyboardGateTests
         Assert.IsType<GateDecision.Keyboard.Asked>(decision);
         Assert.Equal([KeySym.Return], Fcitx.Asked.Select(k => k.KeySym));
         Assert.Equal(GateVerdict.Swallow, Verdict(Char('\r', 0x1C)));
-        Assert.Single(Fcitx.Asked); // the char is never asked at: it follows the keydown
+        Assert.Single(Fcitx.Asked);
         Assert.Equal(GateVerdict.Swallow, Verdict(Up(VkReturn, 0x1C)));
         Assert.Equal([KeySym.Return], Fcitx.Sent.Select(k => k.KeySym));
     }
@@ -155,7 +149,7 @@ public sealed class KeyboardGateTests
     [Fact]
     public void Ctrl_space_is_asked_even_with_no_composition()
     {
-        // fcitx5's trigger key must reach the context (ticket 05 could not switch input methods without it).
+        // fcitx5's trigger key must reach the context.
         Activate();
         Fcitx.Handled = true;
         Verdict(Down(VkControl, 0x1D));
@@ -235,7 +229,6 @@ public sealed class KeyboardGateTests
     [Fact]
     public void Alt_plus_the_toggle_key_reports_toggle_and_is_itself_swallowed_whether_the_gate_acts_or_not()
     {
-        // Forwarding is the session's to flip; the gate only names the chord and eats it.
         var gateAlone = new KeyboardGate(keyState, () => false);
         keyState.Modifiers = new Modifiers { Alt = true };
 
@@ -249,7 +242,6 @@ public sealed class KeyboardGateTests
         var acting = Decide(SysDown(VkOem5, ScSection), chatBoxFocused: true);
         Assert.Equal((GateVerdict.Swallow, KeyboardRule.Toggle), (acting.Verdict, acting.Rule));
         Assert.Equal(GateVerdict.Swallow, Verdict(SysChar('§', ScSection)));
-        // Alt may be released first, in which case the key up is a plain WM_KEYUP.
         keyState.Modifiers = default;
         Assert.Equal(GateVerdict.Swallow, Verdict(Up(VkOem5, ScSection)));
         Assert.Empty(Fcitx.Asked);
@@ -258,7 +250,6 @@ public sealed class KeyboardGateTests
     [Fact]
     public void Holding_the_toggle_key_does_not_report_toggle_again()
     {
-        // KeyboardRule.Toggle is what KeyboardCapture flips Forwarding on: once per hold.
         keyState.Modifiers = new Modifiers { Alt = true };
 
         Assert.Equal(KeyboardRule.Toggle, Rule(SysDown(VkOem5, ScSection)));
@@ -276,7 +267,6 @@ public sealed class KeyboardGateTests
     [InlineData(false)]
     public void The_toggle_key_held_while_alt_is_let_go_and_pressed_again_stays_the_chord_until_its_release(bool forwarding)
     {
-        // Under Mozc's jp layout scancode 0x29 is Hankaku/Zenkaku: a plain § asked would flip Mozc to direct input.
         Activate();
         session.Forwarding = forwarding;
         Fcitx.Handled = true;
@@ -300,16 +290,7 @@ public sealed class KeyboardGateTests
     {
         keyState.Modifiers = new Modifiers { Alt = true };
 
-        Assert.Equal(
-            KeyboardRule.Toggle,
-            Rule(
-                SysDown(
-                    0xC0 /* VK_OEM_3, US ` */
-                    ,
-                    ScSection
-                )
-            )
-        );
+        Assert.Equal(KeyboardRule.Toggle, Rule(SysDown(0xC0, ScSection)));
     }
 
     [Fact]
@@ -319,8 +300,6 @@ public sealed class KeyboardGateTests
 
         Assert.Equal(GateVerdict.Pass, Verdict(SysDown(VkOem5, ScSection), chatBoxFocused: false));
     }
-
-    // --- The Toggle Key from config (ticket 12) ---
 
     private const int VkJ = 0x4A;
     private const int ScJ = 0x24;
@@ -332,16 +311,7 @@ public sealed class KeyboardGateTests
 
         keyState.Modifiers = new Modifiers { Ctrl = true };
         Assert.Equal(KeyboardRule.Toggle, Rule(Down(VkJ, ScJ)));
-        Assert.Equal(
-            GateVerdict.Swallow,
-            Verdict(
-                Char(
-                    0x0A /* ^J */
-                    ,
-                    ScJ
-                )
-            )
-        );
+        Assert.Equal(GateVerdict.Swallow, Verdict(Char(0x0A, ScJ)));
         Assert.Equal(GateVerdict.Swallow, Verdict(Up(VkJ, ScJ)));
 
         keyState.Modifiers = new Modifiers { Alt = true };
@@ -383,7 +353,6 @@ public sealed class KeyboardGateTests
     [Fact]
     public void The_chord_with_an_extra_modifier_held_is_not_the_toggle()
     {
-        // Alt+§ bound; Ctrl+Alt+§ pressed: an ordinary chord for the gate (asked while it acts).
         Activate();
         Fcitx.Handled = false;
         keyState.Modifiers = new Modifiers { Ctrl = true, Alt = true };
@@ -406,7 +375,7 @@ public sealed class KeyboardGateTests
 
     private const int VkHome = 0x24;
     private const int VkNumpad7 = 0x67;
-    private const int ScNumpad7 = 0x47; // Home is the same scancode with the extended bit: E0 47 in set 1
+    private const int ScNumpad7 = 0x47;
 
     [Fact]
     public void An_extended_key_is_a_different_chord_from_its_numpad_twin_and_is_captured_as_such()
@@ -435,8 +404,6 @@ public sealed class KeyboardGateTests
         Assert.Equal("unbound", new ToggleKey(ChordModifiers.None, ScJ).Describe(_ => "J"));
     }
 
-    // --- Capturing a new Toggle Key ("Press a key") ---
-
     [Fact]
     public void Capture_returns_the_next_non_modifier_keydown_with_the_modifiers_held_and_swallows_that_key_whole()
     {
@@ -451,7 +418,7 @@ public sealed class KeyboardGateTests
         });
         Assert.True(gate.Capturing);
 
-        Assert.Equal(GateVerdict.Pass, Verdict(Down(VkControl, 0x1D))); // a modifier is not the key
+        Assert.Equal(GateVerdict.Pass, Verdict(Down(VkControl, 0x1D)));
         Assert.Null(captured);
         Assert.True(gate.Capturing);
         keyState.Modifiers = new Modifiers { Ctrl = true };
@@ -462,11 +429,11 @@ public sealed class KeyboardGateTests
         Assert.False(gate.Capturing);
         Assert.Equal(GateVerdict.Swallow, Verdict(Char(0x0A, ScJ)));
         Assert.Equal(GateVerdict.Swallow, Verdict(Up(VkJ, ScJ)));
-        Assert.Empty(Fcitx.Asked); // the captured key never reaches fcitx5
+        Assert.Empty(Fcitx.Asked);
 
         keyState.Modifiers = default;
         Verdict(Up(VkControl, 0x1D));
-        Assert.Equal(GateVerdict.Pass, Verdict(Down(VkK, ScK), chatBoxFocused: false)); // capture is over: an ordinary key again
+        Assert.Equal(GateVerdict.Pass, Verdict(Down(VkK, ScK), chatBoxFocused: false));
         Assert.Equal(1, calls);
     }
 
@@ -541,12 +508,9 @@ public sealed class KeyboardGateTests
         Assert.Equal([0x00A7u], Fcitx.Asked.Select(k => k.KeySym.Value));
     }
 
-    // --- Slash Bypass ---
-
-    private const int VkOem2 = 0xBF; // / on US; on a Nordic layout / is Shift+7, the vk does not matter here
+    private const int VkOem2 = 0xBF;
     private const int ScSlash = 0x35;
 
-    /// <summary>One printing key through the gate: keydown, char, release; the char's verdict.</summary>
     private GateDecision.Keyboard Type(char c, int vk, int sc)
     {
         Verdict(Down(vk, sc));
@@ -559,7 +523,7 @@ public sealed class KeyboardGateTests
     public void A_slash_into_an_empty_chat_box_starts_bypass_and_the_command_word_passes_unasked_until_the_space()
     {
         Activate();
-        Fcitx.Handled = true; // Mozc would take every letter
+        Fcitx.Handled = true;
         chatBoxEmpty = true;
 
         var slash = Type('/', VkOem2, ScSlash);
@@ -626,7 +590,6 @@ public sealed class KeyboardGateTests
     [Fact]
     public void The_chat_box_reading_empty_again_ends_bypass()
     {
-        // Backspace over the slash: the box is empty at the next char, which is asked again — unless it is another slash.
         Activate();
         Fcitx.Handled = true;
         chatBoxEmpty = true;
@@ -638,8 +601,6 @@ public sealed class KeyboardGateTests
         Assert.Equal(GateVerdict.Swallow, Type('k', VkK, ScK).Verdict);
         Assert.Equal(GateVerdict.Pass, Type('/', VkOem2, ScSlash).Verdict);
     }
-
-    // --- Dead keys, surrogates, AltGr ---
 
     [Fact]
     public void A_dead_key_is_swallowed_silently_and_the_composed_char_that_follows_is_asked()
@@ -658,16 +619,7 @@ public sealed class KeyboardGateTests
         Assert.Empty(Fcitx.Asked);
 
         Assert.Equal(GateVerdict.Swallow, Verdict(Down(0x41, 0x1E)));
-        Assert.Equal(
-            GateVerdict.Pass,
-            Verdict(
-                Char(
-                    0x00E4 /* ä */
-                    ,
-                    0x1E
-                )
-            )
-        );
+        Assert.Equal(GateVerdict.Pass, Verdict(Char(0x00E4, 0x1E)));
         Assert.Equal([0x00E4u], Fcitx.Asked.Select(k => k.KeySym.Value));
     }
 
@@ -700,7 +652,7 @@ public sealed class KeyboardGateTests
     {
         Activate();
         Fcitx.Handled = false;
-        keyState.Modifiers = new Modifiers { Ctrl = true, Alt = true }; // Windows reports AltGr as Ctrl+Alt
+        keyState.Modifiers = new Modifiers { Ctrl = true, Alt = true };
 
         var down = Decide(Down(0x32, 0x03), chatBoxFocused: true);
         Assert.Equal(KeyClass.Printing, down.Class);
@@ -710,8 +662,6 @@ public sealed class KeyboardGateTests
         Assert.Equal((uint)'@', Fcitx.Asked.Single().KeySym.Value);
         Assert.Equal(KeyState.Ctrl | KeyState.Alt, Fcitx.Asked.Single().State);
     }
-
-    // --- Pairing invariants (M0.3), now under fcitx5's answers ---
 
     [Fact]
     public void Passes_everything_while_forwarding_is_off()
@@ -758,12 +708,10 @@ public sealed class KeyboardGateTests
         Fcitx.Handled = true;
 
         Type('k', VkK, ScK);
-        // Enter passes unasked, and so does the '\r' it produces, even though a swallowed 'k' came earlier.
         Assert.Equal(GateVerdict.Pass, Verdict(Down(VkReturn, 0x1C)));
         Assert.Equal(GateVerdict.Pass, Verdict(Char('\r', 0x1C)));
         Verdict(Up(VkReturn, 0x1C));
 
-        // A char with no press at all (e.g. injected) passes.
         Assert.Equal(GateVerdict.Pass, Verdict(Char('x', 0)));
     }
 
@@ -779,16 +727,7 @@ public sealed class KeyboardGateTests
         Assert.Equal(GateVerdict.Pass, down.Verdict);
         Assert.Equal(KeyClass.Fixed, down.Class);
         Assert.IsType<GateDecision.Keyboard.Asked>(down);
-        Assert.Equal(
-            GateVerdict.Pass,
-            Verdict(
-                Char(
-                    0x16 /* ^V */
-                    ,
-                    0x2F
-                )
-            )
-        );
+        Assert.Equal(GateVerdict.Pass, Verdict(Char(0x16, 0x2F)));
         Assert.Equal(GateVerdict.Pass, Verdict(Up(VkV, 0x2F)));
         Assert.Equal([(uint)'v'], Fcitx.Asked.Select(k => k.KeySym.Value));
     }
@@ -809,7 +748,6 @@ public sealed class KeyboardGateTests
     [Fact]
     public void A_char_arriving_after_forwarding_went_off_is_swallowed_with_its_provisional_press()
     {
-        // The game never saw the keydown; it must not see the char alone.
         Activate();
 
         Verdict(Down(VkK, ScK));
@@ -826,28 +764,17 @@ public sealed class KeyboardGateTests
         Fcitx.Handled = true;
 
         Verdict(Down(VkK, ScK));
-        var mouse = Decide(
-            KeyMessage.Of(
-                0x0200 /* WM_MOUSEMOVE */
-                ,
-                0,
-                0
-            ),
-            chatBoxFocused: true
-        );
+        var mouse = Decide(KeyMessage.Of(0x0200, 0, 0), chatBoxFocused: true);
         Assert.Equal(GateVerdict.Pass, mouse.Verdict);
         Assert.Equal(KeyboardRule.NotKeyboard, mouse.Rule);
         Assert.Equal(GateVerdict.Swallow, Verdict(Char('k', ScK)));
     }
 
     [Theory]
-    [InlineData(false, true)] // Forwarding off
-    [InlineData(true, false)] // typing somewhere that is not the Chat Box
+    [InlineData(false, true)]
+    [InlineData(true, false)]
     public void A_keystroke_the_gate_does_not_act_on_is_not_recorded_anywhere(bool forwarding, bool chatBoxFocused)
     {
-        // What the trace and the Debug log keep is GateDecision.Acted; an
-        // Inactive keystroke leaves no entry, so the ring buffer is never a
-        // keylogger of mail, the FC board or a tell elsewhere (ticket 18).
         Activate();
         session.Forwarding = forwarding;
 
@@ -869,7 +796,7 @@ public sealed class KeyboardGateTests
         Assert.True(toggle.Acted);
 
         gate.BeginCapture(_ => { });
-        var captured = Decide(Down(VkK, ScK), chatBoxFocused: false); // "Press a key" catches it wherever focus is
+        var captured = Decide(Down(VkK, ScK), chatBoxFocused: false);
         Assert.Equal(KeyboardRule.Captured, captured.Rule);
         Assert.True(captured.Acted);
     }
@@ -877,7 +804,6 @@ public sealed class KeyboardGateTests
     [Fact]
     public void A_key_held_across_a_session_swap_tells_its_release_to_the_old_session_only()
     {
-        // A Reconnect replaces the session while K is down; fcitx5 behind the new one never heard of the press.
         Activate();
         Fcitx.Handled = true;
         var old = Fcitx;

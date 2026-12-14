@@ -3,11 +3,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Analyzers.Tests;
 
-/// <summary>
-/// FFIB0006: a reference from a type in one area to a type in another is allowed only when AreaDependencies.txt lists the edge
-/// with a one-line reason. Source: the task "Enforce game-edge and area boundaries in the build", which freezes the edges the
-/// code had and marks its two-way pairs as kept.
-/// </summary>
 public class AreaDependencyTests
 {
     private const string Types = """

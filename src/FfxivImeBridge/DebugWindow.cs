@@ -10,7 +10,6 @@ using FfxivImeBridge.Rendering;
 
 namespace FfxivImeBridge;
 
-/// <summary>The <c>/imebridge debug</c> window: the Transport Ladder, the keyboard Gate with the composition snapshot, and the Chat Box with the last Native Write and the Preedit's placement.</summary>
 [GameEdge]
 internal sealed class DebugWindow : Window
 {
@@ -22,7 +21,6 @@ internal sealed class DebugWindow : Window
     private readonly ProbeRunner probe;
     private readonly Bridge bridge;
 
-    /// <summary>Null on Windows proper, where nothing is hooked; the Keyboard tab then says so and the Transport tab carries the answer.</summary>
     private readonly KeyboardCapture? capture;
     private readonly NativeWriter writer;
     private readonly CompositionOverlay overlay;
@@ -70,7 +68,6 @@ internal sealed class DebugWindow : Window
         if (ImGui.Button(probe.IsRunning ? "Running…" : "Run the transport ladder again"))
             probe.Start();
         ImGui.SameLine();
-        // From the steps, not the report: a crashed climb has a "crash" step but no report. Never mid-climb, whose steps would read as a pass.
         using (ImRaii.Disabled(probe.IsRunning || probe.Steps.IsEmpty))
         {
             if (ImGui.Button("Copy ladder"))
@@ -102,7 +99,6 @@ internal sealed class DebugWindow : Window
         ImGui.PopTextWrapPos();
     }
 
-    /// <summary>What <b>Copy ladder</b> shortens to <c>~</c>: the game does not see <c>HOME</c> under Wine, which passes the home on as <c>WINEHOMEDIR</c>.</summary>
     private static string? WineHomeDirectory() => ProbeReport.HomeFromWineHomeDir(Environment.GetEnvironmentVariable("WINEHOMEDIR"));
 
     private void DrawKeyboard()
@@ -205,7 +201,6 @@ internal sealed class DebugWindow : Window
             ImGui.TextUnformatted(report.ToString());
     }
 
-    /// <summary>Draws the two derived cursor positions over the game so they can be compared with the real caret.</summary>
     private static void DrawCursorMarkers(ChatBoxState state)
     {
         var draw = ImGui.GetForegroundDrawList();
@@ -225,10 +220,8 @@ internal sealed class DebugWindow : Window
         }
     }
 
-    /// <summary>Where the overlay put the Preedit this frame against the text and cursor nodes, so a remaining offset can be read off.</summary>
     private string PreeditPlacementText() => "preedit: " + (overlay.LastPreedit?.ToString() ?? "not drawn (compose in the Chat Box to place it)");
 
-    /// <summary>The Chat Box tab as plain text: the live readout and the Preedit's placement, then the last Native Write's report, ready to paste into a ticket.</summary>
     private string ChatBoxReadoutText(string readout)
     {
         var sb = new StringBuilder();
@@ -247,7 +240,6 @@ internal sealed class DebugWindow : Window
             ? (bridge.Inert ? "Session: inert (fcitx5 not reachable)" : "Session: connecting…")
             : $"Session: forwarding={(session.Forwarding ? "on" : "off")} degraded={session.Degraded} gate={(session.GateActive ? "active" : "idle")} input method={session.CurrentInputMethod?.UniqueName ?? "-"} tray icon={session.TrayIcon ?? "-"} glyph={session.IndicatorGlyph?.Text ?? "-"}";
 
-    /// <summary>The snapshot the overlay draws: what fcitx5 last sent, so a wrong drawing can be told from a wrong snapshot.</summary>
     private static string CompositionSummary(Session.ForwardingSession? session)
     {
         if (session is null)
@@ -258,7 +250,6 @@ internal sealed class DebugWindow : Window
         return $"Composition: preedit [{segments}] cursor byte={c.Preedit.CursorByteOffset} char={c.Preedit.CursorIndex}; candidates [{candidates}] selected={c.SelectedCandidate} layout={c.Layout} prev={c.HasPreviousPage} next={c.HasNextPage}; aux up=\"{string.Concat(c.AuxUp.Select(s => s.Text))}\" down=\"{string.Concat(c.AuxDown.Select(s => s.Text))}\"";
     }
 
-    /// <summary>The trace as plain text, headed by the current state, ready to paste into a ticket.</summary>
     private string CaptureTraceText(KeyboardCapture capture, FocusSnapshot focus)
     {
         var sb = new StringBuilder();

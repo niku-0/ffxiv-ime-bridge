@@ -2,7 +2,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Fcitx.Tests;
 
-/// <summary>The keysym, keycode and scancode types: each its own type, and the ones with a range hold to it.</summary>
 public class KeyValueTypeTests
 {
     [Theory]

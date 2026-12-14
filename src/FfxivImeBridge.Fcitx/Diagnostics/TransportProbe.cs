@@ -4,16 +4,6 @@ using System.Runtime.InteropServices;
 
 namespace FfxivImeBridge.Fcitx.Diagnostics;
 
-/// <summary>
-/// Climbs the transport ladder one rung at a time and reports
-/// where it stops: environment → address → raw AF_UNIX socket → connect →
-/// D-Bus authentication → fcitx5 present → input context → focus → input
-/// method → key → preedit → client-side UI. Each rung is a separate step so
-/// that a failure inside Wine names the exact call that broke (socket
-/// creation, connect, or auth), which is what decides whether the plugin
-/// needs a helper process. The rungs from "input-method" on are about
-/// fcitx5's setup (is Mozc there?), not about the transport.
-/// </summary>
 public static class TransportProbe
 {
     internal const string PreeditRung = "preedit";
@@ -30,7 +20,6 @@ public static class TransportProbe
         return new ProbeReport(run.Steps.ToImmutableArray(), run.AuthenticatedWith);
     }
 
-    /// <summary>One climb: the rungs in order, plus the connection and context they build up.</summary>
     private sealed class Ladder
     {
         private readonly ProbeSettings settings;
@@ -40,7 +29,6 @@ public static class TransportProbe
 
         public List<ProbeStep> Steps { get; } = new();
 
-        /// <summary>Set once "authenticate" passes: the options a live connection can reuse.</summary>
         public FcitxConnectionOptions? AuthenticatedWith { get; private set; }
 
         private SessionBusAddress? address;
@@ -164,7 +152,6 @@ public static class TransportProbe
             return $"AF_UNIX stream socket created (handle {socket.Handle})";
         }
 
-        /// <summary>Connect without any D-Bus on top, trying the Linux spelling of the path and then Wine's.</summary>
         private async Task<string> ConnectRawAsync(CancellationToken ct)
         {
             var failures = new List<string>();
@@ -218,7 +205,6 @@ public static class TransportProbe
             return $"focused; input method {current.UniqueName}";
         }
 
-        /// <summary>Transport is proven by now; this rung fails only when the wanted input method is missing or not in the group.</summary>
         private async Task<string> SwitchInputMethodAsync(CancellationToken ct)
         {
             var current = context!.CurrentInputMethod!.UniqueName;
@@ -241,7 +227,7 @@ public static class TransportProbe
             return $"{current} → {settings.InputMethod}";
         }
 
-        private static readonly KeyCode KeyCodeOfK = new(37 + 8); // X keycode of K: evdev 37, plus 8
+        private static readonly KeyCode KeyCodeOfK = new(37 + 8);
 
         private async Task<string> KeyAsync(CancellationToken ct)
         {
@@ -283,7 +269,7 @@ public static class TransportProbe
             }
             catch (Exception)
             {
-                // Best effort: the report is about the ladder, and the bus reaps contexts of dead connections anyway.
+                // The bus reaps the contexts of dead connections.
             }
             finally
             {

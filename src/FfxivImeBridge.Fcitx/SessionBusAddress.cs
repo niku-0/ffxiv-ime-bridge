@@ -14,7 +14,6 @@ internal sealed partial record SessionBusAddress(string Raw, string? UnixPath, u
     /// <summary>The socket path as a Wine process sees the root filesystem: <c>Z:\run\user\1000\bus</c>.</summary>
     public string? WinePath => UnixPath is null ? null : "Z:" + UnixPath.Replace('/', '\\');
 
-    /// <summary>Takes the first <c>unix:path=</c> entry; other transports leave <see cref="UnixPath"/> null. Never throws.</summary>
     public static SessionBusAddress Parse(string address)
     {
         var path = UnixPathPattern().Match(address) is { Success: true } m ? Uri.UnescapeDataString(m.Groups[1].Value) : null;

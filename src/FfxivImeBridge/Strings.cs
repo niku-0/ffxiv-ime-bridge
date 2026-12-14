@@ -1,11 +1,9 @@
 namespace FfxivImeBridge;
 
-/// <summary>Every line the user reads — chat, toasts, the command help and the settings window — in one place. English only in v1.</summary>
 internal static class Strings
 {
     private const string Prefix = "IME Bridge: ";
 
-    // Commands
     public const string CommandHelp =
         "Opens the settings window.\n"
         + "/imebridge toggle [on|off] – turn Forwarding on or off (same as the Toggle Key, Alt+§ by default)\n"
@@ -14,7 +12,6 @@ internal static class Strings
         + "/imebridge probe – test the connection to fcitx5 without changing anything\n"
         + "/imebridge debug – open the debug window";
 
-    // Chat lines and toasts
     public static string ForwardingFlipped(bool on) => Prefix + (on ? "forwarding on" : "forwarding off");
 
     public const string NotReachable = Prefix + "fcitx5 not reachable, disabled";
@@ -34,7 +31,6 @@ internal static class Strings
 
     public static string ProbeResult(string summary) => Prefix + summary;
 
-    // Settings window
     public const string SettingsTitle = "IME Bridge settings";
     public const string WindowsOnly =
         "This plugin only works on Linux, where it connects to the fcitx5 input method. On Windows it stays loaded but does nothing.";
@@ -67,7 +63,6 @@ internal static class Strings
     public const string StartupAlwaysOff = "always off";
     public const string StartupAlwaysOn = "always on";
 
-    // Debug window
     public const string DebugTitle = "IME Bridge debug";
     public const string DebugForwardingLabel = "Forwarding (the Toggle Key in the Chat Box flips it too)";
 }

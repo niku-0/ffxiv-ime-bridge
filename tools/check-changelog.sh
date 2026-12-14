@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Fails unless the manifest's Changelog is written for this release in the format
-# docs/agents/release.md describes. The release workflow runs it too, but only once the tag is public.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

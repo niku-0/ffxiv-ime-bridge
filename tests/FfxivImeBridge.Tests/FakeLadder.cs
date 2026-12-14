@@ -2,7 +2,6 @@ using FfxivImeBridge.Session;
 
 namespace FfxivImeBridge.Tests;
 
-/// <summary>A scripted Transport Ladder: fails until <see cref="Reachable"/>, then opens a session over a fresh <see cref="FakeFcitx"/>; <see cref="Pending"/> holds one attempt open.</summary>
 internal sealed class FakeSessionSource(List<string> chat) : ISessionSource
 {
     public List<(bool Silent, bool Forwarding)> Attempts { get; } = new();
@@ -31,7 +30,6 @@ internal sealed class FakeSessionSource(List<string> chat) : ISessionSource
     }
 }
 
-/// <summary>Stands for the bus connection under a session; only its disposal matters.</summary>
 internal sealed class FakeTransport : IDisposable
 {
     public bool Disposed { get; private set; }
@@ -39,7 +37,6 @@ internal sealed class FakeTransport : IDisposable
     public void Dispose() => Disposed = true;
 }
 
-/// <summary>A clock the test moves.</summary>
 internal sealed class FakeClock : TimeProvider
 {
     private DateTimeOffset now = new(2026, 9, 19, 12, 0, 0, TimeSpan.Zero);

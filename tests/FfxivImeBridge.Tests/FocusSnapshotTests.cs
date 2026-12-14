@@ -14,7 +14,6 @@ public sealed class FocusSnapshotTests
     [Fact]
     public void The_chat_box_is_not_focused_while_the_game_window_is_inactive()
     {
-        // Alt-tab keeps the box's native focus but the session must treat it as lost (ticket 11).
         Assert.False(new FocusSnapshot(TextInputActive: true, OwnerAddon: "ChatLog", UiHidden: false, WindowActive: false).ChatBoxFocused);
     }
 
@@ -27,7 +26,6 @@ public sealed class FocusSnapshotTests
     [Fact]
     public void An_unresolved_owner_is_not_the_chat_box()
     {
-        // The owner walk resolves for every native field tried in-game (ticket 03), so null means "not ChatLog".
         Assert.False(new FocusSnapshot(TextInputActive: true, OwnerAddon: null, UiHidden: false, WindowActive: true).ChatBoxFocused);
     }
 

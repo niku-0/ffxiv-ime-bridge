@@ -4,7 +4,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Tests;
 
-/// <summary>Positions, virtual keys and typed text, each its own type, with the range check where the domain has one.</summary>
 public class DistinctValueTypesTests
 {
     [Fact]

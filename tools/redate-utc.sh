@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Rewrites the commits on the current branch that its upstream does not have yet, so each
-# author and committer date keeps its moment and is written as +0000, as .githooks/pre-push
-# requires. Nothing else changes, and the script checks that before it moves the branch:
-# every new commit has the old one's tree, message, names, moments and byte size, and its
-# parents are the old parents' new commits. The tree at the tip is unchanged, so the checkout
-# needs no update. The commits get new hashes.
 set -euo pipefail
 
 branch=$(git symbolic-ref --quiet --short HEAD) || {
@@ -36,7 +30,6 @@ for commit in $commits; do
     fail "$commit is signed, and a new date would break its signature"
   fi
 
-  # Only header lines change, and only their offsets and parent hashes, which keep their length.
   new=$(git cat-file commit "$commit" | awk -v map="$map" '
     BEGIN { header = 1 }
     header && /^$/ { header = 0 }

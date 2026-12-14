@@ -4,14 +4,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Fcitx.Tests;
 
-/// <summary>
-/// Every method call the library writes carries <see cref="MethodCall.Flags"/>,
-/// so that one made after fcitx5 has left the bus is refused instead of having
-/// <c>dbus-daemon</c> exec <c>fcitx5</c> on the user's desktop (ticket 18).
-/// fcitx5's own name is never used here — the developer's session bus is the
-/// real one: the test starts a private bus with an activatable name of its
-/// own, whose service file runs <c>touch</c>, and looks for the file.
-/// </summary>
 public sealed class NoAutoStartTests
 {
     [PrivateBusFact]
@@ -31,17 +23,15 @@ public sealed class NoAutoStartTests
     [PrivateBusFact]
     public async Task Without_the_flag_the_same_call_starts_the_service()
     {
-        // The control that makes the first test mean something: the service file really is activatable.
         await using var bus = await PrivateBus.StartAsync();
         using var connection = await bus.ConnectAsync();
 
-        await Assert.ThrowsAnyAsync<Exception>(() => bus.CallAsync(connection, MessageFlags.None)); // touch exits without claiming the name
+        await Assert.ThrowsAnyAsync<Exception>(() => bus.CallAsync(connection, MessageFlags.None));
 
         Assert.True(await bus.WasStartedAsync());
     }
 }
 
-/// <summary>A session bus of the test's own, with one activatable name on it.</summary>
 internal sealed class PrivateBus : IAsyncDisposable
 {
     private const string ActivatableName = "org.ffxivimebridge.Startable";
@@ -81,7 +71,6 @@ internal sealed class PrivateBus : IAsyncDisposable
         return connection;
     }
 
-    /// <summary>A method call to the activatable name, written the way the library writes its own but for the flags under test.</summary>
     public Task CallAsync(DBusConnection connection, MessageFlags flags)
     {
         using var writer = connection.GetMessageWriter();
@@ -89,7 +78,6 @@ internal sealed class PrivateBus : IAsyncDisposable
         return connection.CallMethodAsync(writer.CreateMessage()).WaitAsync(Limit);
     }
 
-    /// <summary>Whether the bus exec'd the service file. Waits for it, so that "no" means it never came rather than "not yet".</summary>
     public async Task<bool> WasStartedAsync()
     {
         try
@@ -109,9 +97,7 @@ internal sealed class PrivateBus : IAsyncDisposable
         {
             daemon.Kill(entireProcessTree: true);
         }
-        catch (InvalidOperationException)
-        { /* never started, or already gone */
-        }
+        catch (InvalidOperationException) { }
         await daemon.WaitForExitAsync().WaitAsync(Limit);
         daemon.Dispose();
         if (Directory.Exists(root))
@@ -172,7 +158,6 @@ internal sealed class PrivateBus : IAsyncDisposable
         Environment.GetEnvironmentVariable("PATH")?.Split(':').Select(dir => Path.Combine(dir, name)).FirstOrDefault(File.Exists);
 }
 
-/// <summary>A fact that starts a <c>dbus-daemon</c> of its own, with a <c>touch</c> for it to activate; skipped where there is neither.</summary>
 public sealed class PrivateBusFactAttribute : FactAttribute
 {
     public PrivateBusFactAttribute()

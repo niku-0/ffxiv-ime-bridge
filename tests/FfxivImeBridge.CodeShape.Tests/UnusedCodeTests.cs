@@ -4,37 +4,23 @@ using Xunit;
 
 namespace FfxivImeBridge.CodeShape.Tests;
 
-/// <summary>
-/// Fails on each type or member of the production projects that no production code names. Tests do not count: a member
-/// only a test calls is unused. A public member of the Fcitx library that the plugin and the transport probe reach
-/// neither directly nor through the signature of a member they use is also reported, as internal-only, because the
-/// library's own callers can see it without the public modifier. A positional record's members take the record's accessibility,
-/// so that rule skips them; the record itself is still held to it. Reads source with MSBuildWorkspace and runs nothing.
-/// </summary>
 public sealed class UnusedCodeTests
 {
     private const string FcitxLibrary = "FfxivImeBridge.Fcitx";
     private const string DalamudPluginInterface = "Dalamud.Plugin.IDalamudPlugin";
 
-    /// <summary>Skipped: the protocol mirrors SCR-18 keeps every enum member, whether or not code names it.</summary>
     private const string SkipEnumMember = "enum member: the protocol mirrors SCR-18 keeps";
 
-    /// <summary>Skipped: a [StructLayout] struct's fields are the native layout, which code reads through its size and offsets.</summary>
     private const string SkipStructLayoutField = "field of a [StructLayout] struct: the native layout";
 
-    /// <summary>Skipped: Dalamud constructs the IDalamudPlugin entry point and calls its constructor.</summary>
     private const string SkipDalamudEntryPoint = "IDalamudPlugin entry point and its constructor: Dalamud calls them";
 
-    /// <summary>Skipped: an override or interface implementation is called through its base type or interface.</summary>
     private const string SkipOverrideOrImplementation = "override or interface implementation: called through its base or interface";
 
-    /// <summary>Skipped: a private constructor of an abstract type with derived types is called implicitly by each case.</summary>
     private const string SkipClosedTypeConstructor = "private constructor of a closed type: each case calls it implicitly";
 
-    /// <summary>Skipped: the runtime calls a program's entry point, the top-level statements or a Main method, and its containing type.</summary>
     private const string SkipEntryPoint = "program entry point: the runtime calls it";
 
-    /// <summary>Skipped: compiler-generated record members (Equals, Deconstruct, EqualityContract and the like) have no source.</summary>
     private const string SkipCompilerGenerated = "compiler-generated member: the record synthesizes it";
 
     [Fact]
@@ -96,7 +82,6 @@ public sealed class UnusedCodeTests
         return derived;
     }
 
-    /// <summary>The keys of declarations that some production project names from outside the Fcitx library.</summary>
     private static HashSet<string> UsedOutsideLibrary(ProductionCode code)
     {
         var used = new HashSet<string>();
@@ -111,10 +96,6 @@ public sealed class UnusedCodeTests
         return used;
     }
 
-    /// <summary>
-    /// Types named in the signature of a member that some other production project uses: that project reaches them through
-    /// the signature, so they count as used too, together with the types that contain them.
-    /// </summary>
     private static HashSet<string> SignatureUsedOutsideLibrary(ProductionCode code, HashSet<string> usedOutsideLibrary)
     {
         var reached = new HashSet<string>();
@@ -170,11 +151,6 @@ public sealed class UnusedCodeTests
         return result;
     }
 
-    /// <summary>
-    /// A type is named when a site outside its own declaration names it, or when one of its members is named: a type whose
-    /// extension methods are called is named through them. A declaration does not keep itself alive: a recursive call, or a
-    /// type's uses of itself, do not count.
-    /// </summary>
     private static bool IsNamed(ProductionCode code, ISymbol symbol)
     {
         if (HasSiteOutside(code, symbol))
@@ -187,10 +163,6 @@ public sealed class UnusedCodeTests
 
     private static bool HasSiteOutside(ProductionCode code, ISymbol symbol) => code.SitesOf(symbol).Any(site => !InsideDeclaration(symbol, site));
 
-    /// <summary>
-    /// A primary constructor is declared by its record's header, so its declaring syntax is the whole record: the record's own
-    /// uses of it count as outside uses, and only a type's declaration holds the type's own references.
-    /// </summary>
     private static bool InsideDeclaration(ISymbol symbol, Site site) =>
         symbol.DeclaringSyntaxReferences.Any(reference =>
             reference.SyntaxTree == site.Tree
@@ -210,7 +182,6 @@ public sealed class UnusedCodeTests
             _ => false,
         };
 
-    /// <summary>Reached from outside the library: named there, through a used signature, or through a member of the type that is.</summary>
     private static bool IsUsedElsewhere(ISymbol symbol, HashSet<string> usedOutsideLibrary, HashSet<string> signatureUsed)
     {
         var key = ProductionCode.Key(symbol);
@@ -226,10 +197,6 @@ public sealed class UnusedCodeTests
                 );
     }
 
-    /// <summary>
-    /// A property declared by a record's parameter list, or the record's primary constructor. Narrowing one needs the record's
-    /// own declaration changed, which is a different change from making a member internal.
-    /// </summary>
     private static bool IsPositionalRecordMember(ISymbol symbol) =>
         symbol switch
         {
@@ -253,7 +220,6 @@ public sealed class UnusedCodeTests
         return true;
     }
 
-    /// <summary>Returns the skip rule that exempts the symbol, or null when the rules apply to it.</summary>
     private static string? SkipRule(ISymbol symbol, HashSet<string> derivedTypes)
     {
         if (symbol.IsImplicitlyDeclared)

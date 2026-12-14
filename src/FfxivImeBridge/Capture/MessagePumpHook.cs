@@ -19,10 +19,8 @@ namespace FfxivImeBridge.Capture;
 [GameEdge]
 internal sealed unsafe class MessagePumpHook : IDisposable
 {
-    /// <summary>Called for each keyboard message; return <see langword="true"/> to drop it (the game never sees it).</summary>
     public delegate bool MessageFilter(KeyMessage message);
 
-    /// <summary>Called for each button or wheel message; return <see langword="true"/> to drop it.</summary>
     public delegate bool MouseFilter(MouseMessage message);
 
     private readonly Hook<DispatchMessageWDelegate> hook;

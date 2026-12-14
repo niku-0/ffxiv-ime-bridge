@@ -6,11 +6,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Tests;
 
-/// <summary>
-/// The Forwarding state machine against a fake fcitx5: which calls the Input
-/// Context gets, in what order, as focus, the user's toggle and fcitx5's
-/// presence change. Everything here is the main thread; nothing is Dalamud.
-/// </summary>
 public sealed class ForwardingSessionTests
 {
     private static readonly TimeSpan ShortTimeout = TimeSpan.FromMilliseconds(20);
@@ -30,7 +25,6 @@ public sealed class ForwardingSessionTests
 
     private static Task<bool> Silence() => new TaskCompletionSource<bool>().Task;
 
-    /// <summary>Asks <paramref name="count"/> keys that fcitx5 never answers.</summary>
     private void AskUnanswered(int count, ForwardingSession? on = null)
     {
         for (var i = 0; i < count; i++)
@@ -39,8 +33,6 @@ public sealed class ForwardingSessionTests
             Assert.IsType<KeyAnswer.TimedOut>((on ?? session).Ask(K));
         }
     }
-
-    // --- The waited call (ADR-0002) ---
 
     [Fact]
     public void Three_consecutive_unanswered_asks_degrade_forwarding()
@@ -60,7 +52,7 @@ public sealed class ForwardingSessionTests
     public void An_answer_resets_the_timeout_count()
     {
         AskUnanswered(2);
-        Context.Replies.Enqueue(Task.FromResult(true)); // not a timer: a slow CI runner once let a 1 ms delay outlast the 20 ms timeout
+        Context.Replies.Enqueue(Task.FromResult(true));
         Assert.IsType<KeyAnswer.Consumed>(session.Ask(K));
         AskUnanswered(2);
         Assert.False(session.Degraded);
@@ -89,7 +81,6 @@ public sealed class ForwardingSessionTests
         Assert.Equal(2, Context.Asked.Count);
     }
 
-    /// <summary>fcitx5 left the bus, or the connection died: nothing on the other end to talk to (ticket 18).</summary>
     public static TheoryData<bool> FcitxGone => new() { false, true };
 
     private void LoseFcitx(bool connectionDies)
@@ -179,7 +170,6 @@ public sealed class ForwardingSessionTests
     [Fact]
     public void The_game_window_going_inactive_with_the_box_focused_is_a_focus_loss_and_coming_back_a_gain()
     {
-        // Alt-tab: the box keeps its native focus; the session must still Reset (else Mozc commits on fcitx5's own focus-out) and refocus on return (ticket 11).
         static FocusSnapshot Snapshot(bool boxFocused, bool windowActive) =>
             new(TextInputActive: boxFocused, OwnerAddon: "ChatLog", UiHidden: false, WindowActive: windowActive);
 
@@ -190,7 +180,6 @@ public sealed class ForwardingSessionTests
         session.ObserveFocus(Snapshot(boxFocused: true, windowActive: true).ChatBoxFocused);
         Assert.Equal(["FocusIn", "Reset", "FocusOut", "FocusIn"], Context.Calls);
 
-        // Unfocused box, window away and back: nothing to tell fcitx5.
         session.ObserveFocus(Snapshot(boxFocused: false, windowActive: true).ChatBoxFocused);
         Assert.Equal(["FocusIn", "Reset", "FocusOut", "FocusIn", "Reset", "FocusOut"], Context.Calls);
         Context.Calls.Clear();
@@ -202,10 +191,9 @@ public sealed class ForwardingSessionTests
     [Fact]
     public void Only_the_first_reader_to_see_an_edge_issues_the_call()
     {
-        // The hook and the framework tick both read focus; a key can reach the hook before the tick has seen the gain.
-        session.ObserveFocus(chatBoxFocused: true); // hook
-        session.ObserveFocus(chatBoxFocused: true); // tick, same frame
-        session.ObserveFocus(chatBoxFocused: true); // next tick
+        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(chatBoxFocused: true);
         Assert.Equal(["FocusIn"], Context.Calls);
     }
 
@@ -270,8 +258,8 @@ public sealed class ForwardingSessionTests
     [InlineData("fcitx_mozc_alpha_half", "半", false)]
     [InlineData("fcitx_mozc_alpha_full", "全", false)]
     [InlineData("fcitx_mozc_katakana_half", "ｱ", false)]
-    [InlineData(null, "あ", true)] // no tray icon to read
-    [InlineData("input-keyboard", "あ", true)] // not Mozc's: another program's, lent for a moment
+    [InlineData(null, "あ", true)]
+    [InlineData("input-keyboard", "あ", true)]
     public void Mozcs_glyph_follows_its_mode_by_the_tray_icon(string? trayIcon, string text, bool hiragana)
     {
         var state = hiragana ? IndicatorState.Hiragana : IndicatorState.Letter;
@@ -352,8 +340,8 @@ public sealed class ForwardingSessionTests
     {
         var slow = new TaskCompletionSource<string?>();
         fcitx.TrayIconReplies.Enqueue(slow.Task);
-        session.ObserveFocus(chatBoxFocused: true); // the focus gain's read, still under way
-        fcitx.ChangeTrayIcon("fcitx_mozc_hiragana"); // a later read, answered at once
+        session.ObserveFocus(chatBoxFocused: true);
+        fcitx.ChangeTrayIcon("fcitx_mozc_hiragana");
         session.Tick();
 
         slow.SetResult("fcitx_mozc_direct");
@@ -372,7 +360,7 @@ public sealed class ForwardingSessionTests
 
         fcitx.ChangeTrayIcon("fcitx_mozc_direct");
         session.Tick();
-        Assert.Single(fcitx.TrayIconReplies); // not asked
+        Assert.Single(fcitx.TrayIconReplies);
     }
 
     [Fact]
@@ -386,14 +374,14 @@ public sealed class ForwardingSessionTests
     public void The_composition_snapshot_moves_only_when_taken_on_the_game_thread()
     {
         Context.Compose("か");
-        Assert.True(session.IsComposing); // the context's own state, always fresh
-        Assert.False(session.Composition.IsComposing); // the snapshot, not yet taken
+        Assert.True(session.IsComposing);
+        Assert.False(session.Composition.IsComposing);
 
-        session.TakeSnapshot(); // the hook, right after a waited reply
+        session.TakeSnapshot();
         Assert.Equal("か", session.Composition.Preedit.Text);
 
         Context.StopComposing();
-        session.Tick(); // an out-of-band change reaches the tick
+        session.Tick();
         Assert.False(session.Composition.IsComposing);
     }
 
@@ -419,10 +407,10 @@ public sealed class ForwardingSessionTests
         Assert.True(session.GateActive);
 
         fcitx.Leave();
-        Assert.False(session.Degraded); // not until the tick carries it over
+        Assert.False(session.Degraded);
         session.Tick();
         Assert.True(session.Degraded);
-        Assert.True(session.Forwarding); // the user's choice is kept underneath
+        Assert.True(session.Forwarding);
         Assert.False(session.GateActive);
         Assert.Equal(new IndicatorGlyph(IndicatorState.Degraded, "!"), session.IndicatorGlyph);
         Assert.Equal(["IME Bridge: forwarding on", "IME Bridge: fcitx5 left the bus, forwarding degraded"], chat);
@@ -441,11 +429,9 @@ public sealed class ForwardingSessionTests
         fcitx.Leave();
         session.Tick();
 
-        // Focus lost while fcitx5 is gone: nothing to tell a dead context.
         session.ObserveFocus(chatBoxFocused: false);
         Assert.Equal(["FocusIn"], old.Calls);
 
-        // Back on the bus, but Degraded only lifts on the next Chat Box focus gain.
         fcitx.Return();
         session.Tick();
         Assert.True(session.Degraded);
@@ -457,7 +443,7 @@ public sealed class ForwardingSessionTests
         Assert.Equal(2, fcitx.Created.Count);
         Assert.True(old.Disposed);
         Assert.Equal(["FocusIn"], Context.Calls);
-        Assert.Null(session.CurrentInputMethod); // the new context starts on the keyboard layout; fcitx5 will say
+        Assert.Null(session.CurrentInputMethod);
         Assert.True(session.GateActive);
     }
 
@@ -491,7 +477,7 @@ public sealed class ForwardingSessionTests
         session.Tick();
         Assert.True(session.Degraded);
 
-        session.ObserveFocus(chatBoxFocused: false); // the user clicked away before fcitx5 answered
+        session.ObserveFocus(chatBoxFocused: false);
         var replacement = new FakeInputContext();
         pending.SetResult(replacement);
         session.Tick();
@@ -550,7 +536,7 @@ public sealed class ForwardingSessionTests
         AskUnanswered(3);
         fcitx.Leave();
         session.Tick();
-        Assert.Single(chat); // still one entry into Degraded
+        Assert.Single(chat);
         fcitx.Return();
         session.Tick();
         session.ObserveFocus(chatBoxFocused: false);
@@ -570,8 +556,6 @@ public sealed class ForwardingSessionTests
     [Fact]
     public async Task Disposing_after_fcitx5_left_the_bus_lets_the_context_go_without_destroying_it()
     {
-        // DestroyIC would be a method call to a name nobody owns, and the bus
-        // would start fcitx5 again on the user's desktop (ticket 18).
         session.ObserveFocus(chatBoxFocused: true);
         var old = Context;
         fcitx.Leave();
@@ -620,8 +604,6 @@ public sealed class ForwardingSessionTests
         Assert.False(session.TryTakeCommit(out _));
     }
 
-    // --- ConnectionLost (ticket 13): only a Reconnect lifts it ---
-
     [Fact]
     public void The_connection_dying_degrades_forwarding_with_one_chat_line_and_nothing_is_recreated()
     {
@@ -639,7 +621,6 @@ public sealed class ForwardingSessionTests
         Assert.Equal(new IndicatorGlyph(IndicatorState.Degraded, "!"), session.IndicatorGlyph);
         Assert.Equal(["IME Bridge: forwarding on", "IME Bridge: lost the connection to fcitx5, forwarding degraded"], chat);
 
-        // Focus edges have nothing to tell a dead connection, and fcitx5 "returning" on it means nothing.
         session.ObserveFocus(chatBoxFocused: false);
         fcitx.Return();
         session.Tick();
@@ -663,7 +644,6 @@ public sealed class ForwardingSessionTests
         Assert.True(session.ConnectionLost);
         Assert.Equal(2, chat.Count);
 
-        // And a bus loss reported after the connection is already gone changes nothing.
         fcitx.Leave();
         session.Tick();
         Assert.True(session.ConnectionLost);

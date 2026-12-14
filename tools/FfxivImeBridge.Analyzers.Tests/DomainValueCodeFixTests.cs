@@ -9,14 +9,8 @@ using Verify = Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixVerifier<
 
 namespace FfxivImeBridge.Analyzers.Tests;
 
-/// <summary>
-/// FFIB0001 and its code fix: a declaration that names a keysym, keycode,
-/// scancode, virtual key, code-point index or byte offset but is typed as the
-/// bare number is rewritten to the domain type, and nothing else is.
-/// </summary>
 public class DomainValueCodeFixTests
 {
-    // Stand-ins for the real types: the fix edits syntax and names the type, so it needs only that they exist.
     private const string Types = """
         namespace FfxivImeBridge.Fcitx
         {
@@ -55,7 +49,6 @@ public class DomainValueCodeFixTests
     [Fact]
     public async Task A_uint_that_holds_a_keysym_becomes_a_KeySym_and_a_uint_that_holds_a_keycode_a_KeyCode()
     {
-        // Both are uint: the declared name is what tells them apart.
         await Run(
             """
             namespace FfxivImeBridge.Capture
@@ -128,7 +121,6 @@ public class DomainValueCodeFixTests
     [Fact]
     public async Task A_name_that_only_contains_a_domain_word_or_sits_outside_the_domains_namespace_is_left_alone()
     {
-        // Set1ScanCode keeps its E0 prefix and is stored as an int; the Fcitx library's Preedit.CursorIndex is a UTF-16 index.
         await Run(
             """
             namespace FfxivImeBridge.Fcitx

@@ -3,11 +3,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Fcitx.Tests;
 
-/// <summary>
-/// The connection settings Wine needs: an explicit address, the Linux uid for
-/// <c>AUTH EXTERNAL</c> (Tmds would otherwise present the Windows SID) and no
-/// fd passing. Exercised on the host against the real bus.
-/// </summary>
 public sealed class FcitxConnectionOptionsTests
 {
     private static CancellationToken Timeout => new CancellationTokenSource(TimeSpan.FromSeconds(5)).Token;

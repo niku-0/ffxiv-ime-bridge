@@ -1,14 +1,10 @@
-# Severities for the rules the build enforces. The reasons live in docs/adr/.
 root = true
 
 [*.cs]
-# Every switch over an enum names every member (no silent fall-through to a catch-all).
 dotnet_diagnostic.IDE0010.severity = error
 dotnet_diagnostic.IDE0072.severity = error
 
-# Unused code fails the build, so no agent reads for it: unused private members (IDE0051), private members whose value is
-# never read (IDE0052), unnecessary assignments (IDE0059), unused parameters (IDE0060), unnecessary suppressions (IDE0079)
-# and unused usings (IDE0005, which needs the documentation file that Directory.Build.props generates).
+# IDE0005 needs the documentation file
 dotnet_diagnostic.IDE0051.severity = error
 dotnet_diagnostic.IDE0052.severity = error
 dotnet_diagnostic.IDE0059.severity = error
@@ -16,12 +12,9 @@ dotnet_diagnostic.IDE0060.severity = error
 dotnet_diagnostic.IDE0079.severity = error
 dotnet_diagnostic.IDE0005.severity = error
 
-# ADR-0002: the Fcitx library awaits with ConfigureAwait(false), since its events are raised on the reader thread.
 [src/FfxivImeBridge.Fcitx/**.cs]
 dotnet_diagnostic.CA2007.severity = error
 
-# Layout belongs to CSharpier (.csharpierrc.yaml), so IDE0055 stays off. The rules below lock style choices the code already makes;
-# each is an error, so a deviation fails the build (EnforceCodeStyleInBuild in Directory.Build.props).
 [*.cs]
 dotnet_diagnostic.IDE0161.severity = error
 csharp_style_namespace_declarations = file_scoped:error
@@ -43,8 +36,7 @@ dotnet_style_qualification_for_event = false:error
 dotnet_diagnostic.IDE0065.severity = error
 csharp_using_directive_placement = outside_namespace:error
 
-# Naming: constants and static readonly fields are PascalCase; other private fields are camelCase.
-# A rule takes the first symbol match, so the PascalCase rules come before the camelCase one.
+# a naming rule takes the first symbol match, so PascalCase rules come first
 dotnet_diagnostic.IDE1006.severity = error
 dotnet_naming_symbols.constant_fields.applicable_kinds = field
 dotnet_naming_symbols.constant_fields.applicable_accessibilities = *

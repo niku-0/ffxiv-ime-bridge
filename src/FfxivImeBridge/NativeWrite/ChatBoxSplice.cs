@@ -21,16 +21,6 @@ internal readonly record struct ChatBoxLimits(int MaxChars, int MaxBytes)
         );
 }
 
-/// <summary>
-/// The outcome of planning a Native Write: <see cref="Overflow"/>, where the
-/// counts say by how much the limit would have been exceeded and nothing is to
-/// be written, or one of the placements of the committed text — <see cref="Placed.AtCursor"/>,
-/// <see cref="Placed.AtGameCursor"/>, <see cref="Placed.AppendedAtEnd"/> — each holding only
-/// the fields that placement has. <see cref="Committed"/> is the committed text
-/// as it goes in — what the caller must write, since the plan may have dropped
-/// control characters from what fcitx5 sent. Closed: the private constructor keeps every other
-/// type from calling it (the cases here are the only ones that do), and <see cref="Match{T}"/> has one function per case.
-/// </summary>
 internal abstract record SplicePlan
 {
     private SplicePlan(UserText committed, int controlsDropped)
@@ -49,7 +39,6 @@ internal abstract record SplicePlan
         Func<Placed.AppendedAtEnd, T> appendedAtEnd
     );
 
-    /// <summary>The text would not fit: <see cref="CharsOver"/> and <see cref="BytesOver"/> say by how much, and nothing is written.</summary>
     public sealed record Overflow : SplicePlan
     {
         public Overflow(UserText committed, int controlsDropped, int charsOver, int bytesOver)
@@ -70,7 +59,6 @@ internal abstract record SplicePlan
         ) => overflow(this);
     }
 
-    /// <summary>A plan that is written: where, the Chat Box's resulting text and the index the Cursor ends at.</summary>
     public abstract record Placed : SplicePlan
     {
         private Placed(byte[] text, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped)
@@ -80,7 +68,6 @@ internal abstract record SplicePlan
             CursorIndexAfter = cursorIndexAfter;
         }
 
-        /// <summary>The Chat Box's new text, except at <see cref="AtGameCursor"/>, where it is the unchanged input.</summary>
         public byte[] Text { get; }
 
         public CodePointIndex CursorIndexAfter { get; }
@@ -94,24 +81,16 @@ internal abstract record SplicePlan
 
         public abstract T Match<T>(Func<AtCursor, T> atCursor, Func<AtGameCursor, T> atGameCursor, Func<AppendedAtEnd, T> appendedAtEnd);
 
-        /// <summary>At the Cursor, whose byte offset into the plain text is known: the game's <c>InsertText</c> after the cursor is moved past it.</summary>
         public sealed record AtCursor : Placed
         {
             public AtCursor(byte[] text, ByteOffset cursorByteOffset, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped)
                 : base(text, cursorIndexAfter, committed, controlsDropped) => CursorByteOffset = cursorByteOffset;
 
-            /// <summary>The Cursor in <see cref="Placed.Text"/>.</summary>
             public ByteOffset CursorByteOffset { get; }
 
             public override T Match<T>(Func<AtCursor, T> atCursor, Func<AtGameCursor, T> atGameCursor, Func<AppendedAtEnd, T> appendedAtEnd) => atCursor(this);
         }
 
-        /// <summary>
-        /// At the game's own cursor in a Chat Box holding SeString payloads,
-        /// whose byte offsets the cursor index does not map onto: the game's
-        /// <c>InsertText</c> splices there, and the plan knows only the index
-        /// the cursor ends at.
-        /// </summary>
         public sealed record AtGameCursor : Placed
         {
             public AtGameCursor(byte[] text, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped)
@@ -121,13 +100,11 @@ internal abstract record SplicePlan
                 atGameCursor(this);
         }
 
-        /// <summary>The cursor is out of range for the plain text: the whole planned text is written with <c>SetText</c>.</summary>
         public sealed record AppendedAtEnd : Placed
         {
             public AppendedAtEnd(byte[] text, ByteOffset cursorByteOffset, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped)
                 : base(text, cursorIndexAfter, committed, controlsDropped) => CursorByteOffset = cursorByteOffset;
 
-            /// <summary>The Cursor in <see cref="Placed.Text"/>.</summary>
             public ByteOffset CursorByteOffset { get; }
 
             public override T Match<T>(Func<AtCursor, T> atCursor, Func<AtGameCursor, T> atGameCursor, Func<AppendedAtEnd, T> appendedAtEnd) =>
@@ -137,10 +114,7 @@ internal abstract record SplicePlan
 }
 
 /// <summary>
-/// Pure splice of committed text into the Chat Box's UTF-8 text. Overflow is
-/// decided here, before anything is written, and is never truncated. A
-/// cursor index out of range for the text degrades to append-at-end, flagged
-/// so the caller can report it. A Chat Box holding SeString payloads
+/// A Chat Box holding SeString payloads
 /// (auto-translate entries: <c>0x02 … 0x03</c>) is left to the game's own
 /// splice at its own cursor: the index counts the entries as the game draws
 /// them, not as their bytes, so it maps onto no byte offset here, but it moves

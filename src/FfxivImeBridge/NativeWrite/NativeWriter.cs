@@ -4,12 +4,6 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 
 namespace FfxivImeBridge.NativeWrite;
 
-/// <summary>
-/// One Native Write's outcome, for the log and the Chat Box debug tab:
-/// <see cref="Written"/>, <see cref="Refused"/> or <see cref="Failed"/>, each
-/// holding the plan it has, if any. Closed: <see cref="Match{T}"/> has one
-/// function per case.
-/// </summary>
 internal abstract record WriteReport
 {
     private WriteReport(UserText text, string detail)
@@ -21,23 +15,18 @@ internal abstract record WriteReport
 
     public DateTime At { get; }
 
-    /// <summary>What fcitx5 sent.</summary>
     public UserText Text { get; }
 
     public string Detail { get; }
 
-    /// <summary>The outcome as the log words it.</summary>
     public abstract string Outcome { get; }
 
-    /// <summary>The plan the write followed or was refused on; null when it never got that far.</summary>
     public abstract SplicePlan? Plan { get; }
 
     public abstract T Match<T>(Func<Written, T> written, Func<Refused, T> refused, Func<Failed, T> failed);
 
-    /// <summary>The text is in the Chat Box with the Cursor after it.</summary>
     public sealed record Written : WriteReport
     {
-        /// <summary>The text went in as planned; the detail says where, in the Chat Box's own bytes.</summary>
         public Written(UserText text, SplicePlan.Placed plan)
             : base(text, Where(plan)) => PlacedPlan = plan;
 
@@ -57,10 +46,8 @@ internal abstract record WriteReport
         public override T Match<T>(Func<Written, T> written, Func<Refused, T> refused, Func<Failed, T> failed) => written(this);
     }
 
-    /// <summary>Overflow: the text would not fit, nothing was written, the user was told.</summary>
     public sealed record Refused : WriteReport
     {
-        /// <summary>Overflow: the plan says by how much, and nothing was written.</summary>
         public Refused(UserText text, SplicePlan.Overflow plan, ChatBoxLimits limits)
             : base(text, Overflow.Describe(plan, limits)) => OverflowPlan = plan;
 
@@ -71,10 +58,8 @@ internal abstract record WriteReport
         public override T Match<T>(Func<Written, T> written, Func<Refused, T> refused, Func<Failed, T> failed) => refused(this);
     }
 
-    /// <summary>The Chat Box was not there or the write threw; the text is only in the log.</summary>
     public sealed record Failed : WriteReport
     {
-        /// <summary>Nothing was written: the Chat Box was not there, or the write threw.</summary>
         public Failed(UserText text, string detail)
             : base(text, detail) { }
 
@@ -84,18 +69,8 @@ internal abstract record WriteReport
         public override T Match<T>(Func<Written, T> written, Func<Refused, T> refused, Func<Failed, T> failed) => failed(this);
     }
 
-    /// <summary>
-    /// The committed text as it went in: what fcitx5 sent, minus the control
-    /// characters the plan dropped. <see cref="Text"/> is what arrived, and the
-    /// two differ only when <c>Plan.ControlsDropped</c> is set.
-    /// </summary>
     public UserText Committed => Plan?.Committed ?? Text;
 
-    /// <summary>
-    /// What the log gets at Information: the outcome and the counts, without a
-    /// character of what the user typed. <c>dalamud.log</c> is a file users
-    /// upload to support channels.
-    /// </summary>
     public string Summary
     {
         get
@@ -128,26 +103,6 @@ internal abstract record WriteReport
     }
 }
 
-/// <summary>
-/// The Native Write: puts committed text into the Chat Box at the Cursor and
-/// leaves the Cursor after it — read text and cursor, plan the splice, let the
-/// game's own <c>InsertText</c> do it at its cursor with the cursor index already
-/// written after the text, tell the component the selection moved so it draws
-/// the cursor there. The game's splice, not <c>SetText</c>, is used because
-/// only it refreshes the input module's copy of the text — the before/after
-/// split its keystrokes edit at, which the game also hands back to the
-/// component on focus loss (a <c>SetText</c> write would vanish on clicking out
-/// of the box) — and the splice rebuilds that split from the cursor index, so
-/// the index is written before it; in a box without auto-translate entries the
-/// drawn cursor follows only the module's own <c>UpdateTextSelection</c>
-/// notice. Overflow is refused before anything
-/// is written, never truncated. Focus is not required: a Commit that lands
-/// after the Chat Box lost focus is still the user's text and is written if the
-/// box exists; only a missing box loses it, to the log. Nothing is ever sent
-/// (ADR-0001). Main thread only: called from the message hook right after the
-/// waited reply that produced the Commit, and from the framework tick for one
-/// that arrived out of band.
-/// </summary>
 [GameEdge]
 internal sealed class NativeWriter
 {
@@ -162,11 +117,9 @@ internal sealed class NativeWriter
         this.chat = chat;
     }
 
-    /// <summary>The last write's report, for the debug tab.</summary>
     public WriteReport? LastReport { get; private set; }
     public string? ReadError { get; private set; }
 
-    /// <summary>The live state for the debug readout; null if the Chat Box is not there (or reading threw, see <see cref="ReadError"/>).</summary>
     public ChatBoxState? Read()
     {
         try
@@ -182,7 +135,6 @@ internal sealed class NativeWriter
         }
     }
 
-    /// <summary>Writes one Commit now. Never throws: the caller may be the game's message loop.</summary>
     public void Write(UserText text)
     {
         WriteReport report;
@@ -219,7 +171,7 @@ internal sealed class NativeWriter
 
     private static unsafe WriteReport SetAppended(AtkComponentTextInput* input, UserText text, SplicePlan.Placed.AppendedAtEnd plan)
     {
-        ChatBoxAccess.SetText(input, plan.Text); // the cursor cannot be trusted: write the whole planned text
+        ChatBoxAccess.SetText(input, plan.Text);
         ChatBoxAccess.SetCursor(input, plan.CursorIndexAfter);
         return new WriteReport.Written(text, plan);
     }
@@ -250,8 +202,6 @@ internal sealed class NativeWriter
     private void Publish(WriteReport report)
     {
         LastReport = report;
-        // The lines on by default carry outcomes and counts; the ones that print
-        // the draft are Debug and say so with Reveal().
         report.Match(
             written: written =>
             {
@@ -261,7 +211,6 @@ internal sealed class NativeWriter
             },
             refused: refused =>
             {
-                // Local client-side line, not a sent message (ADR-0001).
                 chat.Print(Strings.Overflow(refused.Detail));
                 log.Warning("Native Write: refused, {Detail}", refused.Detail);
                 log.Debug("Native Write: refused text: {Text}", refused.Text.Reveal());

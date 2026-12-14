@@ -1,9 +1,7 @@
 namespace FfxivImeBridge.Fcitx.Tests;
 
-/// <summary>Bus calls the tests make to check what fcitx5 reports. The library itself never makes them.</summary>
 internal static class FcitxConnectionTestExtensions
 {
-    /// <summary>Unique name of the input method fcitx5 currently has active (e.g. <c>mozc</c>, <c>keyboard-us</c>).</summary>
     public static Task<string> GetCurrentInputMethodAsync(this FcitxConnection fcitx, CancellationToken cancellationToken = default)
     {
         using var writer = fcitx.connection.GetMessageWriter();
@@ -17,7 +15,6 @@ internal static class FcitxConnectionTestExtensions
         return fcitx.connection.CallMethodAsync(writer.CreateMessage(), static (m, _) => m.GetBodyReader().ReadString()).WaitAsync(cancellationToken);
     }
 
-    /// <summary>Introspection XML of an object on fcitx5.</summary>
     public static Task<string> IntrospectAsync(this FcitxConnection fcitx, string path, CancellationToken cancellationToken = default)
     {
         using var writer = fcitx.connection.GetMessageWriter();

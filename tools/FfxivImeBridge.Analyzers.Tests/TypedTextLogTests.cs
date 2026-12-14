@@ -2,12 +2,6 @@ using Xunit;
 
 namespace FfxivImeBridge.Analyzers.Tests;
 
-/// <summary>
-/// FFIB0004: a UserText.Reveal() result passed to an IPluginLog method other than
-/// Debug or Verbose, directly, in an interpolation hole or in a concatenation.
-/// Source: the task "Enforce closed types and typed-text logging in the build" and
-/// the UserText doc comment.
-/// </summary>
 public class TypedTextLogTests
 {
     private const string Stubs = """
