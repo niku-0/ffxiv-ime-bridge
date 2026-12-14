@@ -1,13 +1,12 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace FfxivImeBridge.Analyzers;
 
 /// <summary>
 /// FFIB0005: a type that references Dalamud, FFXIVClientStructs, InteropGenerator or ImGui symbols carries <c>[GameEdge]</c>,
-/// so the types that host tests cannot build are the marked ones. A project that declares no <c>GameEdgeAttribute</c>, such
+/// so the game references live in the marked types and the rest stay free of them. A project that declares no <c>GameEdgeAttribute</c>, such
 /// as the Fcitx library, has no way to carry it, so any game reference there fails.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -25,7 +24,7 @@ public sealed class GameEdgeAnalyzer : DiagnosticAnalyzer
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Host tests cannot build a type that references the game, so those types are marked and the rest stay testable."
+        description: "Types that reference the game are marked, so host-tested code stays free of game APIs."
     );
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);

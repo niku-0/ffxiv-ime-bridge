@@ -15,11 +15,11 @@ The project holds six rules. `FFIB0001` has a code fix; `FFIB0002` to `FFIB0006`
 | `FFIB0005` | a type that references Dalamud, FFXIVClientStructs, InteropGenerator or ImGui symbols and does not carry `[GameEdge]`, the plugin's internal attribute; the Fcitx library has none, so any game reference there fails | mark the type `[GameEdge]`, or move the game access into one |
 | `FFIB0006` | a reference from a type in one area to a type in another that `AreaDependencies.txt` does not list; a missing or malformed file fails too | move the type, or list the edge with a one-line reason |
 
+A closed type is an abstract record with only private constructors and an abstract `Match` (`CODING_STANDARDS.md`). A `Match` a nested layer inherits and leaves abstract counts. The rules apply to `src/` only: the test projects do not reference the analyzers. FFIB0004 follows the text only through those three shapes, not through a local variable that holds it.
+
 ### FFIB0005 and FFIB0006
 
-An area is a namespace below `FfxivImeBridge`: Root is the namespace itself, then Capture, NativeWrite, Rendering and Session in the plugin, and Fcitx and Fcitx.Diagnostics in the library. A reference is a simple name inside a top-level type (its nested types included) that binds to a type or to a member of one, or whose own type, for a field, property, local or parameter, is one. `[GameEdge]` itself is not counted as a dependency on Root. `AreaDependencies.txt` is an `AdditionalFiles` item in `Directory.Build.props`; a line is `From -> To: reason`, and `A <-> B: reason` keeps a two-way pair. Both rules apply to `src/` only, because the test projects do not reference the analyzers.
-
-A closed type is an abstract record with only private constructors and an abstract `Match` (`CODING_STANDARDS.md`). A `Match` a nested layer inherits and leaves abstract counts. The rules apply to `src/` only: the test projects do not reference the analyzers. FFIB0004 follows the text only through those three shapes, not through a local variable that holds it.
+An area is a namespace below `FfxivImeBridge`: Root is the namespace itself, then Capture, NativeWrite, Rendering and Session in the plugin, and Fcitx and Fcitx.Diagnostics in the library. A reference is a simple name inside a top-level type (its nested types included) that binds to a type or to a member of one, or whose own type, for a field, property, local or parameter, is one. `[GameEdge]` itself is not counted as a dependency on Root. `AreaDependencies.txt` is an `AdditionalFiles` item in `Directory.Build.props`; a line is `From -> To: reason`, and `A <-> B: reason` keeps a two-way pair.
 
 ### FFIB0001
 

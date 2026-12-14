@@ -24,7 +24,7 @@ internal static class TypeReferences
                 continue;
 
             var seen = new List<INamedTypeSymbol>();
-            Add(seen, symbol as INamedTypeSymbol ?? symbol.ContainingType);
+            Add(seen, symbol as ITypeSymbol ?? symbol.ContainingType);
             Add(seen, TypeOf(symbol));
             foreach (var type in seen)
                 yield return (node, type);
@@ -50,8 +50,9 @@ internal static class TypeReferences
 
     private static void Add(List<INamedTypeSymbol> into, ITypeSymbol? type)
     {
-        while (type is IArrayTypeSymbol array)
-            type = array.ElementType;
+        // Pointers are how the plugin reaches the client structs, so a pointer to a game struct is a reference to it.
+        while (type is IArrayTypeSymbol or IPointerTypeSymbol)
+            type = type is IArrayTypeSymbol array ? array.ElementType : ((IPointerTypeSymbol)type).PointedAtType;
         if (type is not INamedTypeSymbol named)
             return;
 

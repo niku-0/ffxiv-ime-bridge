@@ -80,6 +80,16 @@ public class GameEdgeTests
         );
 
     [Fact]
+    public Task A_var_local_of_a_game_struct_pointer_counts_as_a_reference() =>
+        AnalyzerSamples.Run<GameEdgeAnalyzer>(
+            Attribute
+                + "[FfxivImeBridge.GameEdge] unsafe class Producer { public static FFXIVClientStructs.FFXIV.Client.UI.UIModule* Get() => null; }\n"
+                + "unsafe class Consumer { void M() { {|#0:var|} module = Producer.Get(); } }\n"
+                + Stubs,
+            Unmarked("Consumer", "UIModule", "FFXIVClientStructs.FFXIV.Client.UI")
+        );
+
+    [Fact]
     public Task A_type_with_no_game_reference_needs_no_mark() =>
         AnalyzerSamples.Run<GameEdgeAnalyzer>(Attribute + "class Plain { private readonly Elsewhere.Plain other = null!; }\n" + Stubs);
 }
