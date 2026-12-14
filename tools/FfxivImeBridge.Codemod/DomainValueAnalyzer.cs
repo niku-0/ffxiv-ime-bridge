@@ -52,14 +52,24 @@ public sealed class DomainValueAnalyzer : DiagnosticAnalyzer
     {
         var node = context.Node;
         if (node is ParameterSyntax { Type: { } parameterType } parameter)
+        {
             Check(context, parameterType, parameter.Identifier.ValueText);
+        }
         else if (node is PropertyDeclarationSyntax property)
+        {
             Check(context, property.Type, property.Identifier.ValueText);
+        }
         else if (node is MethodDeclarationSyntax method)
+        {
             Check(context, method.ReturnType, method.Identifier.ValueText);
+        }
         else if (node is VariableDeclarationSyntax { Type.IsVar: false } declaration && !IsConstant(declaration.Parent))
+        {
             foreach (var variable in declaration.Variables)
+            {
                 Check(context, declaration.Type, variable.Identifier.ValueText);
+            }
+        }
     }
 
     private static string NamespaceOf(SyntaxNode node) => node.FirstAncestorOrSelf<BaseNamespaceDeclarationSyntax>()?.Name.ToString() ?? "";

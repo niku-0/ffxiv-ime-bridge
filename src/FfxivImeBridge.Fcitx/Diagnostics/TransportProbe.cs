@@ -137,9 +137,11 @@ public static class TransportProbe
             // Not a rung: recorded so a report shows whether fcitx5's XIM frontend is attached to the game window (issue #3).
             var xmodifiers = Environment.GetEnvironmentVariable("XMODIFIERS") ?? "unset";
             if (string.IsNullOrEmpty(raw))
+            {
                 throw new InvalidOperationException(
                     $"DBUS_SESSION_BUS_ADDRESS is not visible to this process (XDG_RUNTIME_DIR={runtimeDir}; XMODIFIERS={xmodifiers})."
                 );
+            }
             address = new SessionBusAddress(raw, null, null);
             return $"DBUS_SESSION_BUS_ADDRESS={raw}; XDG_RUNTIME_DIR={runtimeDir}; XMODIFIERS={xmodifiers}";
         }

@@ -26,12 +26,19 @@ Opus 5.5, medium effort).
 
 Changing many declarations at once, or a new rule of the "never use a bare number for X" kind: see `docs/agents/codemods.md`. Use the Roslyn codemod, never find-and-replace.
 
+### Formatting
+
+CSharpier formats the C# and project files at print width 160 (`.csharpierrc.yaml`, version pinned in `dotnet-tools.json`). Every build formats the sources in place, so run `dotnet build` or `dotnet csharpier format .` after editing. CI (`CI=true`) only checks, and fails on unformatted code. `.git-blame-ignore-revs` lists the one commit that reformatted the repo, so `git blame --ignore-revs-file .git-blame-ignore-revs` skips it.
+
+Style is locked in `.editorconfig` as errors: file-scoped namespaces, `var`, braces only around multi-line bodies, no `this.` qualification, usings outside the namespace, and camelCase private fields with PascalCase constants and static readonly fields. Write the code that way; do not add a `dotnet format` run or an `IDE0055` override.
+
 ### Build-enforced rules
 
-The build fails on five rules; the severities are in `.editorconfig`, `BannedSymbols.txt` and `Directory.Build.props`:
+The build fails on six rules, each with its own bullet below; the severities are in `.editorconfig`, `BannedSymbols.txt` and `Directory.Build.props`:
 
 - **Never send chat (ADR-0001).** `BannedSymbols.txt` bans `UIModule.ProcessChatBoxEntry` and `ShellCommandModule.ExecuteCommandInner`. Write into the native input; never call a send path.
 - **The Fcitx library awaits with `ConfigureAwait(false)` (ADR-0002).** CA2007 is an error in `src/FfxivImeBridge.Fcitx` only, not in the tests or the plugin.
 - **Keys, text positions and typed text have their own types.** `FFIB0001` (`tools/FfxivImeBridge.Codemod`) fails the build on a bare `int` or `uint` named `keySym`, `keyCode`, `scanCode`, `vk`, `cursorIndex`, `byteOffset` and the like in `src/`. Use `KeySym`, `KeyCode`, `ScanCode`, `VirtualKey`, `CodePointIndex` and `ByteOffset`. Typed text is a `UserText`: its `ToString()` prints only its length, and `Reveal()` is the one way to print it.
 - **A switch over an enum names every member.** IDE0010 and IDE0072 are errors. A switch statement also needs a `default`. A `default` does not stand in for a member: a new member fails each switch that does not name it. No ADR; the rule is in `Directory.Build.props` and `.editorconfig`.
+- **Layout and style are checked, not reviewed.** CSharpier fails CI on unformatted code, and the style rules in the Formatting section fail the build at the offending line.
 - **Doc comments name real symbols.** CS1574 and CS1572 are errors: a `cref` to a missing symbol, or a `param` that names no parameter, fails the build. A nested type is named through its container, such as `Placed.AtCursor`.

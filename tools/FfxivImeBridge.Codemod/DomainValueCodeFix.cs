@@ -55,7 +55,7 @@ public sealed class DomainValueCodeFix : CodeFixProvider
         if (root is null)
             return document;
 
-        TypeSyntax domainType = SyntaxFactory
+        var domainType = SyntaxFactory
             .ParseTypeName("global::" + domain.FullName)
             .WithAdditionalAnnotations(Simplifier.Annotation, Simplifier.AddImportsAnnotation);
         var replacement = type is NullableTypeSyntax nullable

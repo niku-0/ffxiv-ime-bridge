@@ -2,6 +2,12 @@
   "version": 1,
   "dependencies": {
     "net10.0-windows7.0": {
+      "CSharpier.MsBuild": {
+        "type": "Direct",
+        "requested": "[1.4.3, )",
+        "resolved": "1.4.3",
+        "contentHash": "FUmR/ixFBiWVGQzUKket6dPPR40MK1CINg0XhvPSStalhpCm7JMTMCHM0Wwla5dK0tw+BuKdAMFF+5i1gNBQgQ=="
+      },
       "DalamudPackager": {
         "type": "Direct",
         "requested": "[15.0.0, )",

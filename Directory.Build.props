@@ -17,7 +17,16 @@
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- CSharpier formats the sources on every build, and CI only checks them, so unformatted code fails CI and never reaches main.
+         The package defaults to checking in Release, which would make a local release build refuse to format; this pins both. -->
+    <CSharpier_Check Condition="'$(CI)' == 'true'">true</CSharpier_Check>
+    <CSharpier_Check Condition="'$(CI)' != 'true'">false</CSharpier_Check>
+  </PropertyGroup>
+
   <ItemGroup>
+    <!-- The formatter's rules are in .csharpierrc.yaml; the version is pinned here and in dotnet-tools.json. -->
+    <PackageReference Include="CSharpier.MsBuild" Version="1.4.3" PrivateAssets="all" />
     <!-- ADR-0001: the banned symbols and their reasons are in BannedSymbols.txt. -->
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="4.14.0" PrivateAssets="all" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />

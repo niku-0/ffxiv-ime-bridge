@@ -83,7 +83,9 @@ internal sealed class OverlayFont : IDisposable
                     currentPx = pendingPx;
                 }
                 else
+                {
                     pending.Dispose();
+                }
                 pending = null;
             }
 

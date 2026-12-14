@@ -38,8 +38,10 @@ internal static class CursorIndex
     {
         var count = 0;
         foreach (var b in text)
+        {
             if (!IsContinuation(b))
                 count++;
+        }
         return count;
     }
 
