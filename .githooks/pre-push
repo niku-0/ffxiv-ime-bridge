@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Refuses to publish a commit or annotated tag whose date is not in UTC, since a pushed date
+# shows its author's time zone. Reads only what the remote's tracking refs do not hold yet.
+set -euo pipefail
+
+remote=$1
+refused=()
+while read -r local_ref local_sha _ remote_sha; do
+  [[ $local_sha =~ ^0+$ ]] && continue # deleting a remote ref publishes nothing
+
+  if [ "$(git cat-file -t "$local_sha")" = tag ]; then
+    tagger=$(git cat-file tag "$local_sha" | sed -n '/^$/q; s/^tagger .* \([+-][0-9]\{4\}\)$/\1/p')
+    [ -z "$tagger" ] || [ "$tagger" = "+0000" ] || refused+=("${local_ref#refs/tags/}  tagger $tagger")
+  fi
+
+  known=(--remotes="$remote")
+  if [[ ! $remote_sha =~ ^0+$ ]] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then known+=("$remote_sha"); fi
+  while IFS=$'\t' read -r hash author committer subject; do
+    [ "${author: -5}" = "+0000" ] && [ "${committer: -5}" = "+0000" ] && continue
+    refused+=("$hash  author $author  committer $committer  $subject")
+  done < <(git log --format='%h%x09%ai%x09%ci%x09%s' "$local_sha" --not "${known[@]}")
+done
+
+[ ${#refused[@]} -eq 0 ] && exit 0
+
+{
+  echo "This repository dates every commit and tag in UTC, and this push would publish other offsets:"
+  printf '  %s\n' "${refused[@]}" | awk '!seen[$0]++'
+  echo "Re-date the pushed branch's commits with tools/redate-utc.sh, which keeps each moment and writes it as +0000,"
+  echo "and make a tag again with TZ=UTC set. Then push again."
+} >&2
+exit 1

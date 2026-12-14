@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Commits here are dated in UTC, so a pushed commit does not show its author's time zone.
+# Git hands this hook the author date it will write, an amend's kept one included, and the
+# committer date follows TZ; git var reads both as the commit will carry them.
+set -euo pipefail
+
+author=$(git var GIT_AUTHOR_IDENT | awk '{ print $NF }')
+committer=$(git var GIT_COMMITTER_IDENT | awk '{ print $NF }')
+[ "$author" = "+0000" ] && [ "$committer" = "+0000" ] && exit 0
+
+echo "This repository dates every commit in UTC; this one would carry author date $author and committer date $committer." >&2
+if [ "$committer" = "+0000" ]; then
+  echo "An amend keeps the old author date; add --date=now or --reset-author to write a new one." >&2
+else
+  echo "Commit again with TZ=UTC set, such as: TZ=UTC git commit" >&2
+fi
+exit 1

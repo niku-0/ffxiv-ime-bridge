@@ -4,7 +4,6 @@
 - **Decisions.** `docs/adr/` holds the accepted decisions. Read the ADRs for an area before changing it. A change that contradicts one says so rather than overriding it.
 - **Repo-wide changes.** `docs/agents/codemods.md`. Use the Roslyn analyzer project, never find-and-replace.
 - **Releases and the changelog.** `docs/agents/release.md`.
-- **Commits and tags** use `TZ=UTC` until FFIB-26 adds a guard.
 
 ## Pasting logs and output
 

@@ -14,7 +14,7 @@ uses it as the GitHub release notes. The release steps are in `docs/dev-plugin.m
 3. **Review.** Show the user the changelog and stop. The changelog becomes public when
    the tag is pushed, so tag nothing until they say go.
 4. **Release.** Bump `<Version>`, commit, tag and push as `docs/dev-plugin.md`
-   describes, with `TZ=UTC` as `CLAUDE.md` says.
+   describes.
 
 ## Writing the changelog
 

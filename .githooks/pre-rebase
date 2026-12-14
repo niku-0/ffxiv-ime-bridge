@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# A rebase writes every commit's committer date anew, in the time zone TZ names. Commits here
+# are dated in UTC, so a pushed commit does not show its author's time zone.
+set -euo pipefail
+
+committer=$(git var GIT_COMMITTER_IDENT | awk '{ print $NF }')
+[ "$committer" = "+0000" ] && exit 0
+
+{
+  echo "This repository dates every commit in UTC; this rebase would write committer dates at $committer."
+  echo "Run it again with TZ=UTC set, such as: TZ=UTC git rebase main"
+} >&2
+exit 1

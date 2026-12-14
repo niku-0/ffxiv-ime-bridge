@@ -43,6 +43,18 @@ its live input context and drop the connection. `Plugin.Dispose` shares one stop
 across those steps. If the budget runs out, fcitx5 reaps the context when the
 connection drops.
 
+## Commit dates
+
+Commits and tags carry UTC dates (+0000), so a pushed commit does not show its
+author's time zone. Turn the checks on once per clone:
+
+    git config core.hooksPath .githooks
+
+They refuse a commit or a rebase that would write another offset, and a push that
+would publish one. Run git with `TZ=UTC` set, such as `TZ=UTC git commit`. When a
+push is refused, `tools/redate-utc.sh` rewrites the current branch's unpushed commits
+so each date reads +0000 at the same moment; the commits get new hashes.
+
 ## Release
 
 Bump `<Version>` in `src/FfxivImeBridge/FfxivImeBridge.csproj`, replace `Changelog` in
