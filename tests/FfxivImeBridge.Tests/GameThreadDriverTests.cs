@@ -85,8 +85,7 @@ public sealed class GameThreadDriverTests
 
         driver.OnKey(Down(VkReturn, 0x1C));
 
-        Assert.Equal("FocusIn", Fcitx.Calls[0]);
-        Assert.Single(Fcitx.Asked);
+        Assert.Equal(["FocusIn", "Ask"], Fcitx.Order);
     }
 
     [Fact]

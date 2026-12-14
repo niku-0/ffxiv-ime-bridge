@@ -8,6 +8,9 @@ namespace FfxivImeBridge.Tests;
 internal sealed class FakeInputContext : IInputContextClient
 {
     public List<string> Calls { get; } = new();
+
+    /// <summary>Focus calls and waited keys (<c>Ask</c>) interleaved in the order they reached the context; <see cref="Calls"/> and <see cref="Asked"/> each keep only their own.</summary>
+    public List<string> Order { get; } = new();
     public bool Disposed { get; private set; }
 
     /// <summary>Let go without a <c>DestroyIC</c> (ticket 18); <see cref="Disposed"/> stays false.</summary>
@@ -29,13 +32,18 @@ internal sealed class FakeInputContext : IInputContextClient
     public event Action<InputMethodInfo>? InputMethodChanged;
     public event Action<string>? Committed;
 
-    public void FocusIn() => Calls.Add("FocusIn");
+    public void FocusIn()
+    {
+        Calls.Add("FocusIn");
+        Order.Add("FocusIn");
+    }
     public void FocusOut() => Calls.Add("FocusOut");
     public void Reset() => Calls.Add("Reset");
 
     public Task<bool> ProcessKeyAsync(KeyEvent key)
     {
         Asked.Add(key);
+        Order.Add("Ask");
         return Replies.TryDequeue(out var reply) ? reply : Task.FromResult(Handled);
     }
 
