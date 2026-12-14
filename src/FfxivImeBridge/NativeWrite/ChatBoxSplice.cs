@@ -138,7 +138,7 @@ internal abstract record SplicePlan
 
 /// <summary>
 /// Pure splice of committed text into the Chat Box's UTF-8 text. Overflow is
-/// decided here, before anything is written, and is never truncated (spec). A
+/// decided here, before anything is written, and is never truncated. A
 /// cursor index out of range for the text degrades to append-at-end, flagged
 /// so the caller can report it. A Chat Box holding SeString payloads
 /// (auto-translate entries: <c>0x02 … 0x03</c>) is left to the game's own
@@ -146,8 +146,8 @@ internal abstract record SplicePlan
 /// them, not as their bytes, so it maps onto no byte offset here, but it moves
 /// by one per code point of plain text inserted at it. <c>SetText</c> is no
 /// fallback there: it leaves the input module's copy of the text behind
-/// (<c>.scratch/ffxiv-ime-bridge/issues/04-native-buffer-settext-cursor.md</c>), and that copy is what the game edits and hands back to the
-/// component (<c>.scratch/ffxiv-ime-bridge/issues/20-drawn-cursor-after-native-write.md</c>).
+/// (<c>v0.1.2:.scratch/ffxiv-ime-bridge/issues/04-native-buffer-settext-cursor.md</c>), and that copy is what the game edits and hands back to the
+/// component (<c>v0.1.2:.scratch/ffxiv-ime-bridge/issues/20-drawn-cursor-after-native-write.md</c>).
 /// </summary>
 internal static class ChatBoxSplice
 {

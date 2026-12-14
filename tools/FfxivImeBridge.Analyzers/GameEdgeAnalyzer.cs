@@ -20,7 +20,7 @@ public sealed class GameEdgeAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
         title: "A type that references the game carries [GameEdge]",
-        messageFormat: "'{0}' references the game API '{1}' ({2}) and needs [GameEdge], an internal attribute of the plugin; move the game access into a [GameEdge] type, or into the plugin if this is the Fcitx library (docs/agents/codemods.md)",
+        messageFormat: "'{0}' references the game API '{1}' ({2}) and needs [GameEdge], an internal attribute of the plugin; move the game access into a [GameEdge] type, or into the plugin if this is the Fcitx library (see GameEdgeAttribute.cs)",
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,

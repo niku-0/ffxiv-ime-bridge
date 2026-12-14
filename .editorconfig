@@ -1,4 +1,4 @@
-# Severities for the rules the build enforces. The reasons live in the ADRs named in CLAUDE.md.
+# Severities for the rules the build enforces. The reasons live in docs/adr/.
 root = true
 
 [*.cs]

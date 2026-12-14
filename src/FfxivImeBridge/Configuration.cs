@@ -29,7 +29,7 @@ internal enum IndicatorStyle
 }
 
 /// <summary>
-/// The config file (v1, spec "Codebase shape"): the Toggle Key, the font size
+/// The config file (v1): the Toggle Key, the font size
 /// (0 = match the Chat Box), the Indicator, the startup behaviour and the last
 /// Forwarding value, which is written on every flip. A plain object: Dalamud
 /// serializes the public properties and reads them back ignoring anything it

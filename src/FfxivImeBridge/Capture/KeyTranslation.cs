@@ -3,7 +3,7 @@ using Vk = FfxivImeBridge.Capture.VirtualKey.Code;
 
 namespace FfxivImeBridge.Capture;
 
-/// <summary>How the Gate must treat a key (spec "Keyboard capture").</summary>
+/// <summary>How the Gate must treat a key.</summary>
 internal enum KeyClass
 {
     /// <summary>Its keysym is the layout-translated character, which only exists at its <c>WM_CHAR</c>: asked there.</summary>
@@ -88,7 +88,7 @@ internal static class KeyTranslation
     /// <summary>
     /// Enter, Escape, Tab, Backspace, Delete, arrows, Home/End/PgUp/PgDn and the
     /// F-keys pass without asking while no Composition is active — unless Ctrl or
-    /// Alt is held (Ctrl+Space and the like are always asked). Spec "Keyboard capture".
+    /// Alt is held (Ctrl+Space and the like are always asked).
     /// </summary>
     public static bool SkipsOutsideComposition(KeyMessage.Key message, Modifiers modifiers)
     {

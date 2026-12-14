@@ -22,7 +22,7 @@ public sealed class TypedTextLogAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
         title: "Typed text goes to the log only at Debug or Verbose",
-        messageFormat: "The typed text from Reveal() is passed to IPluginLog.{0}: log it with Debug or Verbose, or log a value computed from it, such as its byte count (the UserText doc comment, src/FfxivImeBridge/UserText.cs, and CODING_STANDARDS.md)",
+        messageFormat: "The typed text from Reveal() is passed to IPluginLog.{0}: log it with Debug or Verbose, or log a value computed from it, such as its byte count (see src/FfxivImeBridge/UserText.cs)",
         category: "Privacy",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,

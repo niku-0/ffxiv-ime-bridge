@@ -1,6 +1,6 @@
 namespace FfxivImeBridge;
 
-/// <summary>Every line the user reads — chat, toasts, the command help and the settings window — in one place (spec "Codebase shape"). English only in v1.</summary>
+/// <summary>Every line the user reads — chat, toasts, the command help and the settings window — in one place. English only in v1.</summary>
 internal static class Strings
 {
     private const string Prefix = "IME Bridge: ";

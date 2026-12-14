@@ -152,8 +152,8 @@ one failing.
 ## AI assistance
 
 This plugin was developed with AI assistance, and every behavioural claim in
-this repository was verified in-game. The tickets under `.scratch/` are that
-record.
+this repository was verified in-game. The tickets that recorded those checks are at
+the tag `v0.1.2` under `.scratch/ffxiv-ime-bridge/issues/`.
 
 Building from source: [`docs/dev-plugin.md`](docs/dev-plugin.md).
 

@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace FfxivImeBridge.Fcitx.Diagnostics;
 
 /// <summary>
-/// Climbs the transport ladder from the spec one rung at a time and reports
+/// Climbs the transport ladder one rung at a time and reports
 /// where it stops: environment → address → raw AF_UNIX socket → connect →
 /// D-Bus authentication → fcitx5 present → input context → focus → input
 /// method → key → preedit → client-side UI. Each rung is a separate step so

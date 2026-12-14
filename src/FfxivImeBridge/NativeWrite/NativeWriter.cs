@@ -240,7 +240,7 @@ internal sealed class NativeWriter
         // its evaluated text too, which is right
         // only without payloads: with an auto-translate entry the two differ,
         // and the box is rebuilt from the evaluated one on the next focus-in
-        // (.scratch/ffxiv-ime-bridge/issues/20-drawn-cursor-after-native-write.md).
+        // (v0.1.2:.scratch/ffxiv-ime-bridge/issues/20-drawn-cursor-after-native-write.md).
         if (notifySelection)
             ChatBoxAccess.NotifySelection(input, expected);
         ChatBoxAccess.SetCursor(input, expected);

@@ -14,7 +14,7 @@ namespace FfxivImeBridge;
 /// mode, or <c>!</c> while Degraded. The channel label (<c>Say</c>) begins with a full-width space
 /// and a space that the game reserves for its badge — no node of the ChatLog
 /// draws there, by the node dump in
-/// <c>.scratch/ffxiv-ime-bridge/issues/14-axis-font-and-vanilla-indicator.md</c>
+/// <c>v0.1.2:.scratch/ffxiv-ime-bridge/issues/14-axis-font-and-vanilla-indicator.md</c>
 /// — so the glyph goes into that gap: a little left of the text input's edge,
 /// centred on the label, in the label's own font size (never the chat text's or
 /// the override); AXIS through <see cref="OverlayFont"/>. Two looks, the
