@@ -18,6 +18,7 @@ namespace FfxivImeBridge.Rendering;
 /// Only a slot's very first build has nothing to fall back on but the font
 /// ImGui has current. Main thread (Draw).
 /// </summary>
+[GameEdge]
 internal sealed class OverlayFont : IDisposable
 {
     private readonly IFontAtlas atlas;
@@ -107,6 +108,7 @@ internal sealed class OverlayFont : IDisposable
 }
 
 /// <summary>A pushed overlay font for one draw: the font, the pixel size to draw it at, and the measure of a run at that size. Dispose pops it.</summary>
+[GameEdge]
 internal readonly struct PushedFont(IDisposable pop, ImFontPtr font, float sizePx) : IDisposable
 {
     public ImFontPtr Font => font;

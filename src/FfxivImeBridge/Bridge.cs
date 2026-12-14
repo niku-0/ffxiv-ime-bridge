@@ -15,6 +15,7 @@ namespace FfxivImeBridge;
 /// while Inert or the connection is dead) is the lifecycle's; this only
 /// asks for it.
 /// </summary>
+[GameEdge]
 internal sealed class Bridge : IGameThreadHost, IDisposable
 {
     private readonly IGameGui gui;
@@ -93,6 +94,7 @@ internal sealed class Bridge : IGameThreadHost, IDisposable
 }
 
 /// <summary>The load-time steps as one <see cref="ISessionSource"/>: the ladder on its throwaway connection, then a live connection, its availability and tray icon watches and the session.</summary>
+[GameEdge]
 internal sealed class LadderSessionSource(ProbeRunner probe, IChatGui chat, IPluginLog log) : ISessionSource
 {
     public async Task<OpenedSession?> OpenAsync(bool silent, bool forwarding, CancellationToken cancellationToken)

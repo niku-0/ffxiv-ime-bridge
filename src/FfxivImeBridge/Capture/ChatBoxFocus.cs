@@ -34,6 +34,7 @@ internal readonly record struct FocusSnapshot(bool TextInputActive, string? Owne
 }
 
 /// <summary>Reads the focus state from <c>RaptureAtkModule</c> and the window state from <c>Framework</c>. Main thread only.</summary>
+[GameEdge]
 internal static unsafe class ChatBoxFocus
 {
     public static FocusSnapshot Read(IGameGui gui)

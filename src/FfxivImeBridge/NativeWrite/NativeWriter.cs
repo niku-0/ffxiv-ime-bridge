@@ -148,6 +148,7 @@ internal abstract record WriteReport
 /// waited reply that produced the Commit, and from the framework tick for one
 /// that arrived out of band.
 /// </summary>
+[GameEdge]
 internal sealed class NativeWriter
 {
     private readonly IGameGui gui;

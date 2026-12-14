@@ -16,6 +16,7 @@ namespace FfxivImeBridge.Capture;
 /// each, on the game's main thread. Mouse buttons and the wheel are posted too
 /// and go to the mouse filter (ADR-0003); moves are never filtered.
 /// </summary>
+[GameEdge]
 internal sealed unsafe class MessagePumpHook : IDisposable
 {
     /// <summary>Called for each keyboard message; return <see langword="true"/> to drop it (the game never sees it).</summary>

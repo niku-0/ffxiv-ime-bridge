@@ -4,6 +4,7 @@ using FfxivImeBridge.Fcitx;
 namespace FfxivImeBridge.Session;
 
 /// <summary>The live <see cref="FcitxConnection"/> behind the <see cref="IInputContextFactory"/> seam.</summary>
+[GameEdge]
 internal sealed class FcitxContextFactory : IInputContextFactory
 {
     private const string Program = "ffxiv-ime-bridge";
@@ -57,6 +58,7 @@ internal sealed class FcitxContextFactory : IInputContextFactory
 /// thread. Events pass straight through on the reader thread; <c>ForwardKey</c>
 /// is logged and ignored.
 /// </summary>
+[GameEdge]
 internal sealed class InputContextClient : IInputContextClient
 {
     private readonly InputContext context;

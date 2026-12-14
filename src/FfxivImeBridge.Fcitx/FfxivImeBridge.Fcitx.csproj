@@ -14,7 +14,7 @@
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.1" />
   </ItemGroup>
 
-  <!-- The analyzers, kept as guards: FFIB0001 to FFIB0004, docs/agents/codemods.md. -->
+  <!-- The analyzers, kept as guards: FFIB0001 to FFIB0006, docs/agents/codemods.md. -->
   <ItemGroup>
     <ProjectReference
       Include="../../tools/FfxivImeBridge.Analyzers/FfxivImeBridge.Analyzers.csproj"

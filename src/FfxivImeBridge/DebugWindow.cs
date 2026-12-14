@@ -11,6 +11,7 @@ using FfxivImeBridge.Rendering;
 namespace FfxivImeBridge;
 
 /// <summary>The <c>/imebridge debug</c> window: the Transport Ladder, the keyboard Gate with the composition snapshot, and the Chat Box with the last Native Write and the Preedit's placement.</summary>
+[GameEdge]
 internal sealed class DebugWindow : Window
 {
     private static readonly Vector4 Passed = new(0.55f, 0.9f, 0.55f, 1f);

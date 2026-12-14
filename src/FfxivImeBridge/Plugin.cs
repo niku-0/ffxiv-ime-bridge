@@ -24,6 +24,7 @@ namespace FfxivImeBridge;
 /// <c>/imebridge probe</c> still climbs the ladder to show at which rung it
 /// stops.
 /// </summary>
+[GameEdge]
 public sealed class Plugin : IDalamudPlugin
 {
     private const string CommandName = "/imebridge";

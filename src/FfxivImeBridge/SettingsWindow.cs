@@ -13,6 +13,7 @@ namespace FfxivImeBridge;
 /// (not Wine) nothing is hooked, so there is no capture and the window only
 /// explains that the plugin does nothing there. Main thread.
 /// </summary>
+[GameEdge]
 internal sealed class SettingsWindow : Window
 {
     private const float FontSizeMin = 8f;

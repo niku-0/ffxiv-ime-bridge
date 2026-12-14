@@ -4,7 +4,7 @@ A change that touches the same kind of declaration in many files is made by a to
 
 ## What it does today
 
-The project holds four rules. `FFIB0001` has a code fix; `FFIB0002` to `FFIB0004` are build errors with no fix, because the repair is a design choice. Each message names the fix and its source.
+The project holds six rules. `FFIB0001` has a code fix; `FFIB0002` to `FFIB0006` are build errors with no fix, because the repair is a design choice. Each message names the fix and its source.
 
 | Rule | Fails the build on | Fix |
 | --- | --- | --- |
@@ -12,6 +12,12 @@ The project holds four rules. `FFIB0001` has a code fix; `FFIB0002` to `FFIB0004
 | `FFIB0002` | in `src/`, outside a closed type's own declaration, an `is`, `as`, cast, type pattern or switch arm naming one of its cases (`nameof` and constructing a case pass) | call `Match` |
 | `FFIB0003` | an abstract record that sealed records in the same assembly derive from, unless it is a closed type: private constructor, cases nested in it, abstract `Match` | make it closed |
 | `FFIB0004` | a `UserText.Reveal()` result passed to an `IPluginLog` method other than `Debug` or `Verbose`: as an argument, in an interpolation hole or in a concatenation (a value computed from it passes) | log at `Debug`, or log a byte count |
+| `FFIB0005` | a type that references Dalamud, FFXIVClientStructs, InteropGenerator or ImGui symbols and does not carry `[GameEdge]`, the plugin's internal attribute; the Fcitx library has none, so any game reference there fails | mark the type `[GameEdge]`, or move the game access into one |
+| `FFIB0006` | a reference from a type in one area to a type in another that `AreaDependencies.txt` does not list; a missing or malformed file fails too | move the type, or list the edge with a one-line reason |
+
+### FFIB0005 and FFIB0006
+
+An area is a namespace below `FfxivImeBridge`: Root is the namespace itself, then Capture, NativeWrite, Rendering and Session in the plugin, and Fcitx and Fcitx.Diagnostics in the library. A reference is a simple name inside a top-level type (its nested types included) that binds to a type or to a member of one, or whose own type, for a field, property, local or parameter, is one. `[GameEdge]` itself is not counted as a dependency on Root. `AreaDependencies.txt` is an `AdditionalFiles` item in `Directory.Build.props`; a line is `From -> To: reason`, and `A <-> B: reason` keeps a two-way pair. Both rules apply to `src/` only, because the test projects do not reference the analyzers.
 
 A closed type is an abstract record with only private constructors and an abstract `Match` (`CODING_STANDARDS.md`). A `Match` a nested layer inherits and leaves abstract counts. The rules apply to `src/` only: the test projects do not reference the analyzers. FFIB0004 follows the text only through those three shapes, not through a local variable that holds it.
 

@@ -30,6 +30,7 @@ namespace FfxivImeBridge;
 /// list, so only the local player sees it. Hidden for a vanilla look by the
 /// config's <c>ShowIndicator</c>. Main thread (Draw).
 /// </summary>
+[GameEdge]
 internal sealed class Indicator(Bridge bridge, IGameGui gui, ConfigStore config, OverlayFont font, ITextureProvider textures, string assetsDirectory)
 {
     private const float Gap = 4f;

@@ -11,6 +11,7 @@ namespace FfxivImeBridge;
 /// result survives in dalamud.log. One climb at a time: a request while one
 /// runs joins it.
 /// </summary>
+[GameEdge]
 internal sealed class ProbeRunner(IPluginLog log, IChatGui chat) : IDisposable
 {
     private readonly object gate = new();

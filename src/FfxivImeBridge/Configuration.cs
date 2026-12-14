@@ -36,6 +36,7 @@ internal enum IndicatorStyle
 /// does not know, so a missing field keeps its initializer. Enums are written
 /// by name so the file reads at a glance.
 /// </summary>
+[GameEdge]
 internal sealed class Configuration : IPluginConfiguration
 {
     public const int CurrentVersion = 1;
@@ -76,6 +77,7 @@ internal sealed class Configuration : IPluginConfiguration
 /// that changes a setting writes the object and calls <see cref="Save"/>; a
 /// failed save is logged and never breaks the change. Main thread.
 /// </summary>
+[GameEdge]
 internal sealed class ConfigStore
 {
     private readonly Action<Configuration> save;

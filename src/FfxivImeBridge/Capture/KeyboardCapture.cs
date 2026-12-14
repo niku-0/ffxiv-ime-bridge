@@ -25,6 +25,7 @@ internal readonly record struct CaptureTraceEntry(DateTime At, UserText Message,
 /// <see cref="BeginToggleKeyCapture"/>. Everything here runs on the game's
 /// main thread (message pump and draw).
 /// </summary>
+[GameEdge]
 internal sealed class KeyboardCapture : IDisposable
 {
     private const int TraceCapacity = 200;

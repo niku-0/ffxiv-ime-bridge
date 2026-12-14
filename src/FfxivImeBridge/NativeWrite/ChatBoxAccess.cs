@@ -13,6 +13,7 @@ namespace FfxivImeBridge.NativeWrite;
 /// in-game
 /// (<c>.scratch/ffxiv-ime-bridge/issues/04-native-buffer-settext-cursor.md</c>).
 /// </summary>
+[GameEdge]
 internal static unsafe class ChatBoxAccess
 {
     /// <summary><c>AddonChatLog.TextInput</c>: the Chat Box, focused or not. Null while the addon is not loaded.</summary>

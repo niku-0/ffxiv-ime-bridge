@@ -14,6 +14,7 @@ namespace FfxivImeBridge.Rendering;
 /// colour when that reads, its baseline on the Chat Box text's. Main thread
 /// (Draw). Reads the cursor and text nodes; writes nothing.
 /// </summary>
+[GameEdge]
 internal sealed class CompositionOverlay(GameThreadDriver driver, IGameGui gui, OverlayFont font)
 {
     private static readonly Vector4 Background = new(0.07f, 0.07f, 0.09f, 1f);

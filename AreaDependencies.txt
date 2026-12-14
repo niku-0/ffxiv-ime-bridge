@@ -1,0 +1,25 @@
+# The allowed references between areas (FFIB0006, docs/agents/codemods.md). An area is a namespace below FfxivImeBridge;
+# Root is FfxivImeBridge itself. The test projects are outside the rule.
+#   From -> To: reason   one allowed edge
+#   A <-> B: reason      a two-way pair, kept on purpose
+# The list froze the references the code had; a new edge needs a line here with its reason.
+
+# Plugin: Root holds the composition types and the shared helpers (UserText, Unit, Strings, TaskExtensions, GameThreadDriver, Configuration).
+Root <-> Capture: Bridge, DebugWindow and GameThreadDriver drive the gates and read focus; the gates and the hook use UserText, Unit, Strings and GameThreadDriver
+Root <-> NativeWrite: Bridge, Plugin, Indicator and DebugWindow use NativeWriter and ChatBoxAccess; the native write uses UserText, Unit and Strings
+Root <-> Rendering: Plugin, Indicator, DebugWindow and GameThreadDriver use the overlay and its plan; the overlay and OverlayFont use GameThreadDriver, Configuration, Unit and TaskExtensions
+Root <-> Session: Bridge, Plugin and GameThreadDriver use ForwardingSession and SessionLifecycle; the session uses Configuration, UserText, Strings, TaskExtensions and Unit
+Root -> Fcitx: DebugWindow, GameThreadDriver and LadderSessionSource use the library's composition state and connection
+Root -> Fcitx.Diagnostics: ProbeRunner, DebugWindow and LadderSessionSource run the transport probe and read its report
+
+# Plugin areas among themselves.
+Capture -> Fcitx: the gates turn key messages into the library's KeyEvent, KeySym, KeyCode and ScanCode
+Capture -> Rendering: MouseGate hit-tests the composition plan
+Capture -> Session: KeyboardGate and MouseGate forward through ForwardingSession
+NativeWrite <-> Rendering: ChatBoxAccess reports the CursorAnchor; the overlay and OverlayFont read ChatBoxAccess and ChatBoxStyle
+NativeWrite -> Capture: ChatBoxAccess reads the FocusSnapshot
+Rendering -> Fcitx: composition layout reads the library's CompositionState, Preedit and candidates
+Session -> Fcitx: the session wraps the library's InputContext and its state types
+
+# Fcitx library.
+Fcitx.Diagnostics -> Fcitx: the transport probe drives FcitxConnection and InputContext
