@@ -2,12 +2,19 @@
   <PropertyGroup>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <LangVersion>latest</LangVersion>
+    <!-- Pinned, not latest: a newer SDK must not switch on language or analyzer changes silently (global.json pins the SDK). -->
+    <LangVersion>14</LangVersion>
+    <AnalysisLevel>10.0</AnalysisLevel>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Authors>niku-0</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <!-- Runs the IDE-only rules (IDE0010, IDE0072) during the build, so their severities in .editorconfig fail it. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- The compiler checks each doc comment's crefs (CS1574) and param names (CS1572) as errors. The XML itself stays in obj/,
+         out of the output and so out of latest.zip. CS1591 (missing comment) and CS1573 (param without a doc) stay off. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <CopyDocumentationFileToOutputDirectory>false</CopyDocumentationFileToOutputDirectory>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

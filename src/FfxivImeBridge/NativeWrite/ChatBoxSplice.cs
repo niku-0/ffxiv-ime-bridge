@@ -20,8 +20,8 @@ internal readonly record struct ChatBoxLimits(int MaxChars, int MaxBytes)
 /// <summary>
 /// The outcome of planning a Native Write: <see cref="Overflow"/>, where the
 /// counts say by how much the limit would have been exceeded and nothing is to
-/// be written, or one of the placements of the committed text — <see cref="AtCursor"/>,
-/// <see cref="AtGameCursor"/>, <see cref="AppendedAtEnd"/> — each holding only
+/// be written, or one of the placements of the committed text — <see cref="Placed.AtCursor"/>,
+/// <see cref="Placed.AtGameCursor"/>, <see cref="Placed.AppendedAtEnd"/> — each holding only
 /// the fields that placement has. <see cref="Committed"/> is the committed text
 /// as it goes in — what the caller must write, since the plan may have dropped
 /// control characters from what fcitx5 sent. Closed: the private constructor keeps every other

@@ -28,9 +28,10 @@ Changing many declarations at once, or a new rule of the "never use a bare numbe
 
 ### Build-enforced rules
 
-The build fails on four rules; the severities are in `.editorconfig` and `BannedSymbols.txt`:
+The build fails on five rules; the severities are in `.editorconfig`, `BannedSymbols.txt` and `Directory.Build.props`:
 
 - **Never send chat (ADR-0001).** `BannedSymbols.txt` bans `UIModule.ProcessChatBoxEntry` and `ShellCommandModule.ExecuteCommandInner`. Write into the native input; never call a send path.
 - **The Fcitx library awaits with `ConfigureAwait(false)` (ADR-0002).** CA2007 is an error in `src/FfxivImeBridge.Fcitx` only, not in the tests or the plugin.
 - **Keys, text positions and typed text have their own types.** `FFIB0001` (`tools/FfxivImeBridge.Codemod`) fails the build on a bare `int` or `uint` named `keySym`, `keyCode`, `scanCode`, `vk`, `cursorIndex`, `byteOffset` and the like in `src/`. Use `KeySym`, `KeyCode`, `ScanCode`, `VirtualKey`, `CodePointIndex` and `ByteOffset`. Typed text is a `UserText`: its `ToString()` prints only its length, and `Reveal()` is the one way to print it.
 - **A switch over an enum names every member.** IDE0010 and IDE0072 are errors. A switch statement also needs a `default`. A `default` does not stand in for a member: a new member fails each switch that does not name it. No ADR; the rule is in `Directory.Build.props` and `.editorconfig`.
+- **Doc comments name real symbols.** CS1574 and CS1572 are errors: a `cref` to a missing symbol, or a `param` that names no parameter, fails the build. A nested type is named through its container, such as `Placed.AtCursor`.
