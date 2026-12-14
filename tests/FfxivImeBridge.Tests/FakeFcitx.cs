@@ -9,7 +9,7 @@ internal sealed class FakeInputContext : IInputContextClient
 {
     public List<string> Calls { get; } = new();
 
-    /// <summary>Focus calls and waited keys (<c>Ask</c>) interleaved in the order they reached the context; <see cref="Calls"/> and <see cref="Asked"/> each keep only their own.</summary>
+    /// <summary><c>FocusIn</c> calls and waited keys (<c>Ask</c>) interleaved in the order they reached the context; <see cref="Calls"/> and <see cref="Asked"/> each keep only their own; <c>FocusOut</c> and <c>Reset</c> are not here.</summary>
     public List<string> Order { get; } = new();
     public bool Disposed { get; private set; }
 
