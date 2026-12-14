@@ -1,0 +1,39 @@
+# Repo-wide changes with the codemod
+
+A change that touches the same kind of declaration in many files is made by a tool that edits the syntax tree, not by find-and-replace. This repository's tool is a Roslyn analyzer with a code fix, `tools/FfxivImeBridge.Codemod`, applied with `dotnet format analyzers`. Roslyn is used because the rule needs the semantic model: a `uint` that holds a keysym and a `uint` that holds a keycode are told apart by the name they are declared under and the namespace they sit in, and `int` and `uint` are checked as the type the compiler resolved, not as text.
+
+## What it does today
+
+Rule `FFIB0001` flags a parameter, property, field, local or method whose name says it holds a value that has its own type but is declared as a bare `int` or `uint`:
+
+| Name (first letter folded) | Declared as | Becomes | Where |
+| --- | --- | --- | --- |
+| `keySym`, `…KeySym` | `uint` | `KeySym` | `FfxivImeBridge` |
+| `keyCode`, `…KeyCode` | `uint` | `KeyCode` | `FfxivImeBridge` |
+| `scanCode` | `int` | `ScanCode` | `FfxivImeBridge` |
+| `virtualKey`, `vk` | `int` | `VirtualKey` | `FfxivImeBridge.Capture` |
+| `cursorIndex`, `cursorIndexAfter`, `codePointIndex` | `int` | `CodePointIndex` | `FfxivImeBridge.NativeWrite` |
+| `byteOffset`, `…ByteOffset` | `int` | `ByteOffset` | `FfxivImeBridge.NativeWrite` |
+
+The table is `DomainValues.All` in `tools/FfxivImeBridge.Codemod/DomainValues.cs`. The fix replaces the type and keeps a `?`. It does not touch `const` declarations or `var`.
+
+`FFIB0001` is a warning, and `TreatWarningsAsErrors` makes it a build error in `src/`. It is the guard: a new `uint keySym` parameter does not build.
+
+A name that holds a different thing under a similar name is excluded by the table's namespace scope, or by a `#pragma warning disable FFIB0001` with the reason beside it. `ToggleKey.ScanCode` is the one pragma: it is the set-1 scancode with its `E0` prefix, 16 bits, stored as an `int` in the config file, which is not a `ScanCode`.
+
+## Apply it
+
+1. Build the codemod. `dotnet format` runs the analyzer it finds already built; it does not rebuild it: `dotnet build tools/FfxivImeBridge.Codemod`.
+2. Run the fix over the project: `dotnet format analyzers src/FfxivImeBridge/FfxivImeBridge.csproj --diagnostics FFIB0001 --severity info`.
+3. Build. The fix changes declarations only, so every use of the old type now fails to compile; the compiler lists them. Edit each by hand: a `.Value` where the number is wanted, a `new KeySym(…)` where one is made. Done when `dotnet test` passes.
+4. Review the diff for a declaration the rule should not have touched. Add it to the table's scope, or a pragma, and add a case to `DomainValueCodeFixTests`.
+
+Format specifiers on an interpolated struct are ignored: `$"{vk:X2}"` prints the struct's `ToString()`, not hex. After a type change, search the interpolations and log templates that format the value and read `.Value`.
+
+## Make a new codemod
+
+Add a case to `DomainValueCodeFixTests` first: the source, the diagnostic with its location, and the fixed source. A rule is done when its test fails against the unfixed analyzer and passes against the fixed one, and a name it must not touch has a test that leaves it alone. Then add the entry to `DomainValues.All`, or a new analyzer beside `DomainValueAnalyzer` for a different shape of change.
+
+- Keep the code fix's title and `equivalenceKey` the same for every fix of one diagnostic id: `dotnet format` applies the fixes whose key and title match the first one, so a key per domain fixes one domain per run.
+- A fix names the type with `global::` and the simplifier; where the namespace is not imported it leaves a partly qualified name (`Fcitx.ScanCode`). Add the `using` by hand.
+- Run the tests with `dotnet test tools/FfxivImeBridge.Codemod.Tests`.

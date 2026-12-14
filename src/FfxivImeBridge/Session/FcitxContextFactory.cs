@@ -68,7 +68,7 @@ internal sealed class InputContextClient : IInputContextClient
         this.log = log;
         context.InputMethodChanged += info => InputMethodChanged?.Invoke(info);
         context.Committed += text => Committed?.Invoke(text);
-        context.ForwardKey += key => log.Information("Session: ForwardKey ignored: keysym 0x{KeySym:X} state {State} release={Release}", key.KeySym, key.State, key.IsRelease);
+        context.ForwardKey += key => log.Information("Session: ForwardKey ignored: keysym {KeySym} state {State} release={Release}", key.KeySym, key.State, key.IsRelease);
     }
 
     public CompositionState State => context.State;

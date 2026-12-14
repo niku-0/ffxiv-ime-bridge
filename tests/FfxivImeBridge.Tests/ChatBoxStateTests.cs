@@ -19,8 +19,8 @@ public sealed class ChatBoxStateTests
     {
         var state = State("aあb", moduleTarget: true, componentCursor: 0, moduleCursor: 2, beforeBytes: 4);
 
-        Assert.Equal(2, state.CursorIndex);
-        Assert.Equal(4, state.CursorByteOffset);
+        Assert.Equal(2, state.CursorIndex?.Value);
+        Assert.Equal(4, state.CursorByteOffset?.Value);
     }
 
     [Fact]
@@ -28,8 +28,8 @@ public sealed class ChatBoxStateTests
     {
         var state = State("aあb", moduleTarget: false, componentCursor: 3, moduleCursor: 1, beforeBytes: 1);
 
-        Assert.Equal(3, state.CursorIndex);
-        Assert.Equal(5, state.CursorByteOffset);
+        Assert.Equal(3, state.CursorIndex?.Value);
+        Assert.Equal(5, state.CursorByteOffset?.Value);
     }
 
     [Fact]

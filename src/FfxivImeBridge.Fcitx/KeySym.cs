@@ -5,75 +5,85 @@ namespace FfxivImeBridge.Fcitx;
 /// chat box can produce are listed; printable characters go through
 /// <see cref="FromCodePoint"/>.
 /// </summary>
-public static class KeySym
+public readonly record struct KeySym
 {
-    public const uint BackSpace = 0xff08;
-    public const uint Tab = 0xff09;
-    public const uint Return = 0xff0d;
-    public const uint Escape = 0xff1b;
-    public const uint Delete = 0xffff;
-    public const uint Home = 0xff50;
-    public const uint Left = 0xff51;
-    public const uint Up = 0xff52;
-    public const uint Right = 0xff53;
-    public const uint Down = 0xff54;
-    public const uint PageUp = 0xff55;
-    public const uint PageDown = 0xff56;
-    public const uint End = 0xff57;
-    public const uint Space = 0x0020;
+    /// <summary>
+    /// Any 32-bit value: fcitx5 sends its <c>ForwardKey</c> keysyms over the bus
+    /// unchecked, and the wire type is the only range there is to hold it to.
+    /// </summary>
+    public KeySym(uint value) => Value = value;
 
-    public const uint ShiftL = 0xffe1;
-    public const uint ShiftR = 0xffe2;
-    public const uint ControlL = 0xffe3;
-    public const uint ControlR = 0xffe4;
-    public const uint AltL = 0xffe9;
-    public const uint AltR = 0xffea;
-    public const uint SuperL = 0xffeb;
-    public const uint SuperR = 0xffec;
+    public uint Value { get; }
 
-    public const uint CapsLock = 0xffe5;
-    public const uint NumLock = 0xff7f;
-    public const uint ScrollLock = 0xff14;
+    public override string ToString() => $"0x{Value:X}";
 
-    public const uint Insert = 0xff63;
-    public const uint Pause = 0xff13;
-    public const uint Print = 0xff61;
-    public const uint Menu = 0xff67;
-    public const uint KPEnter = 0xff8d;
-    public const uint KPMultiply = 0xffaa;
-    public const uint KPAdd = 0xffab;
-    public const uint KPSeparator = 0xffac;
-    public const uint KPSubtract = 0xffad;
-    public const uint KPDecimal = 0xffae;
-    public const uint KPDivide = 0xffaf;
-    public const uint KP0 = 0xffb0;
+    public static readonly KeySym BackSpace = new(0xff08);
+    public static readonly KeySym Tab = new(0xff09);
+    public static readonly KeySym Return = new(0xff0d);
+    public static readonly KeySym Escape = new(0xff1b);
+    public static readonly KeySym Delete = new(0xffff);
+    public static readonly KeySym Home = new(0xff50);
+    public static readonly KeySym Left = new(0xff51);
+    public static readonly KeySym Up = new(0xff52);
+    public static readonly KeySym Right = new(0xff53);
+    public static readonly KeySym Down = new(0xff54);
+    public static readonly KeySym PageUp = new(0xff55);
+    public static readonly KeySym PageDown = new(0xff56);
+    public static readonly KeySym End = new(0xff57);
+    public static readonly KeySym Space = new(0x0020);
 
-    public const uint F1 = 0xffbe;
-    public const uint F12 = 0xffc9;
+    public static readonly KeySym ShiftL = new(0xffe1);
+    public static readonly KeySym ShiftR = new(0xffe2);
+    public static readonly KeySym ControlL = new(0xffe3);
+    public static readonly KeySym ControlR = new(0xffe4);
+    public static readonly KeySym AltL = new(0xffe9);
+    public static readonly KeySym AltR = new(0xffea);
+    public static readonly KeySym SuperL = new(0xffeb);
+    public static readonly KeySym SuperR = new(0xffec);
+
+    public static readonly KeySym CapsLock = new(0xffe5);
+    public static readonly KeySym NumLock = new(0xff7f);
+    public static readonly KeySym ScrollLock = new(0xff14);
+
+    public static readonly KeySym Insert = new(0xff63);
+    public static readonly KeySym Pause = new(0xff13);
+    public static readonly KeySym Print = new(0xff61);
+    public static readonly KeySym Menu = new(0xff67);
+    public static readonly KeySym KPEnter = new(0xff8d);
+    public static readonly KeySym KPMultiply = new(0xffaa);
+    public static readonly KeySym KPAdd = new(0xffab);
+    public static readonly KeySym KPSeparator = new(0xffac);
+    public static readonly KeySym KPSubtract = new(0xffad);
+    public static readonly KeySym KPDecimal = new(0xffae);
+    public static readonly KeySym KPDivide = new(0xffaf);
+    public static readonly KeySym KP0 = new(0xffb0);
+
+    public static readonly KeySym F1 = new(0xffbe);
+    public static readonly KeySym F12 = new(0xffc9);
 
     /// <summary>A key with no keysym at all (<c>XK_VoidSymbol</c>); fcitx5 declines it, so it passes.</summary>
-    public const uint VoidSymbol = 0xffffff;
+    public static readonly KeySym VoidSymbol = new(0xffffff);
 
     /// <summary><c>XK_F1</c>..<c>XK_F35</c> are contiguous.</summary>
-    public static uint FunctionKey(int n)
+    public static KeySym FunctionKey(int n)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(n, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(n, 35);
-        return F1 + (uint)(n - 1);
+        return new KeySym(F1.Value + (uint)(n - 1));
     }
 
     /// <summary><c>XK_KP_0</c>..<c>XK_KP_9</c> are contiguous.</summary>
-    public static uint KeypadDigit(int digit)
+    public static KeySym KeypadDigit(int digit)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(digit);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(digit, 9);
-        return KP0 + (uint)digit;
+        return new KeySym(KP0.Value + (uint)digit);
     }
 
     /// <summary>Keysym for a Unicode code point: Latin-1 maps directly, everything else uses the 0x01000000 range.</summary>
-    public static uint FromCodePoint(int codePoint)
+    public static KeySym FromCodePoint(int codePoint)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(codePoint);
-        return codePoint < 0x100 ? (uint)codePoint : 0x01000000u | (uint)codePoint;
+        return new KeySym(codePoint < 0x100 ? (uint)codePoint : 0x01000000u | (uint)codePoint);
     }
 }

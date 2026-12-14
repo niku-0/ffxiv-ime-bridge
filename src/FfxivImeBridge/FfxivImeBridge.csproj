@@ -27,4 +27,9 @@
     <ProjectReference Include="../FfxivImeBridge.Fcitx/FfxivImeBridge.Fcitx.csproj" />
   </ItemGroup>
 
+  <!-- The codemod's analyzer, kept as a guard: FFIB0001, docs/agents/codemods.md. -->
+  <ItemGroup>
+    <ProjectReference Include="../../tools/FfxivImeBridge.Codemod/FfxivImeBridge.Codemod.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
 </Project>

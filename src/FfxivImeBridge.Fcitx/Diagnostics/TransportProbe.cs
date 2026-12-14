@@ -227,7 +227,7 @@ public static class TransportProbe
             return $"{current} → {settings.InputMethod}";
         }
 
-        private const uint KeyCodeOfK = 37 + 8; // X keycode of K: evdev 37, plus 8
+        private static readonly KeyCode KeyCodeOfK = new(37 + 8); // X keycode of K: evdev 37, plus 8
 
         private async Task<string> KeyAsync(CancellationToken ct)
         {

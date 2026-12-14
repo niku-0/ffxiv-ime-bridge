@@ -10,27 +10,27 @@ internal static class CursorIndex
     /// <summary>
     /// The Cursor as the game counts it: the input module's while the Chat Box
     /// is its target (it is focused), else the component's own field. Both are
-    /// live and agree when targeted.
+    /// live and agree when targeted. Null when the game's value is negative: it
+    /// points at no position.
     /// </summary>
-    public static int Live(bool isModuleTarget, int moduleCursor, int componentCursor) =>
-        isModuleTarget ? moduleCursor : componentCursor;
+    public static CodePointIndex? Live(bool isModuleTarget, int moduleCursor, int componentCursor) =>
+        CodePointIndex.TryOf(isModuleTarget ? moduleCursor : componentCursor);
 
     /// <summary>The byte offset the game's index denotes, or null if it does not point into the text.</summary>
-    public static int? ToByteOffset(ReadOnlySpan<byte> text, int index)
+    public static ByteOffset? ToByteOffset(ReadOnlySpan<byte> text, CodePointIndex index)
     {
-        if (index < 0) return null;
         var seen = 0;
         for (var i = 0; i < text.Length; i++)
         {
             if (IsContinuation(text[i])) continue;
-            if (seen == index) return i;
+            if (seen == index.Value) return new ByteOffset(i);
             seen++;
         }
-        return seen == index ? text.Length : null;
+        return seen == index.Value ? new ByteOffset(text.Length) : null;
     }
 
     /// <summary>The game's index for a byte offset that is on a code-point boundary.</summary>
-    public static int FromByteOffset(ReadOnlySpan<byte> text, int byteOffset) => CountCodePoints(text[..byteOffset]);
+    public static CodePointIndex FromByteOffset(ReadOnlySpan<byte> text, ByteOffset byteOffset) => new(CountCodePoints(text[..byteOffset.Value]));
 
     public static int CountCodePoints(ReadOnlySpan<byte> text)
     {

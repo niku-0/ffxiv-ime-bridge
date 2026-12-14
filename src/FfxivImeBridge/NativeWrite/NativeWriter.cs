@@ -12,7 +12,7 @@ namespace FfxivImeBridge.NativeWrite;
 /// </summary>
 internal abstract record WriteReport
 {
-    private WriteReport(string text, string detail)
+    private WriteReport(UserText text, string detail)
     {
         At = DateTime.Now;
         Text = text;
@@ -22,7 +22,7 @@ internal abstract record WriteReport
     public DateTime At { get; }
 
     /// <summary>What fcitx5 sent.</summary>
-    public string Text { get; }
+    public UserText Text { get; }
 
     public string Detail { get; }
 
@@ -38,12 +38,12 @@ internal abstract record WriteReport
     public sealed record Written : WriteReport
     {
         /// <summary>The text went in as planned; the detail says where, in the Chat Box's own bytes.</summary>
-        public Written(string text, SplicePlan.Placed plan) : base(text, Where(plan)) => PlacedPlan = plan;
+        public Written(UserText text, SplicePlan.Placed plan) : base(text, Where(plan)) => PlacedPlan = plan;
 
         public SplicePlan.Placed PlacedPlan { get; }
         private static string Where(SplicePlan.Placed plan) => plan.Match(
-            atCursor: at => $"InsertText at byte {at.CursorByteOffset - Encoding.UTF8.GetByteCount(plan.Committed)}",
-            atGameCursor: at => $"InsertText at the game's cursor, index {at.CursorIndexAfter - CursorIndex.CountCodePoints(Encoding.UTF8.GetBytes(plan.Committed))} (the box holds auto-translate entries)",
+            atCursor: at => $"InsertText at byte {at.CursorByteOffset.Value - Encoding.UTF8.GetByteCount(plan.Committed.Reveal())}",
+            atGameCursor: at => $"InsertText at the game's cursor, index {at.CursorIndexAfter.Value - CursorIndex.CountCodePoints(Encoding.UTF8.GetBytes(plan.Committed.Reveal()))} (the box holds auto-translate entries)",
             appendedAtEnd: _ => "appended at the end with SetText (cursor unusable)");
 
         public override string Outcome => nameof(Written);
@@ -55,7 +55,7 @@ internal abstract record WriteReport
     public sealed record Refused : WriteReport
     {
         /// <summary>Overflow: the plan says by how much, and nothing was written.</summary>
-        public Refused(string text, SplicePlan.Overflow plan, ChatBoxLimits limits) : base(text, Overflow.Describe(plan, limits)) => OverflowPlan = plan;
+        public Refused(UserText text, SplicePlan.Overflow plan, ChatBoxLimits limits) : base(text, Overflow.Describe(plan, limits)) => OverflowPlan = plan;
 
         public SplicePlan.Overflow OverflowPlan { get; }
         public override string Outcome => nameof(Refused);
@@ -67,7 +67,7 @@ internal abstract record WriteReport
     public sealed record Failed : WriteReport
     {
         /// <summary>Nothing was written: the Chat Box was not there, or the write threw.</summary>
-        public Failed(string text, string detail) : base(text, detail)
+        public Failed(UserText text, string detail) : base(text, detail)
         {
         }
 
@@ -81,7 +81,7 @@ internal abstract record WriteReport
     /// characters the plan dropped. <see cref="Text"/> is what arrived, and the
     /// two differ only when <c>Plan.ControlsDropped</c> is set.
     /// </summary>
-    public string Committed => Plan?.Committed ?? Text;
+    public UserText Committed => Plan?.Committed ?? Text;
 
     /// <summary>
     /// What the log gets at Information: the outcome and the counts, without a
@@ -92,7 +92,7 @@ internal abstract record WriteReport
     {
         get
         {
-            var text = Encoding.UTF8.GetBytes(Committed);
+            var text = Encoding.UTF8.GetBytes(Committed.Reveal());
             var sb = new StringBuilder($"{Outcome}: {Detail}; text {text.Length} bytes / {CursorIndex.CountCodePoints(text)} code points");
             if (Plan is { ControlsDropped: > 0 } plan) sb.Append($" ({Overflow.Count(plan.ControlsDropped, "control character")} dropped)");
             return sb.ToString();
@@ -101,7 +101,7 @@ internal abstract record WriteReport
 
     public sealed override string ToString()
     {
-        var line = $"{At:HH:mm:ss.fff} \"{Text}\" {Outcome}: {Detail}";
+        var line = $"{At:HH:mm:ss.fff} \"{Text.Reveal()}\" {Outcome}: {Detail}";
         return Plan is not { } plan ? line : line + Environment.NewLine + "plan: " + plan.Match(
             overflow: o => $"overflow controlsDropped={o.ControlsDropped} charsOver={o.CharsOver} bytesOver={o.BytesOver}",
             atCursor: p => $"placement={nameof(SplicePlan.Placed.AtCursor)} cursorByteOffset={p.CursorByteOffset} cursorIndexAfter={p.CursorIndexAfter} controlsDropped={p.ControlsDropped}",
@@ -164,7 +164,7 @@ internal sealed class NativeWriter
     }
 
     /// <summary>Writes one Commit now. Never throws: the caller may be the game's message loop.</summary>
-    public void Write(string text)
+    public void Write(UserText text)
     {
         WriteReport report;
         try
@@ -180,7 +180,7 @@ internal sealed class NativeWriter
         Publish(report);
     }
 
-    private unsafe WriteReport Run(string text)
+    private unsafe WriteReport Run(UserText text)
     {
         var input = ChatBoxAccess.Find(gui);
         if (input == null) return new WriteReport.Failed(text, "ChatLog addon or its text input not found");
@@ -194,14 +194,14 @@ internal sealed class NativeWriter
             appendedAtEnd: plan => SetAppended((AtkComponentTextInput*)handle, text, plan));
     }
 
-    private static unsafe WriteReport SetAppended(AtkComponentTextInput* input, string text, SplicePlan.Placed.AppendedAtEnd plan)
+    private static unsafe WriteReport SetAppended(AtkComponentTextInput* input, UserText text, SplicePlan.Placed.AppendedAtEnd plan)
     {
         ChatBoxAccess.SetText(input, plan.Text); // the cursor cannot be trusted: write the whole planned text
         ChatBoxAccess.SetCursor(input, plan.CursorIndexAfter);
         return new WriteReport.Written(text, plan);
     }
 
-    private static unsafe WriteReport InsertAtCursor(AtkComponentTextInput* input, string text, SplicePlan.Placed plan, bool notifySelection)
+    private static unsafe WriteReport InsertAtCursor(AtkComponentTextInput* input, UserText text, SplicePlan.Placed plan, bool notifySelection)
     {
         var expected = plan.CursorIndexAfter;
         // The game's splice lands at the module's before/after split, which is
@@ -210,7 +210,7 @@ internal sealed class NativeWriter
         // the rebuilt split is after the text; the cursor write alone moves the
         // index and leaves the split, and the drawn cursor, where the splice began.
         ChatBoxAccess.SetCursor(input, expected);
-        ChatBoxAccess.InsertText(input, plan.Committed);
+        ChatBoxAccess.InsertText(input, plan.Committed.Reveal());
         // In a box without payloads the notice is what draws the cursor at the
         // index; in one holding an auto-translate entry the cursor is drawn
         // after the text without it. It hands the component the raw text as
@@ -226,9 +226,8 @@ internal sealed class NativeWriter
     private void Publish(WriteReport report)
     {
         LastReport = report;
-        // The user's draft never reaches the log above Debug: the
-        // lines on by default carry outcomes and counts, the text-bearing ones
-        // only appear once the log level is lowered.
+        // The lines on by default carry outcomes and counts; the ones that print
+        // the draft are Debug and say so with Reveal().
         report.Match(
             written: written =>
             {
@@ -241,13 +240,13 @@ internal sealed class NativeWriter
                 // Local client-side line, not a sent message (ADR-0001).
                 chat.Print(Strings.Overflow(refused.Detail));
                 log.Warning("Native Write: refused, {Detail}", refused.Detail);
-                log.Debug("Native Write: refused text: {Text}", refused.Text);
+                log.Debug("Native Write: refused text: {Text}", refused.Text.Reveal());
                 return Unit.Value;
             },
             failed: failed =>
             {
-                log.Warning("Native Write: failed, {Detail}; the committed text is lost ({Bytes} bytes)", failed.Detail, Encoding.UTF8.GetByteCount(failed.Text));
-                log.Debug("Native Write: lost text: {Text}", failed.Text);
+                log.Warning("Native Write: failed, {Detail}; the committed text is lost ({Bytes} bytes)", failed.Detail, Encoding.UTF8.GetByteCount(failed.Text.Reveal()));
+                log.Debug("Native Write: lost text: {Text}", failed.Text.Reveal());
                 return Unit.Value;
             });
     }

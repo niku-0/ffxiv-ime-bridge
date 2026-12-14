@@ -1,4 +1,5 @@
 using System.Text;
+using FfxivImeBridge.Fcitx;
 
 namespace FfxivImeBridge.Capture;
 
@@ -18,62 +19,86 @@ internal static class WindowMessage
     public static bool IsKeyboard(uint message) => message is >= KeyDown and <= UniChar;
 }
 
-/// <summary>The Win32 virtual-key codes the plugin tells apart. Layout-specific (<c>VK_OEM_*</c>) keys are matched by range where needed.</summary>
-internal static class VirtualKey
+/// <summary>
+/// A Win32 virtual-key code, one byte (what <c>WM_KEYDOWN</c> carries in its
+/// wParam). Not a scancode (<see cref="Fcitx.ScanCode"/>) and not a keysym.
+/// </summary>
+internal readonly record struct VirtualKey
 {
-    public const int Back = 0x08;
-    public const int Tab = 0x09;
-    public const int Return = 0x0D;
-    public const int Shift = 0x10;
-    public const int Control = 0x11;
-    public const int Menu = 0x12;
-    public const int Pause = 0x13;
-    public const int Capital = 0x14;
-    public const int Escape = 0x1B;
-    public const int Space = 0x20;
-    public const int Prior = 0x21;
-    public const int Next = 0x22;
-    public const int End = 0x23;
-    public const int Home = 0x24;
-    public const int Left = 0x25;
-    public const int Up = 0x26;
-    public const int Right = 0x27;
-    public const int Down = 0x28;
-    public const int Snapshot = 0x2C;
-    public const int Insert = 0x2D;
-    public const int Delete = 0x2E;
-    public const int Digit0 = 0x30;
-    public const int Digit9 = 0x39;
-    public const int A = 0x41;
-    public const int Z = 0x5A;
-    public const int LWin = 0x5B;
-    public const int RWin = 0x5C;
-    public const int Apps = 0x5D;
-    public const int Numpad0 = 0x60;
-    public const int Numpad9 = 0x69;
-    public const int Multiply = 0x6A;
-    public const int Add = 0x6B;
-    public const int Separator = 0x6C;
-    public const int Subtract = 0x6D;
-    public const int Decimal = 0x6E;
-    public const int Divide = 0x6F;
-    public const int F1 = 0x70;
-    public const int F24 = 0x87;
-    public const int NumLock = 0x90;
-    public const int Scroll = 0x91;
-    public const int LShift = 0xA0;
-    public const int RShift = 0xA1;
-    public const int LControl = 0xA2;
-    public const int RControl = 0xA3;
-    public const int LMenu = 0xA4;
-    public const int RMenu = 0xA5;
-    public const int Oem1 = 0xBA;
-    public const int Oem3 = 0xC0;
-    public const int Oem4 = 0xDB;
-    public const int Oem8 = 0xDF;
-    public const int Oem102 = 0xE2;
-    /// <summary>What Wine posts for AltGr (X11 <c>ISO_Level3_Shift</c>) instead of <see cref="RMenu"/>: <c>vk=0xE4 sc=0x38 ext</c> on a Nordic layout.</summary>
-    public const int WineAltGr = 0xE4;
+    public const int MaxValue = 0xFF;
+
+    public VirtualKey(int value)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(value);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(value, MaxValue);
+        Value = value;
+    }
+
+    public int Value { get; }
+
+    public override string ToString() => $"0x{Value:X2}";
+
+    /// <summary>
+    /// The virtual-key codes the plugin tells apart, as constants so that a
+    /// <c>switch</c> over <see cref="Value"/> can match them and ranges of them.
+    /// Layout-specific (<c>VK_OEM_*</c>) keys are matched by range where needed.
+    /// </summary>
+    public static class Code
+    {    
+        public const int Back = 0x08;
+        public const int Tab = 0x09;
+        public const int Return = 0x0D;
+        public const int Shift = 0x10;
+        public const int Control = 0x11;
+        public const int Menu = 0x12;
+        public const int Pause = 0x13;
+        public const int Capital = 0x14;
+        public const int Escape = 0x1B;
+        public const int Space = 0x20;
+        public const int Prior = 0x21;
+        public const int Next = 0x22;
+        public const int End = 0x23;
+        public const int Home = 0x24;
+        public const int Left = 0x25;
+        public const int Up = 0x26;
+        public const int Right = 0x27;
+        public const int Down = 0x28;
+        public const int Snapshot = 0x2C;
+        public const int Insert = 0x2D;
+        public const int Delete = 0x2E;
+        public const int Digit0 = 0x30;
+        public const int Digit9 = 0x39;
+        public const int A = 0x41;
+        public const int Z = 0x5A;
+        public const int LWin = 0x5B;
+        public const int RWin = 0x5C;
+        public const int Apps = 0x5D;
+        public const int Numpad0 = 0x60;
+        public const int Numpad9 = 0x69;
+        public const int Multiply = 0x6A;
+        public const int Add = 0x6B;
+        public const int Separator = 0x6C;
+        public const int Subtract = 0x6D;
+        public const int Decimal = 0x6E;
+        public const int Divide = 0x6F;
+        public const int F1 = 0x70;
+        public const int F24 = 0x87;
+        public const int NumLock = 0x90;
+        public const int Scroll = 0x91;
+        public const int LShift = 0xA0;
+        public const int RShift = 0xA1;
+        public const int LControl = 0xA2;
+        public const int RControl = 0xA3;
+        public const int LMenu = 0xA4;
+        public const int RMenu = 0xA5;
+        public const int Oem1 = 0xBA;
+        public const int Oem3 = 0xC0;
+        public const int Oem4 = 0xDB;
+        public const int Oem8 = 0xDF;
+        public const int Oem102 = 0xE2;
+        /// <summary>What Wine posts for AltGr (X11 <c>ISO_Level3_Shift</c>) instead of <see cref="RMenu"/>: <c>vk=0xE4 sc=0x38 ext</c> on a Nordic layout.</summary>
+        public const int WineAltGr = 0xE4;
+    }
 }
 
 /// <summary>
@@ -120,7 +145,7 @@ internal abstract record KeyMessage
         Func<DeadChar, T> deadChar);
 
     /// <summary>PC set-1 scancode, bits 16–23. What <c>KeyCode.FromWindowsScanCode</c> wants.</summary>
-    public int ScanCode => (int)((LParam >> 16) & 0xFF);
+    public ScanCode ScanCode => new((int)((LParam >> 16) & 0xFF));
 
     public bool IsExtended => (LParam & (1L << 24)) != 0;
 
@@ -129,7 +154,7 @@ internal abstract record KeyMessage
     /// extended key carries (<c>0xE047</c> for Home, <c>0x47</c> for Numpad 7).
     /// What a <see cref="ToggleKey"/> stores, so the twins are different chords.
     /// </summary>
-    public int Set1ScanCode => IsExtended ? 0xE000 | ScanCode : ScanCode;
+    public int Set1ScanCode => IsExtended ? 0xE000 | ScanCode.Value : ScanCode.Value;
 
     /// <summary>Context code: Alt was down when the message was generated.</summary>
     public bool AltHeld => (LParam & (1L << 29)) != 0;
@@ -152,7 +177,7 @@ internal abstract record KeyMessage
         }
 
         /// <summary>Virtual-key code.</summary>
-        public int VirtualKey => (int)(WParam & 0xFF);
+        public VirtualKey VirtualKey => new((int)(WParam & 0xFF));
 
         public abstract T Match<T>(Func<Down, T> down, Func<Up, T> up);
 
@@ -236,14 +261,14 @@ internal abstract record KeyMessage
 
         var named = Match(
             notKeyboard: _ => false,
-            keyDown: key => { sb.Append($" vk=0x{key.VirtualKey:X2}"); return true; },
-            keyUp: key => { sb.Append($" vk=0x{key.VirtualKey:X2}"); return true; },
+            keyDown: key => { sb.Append($" vk=0x{key.VirtualKey.Value:X2}"); return true; },
+            keyUp: key => { sb.Append($" vk=0x{key.VirtualKey.Value:X2}"); return true; },
             character: c => { AppendCodePoint(sb, c.CodePoint); return true; },
             surrogateHalf: c => { AppendCodePoint(sb, c.CodePoint); return true; },
             deadChar: c => { AppendCodePoint(sb, c.CodePoint); return true; });
         if (!named) return sb.ToString();
 
-        sb.Append($" sc=0x{ScanCode:X2}");
+        sb.Append($" sc=0x{ScanCode.Value:X2}");
         if (IsExtended) sb.Append(" ext");
         if (AltHeld) sb.Append(" alt");
         var repeat = Match(

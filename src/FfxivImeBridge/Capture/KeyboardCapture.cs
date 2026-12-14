@@ -5,7 +5,8 @@ using FfxivImeBridge.Rendering;
 namespace FfxivImeBridge.Capture;
 
 /// <summary>One keyboard or mouse message as it went through its gate, for the debug window.</summary>
-internal readonly record struct CaptureTraceEntry(DateTime At, string Message, GateDecision Decision, FocusSnapshot Focus)
+/// <summary>The message names the keys typed, so it is a <see cref="UserText"/>: the trace goes to the clipboard and the log, and reads out only through <see cref="UserText.Reveal"/>.</summary>
+internal readonly record struct CaptureTraceEntry(DateTime At, UserText Message, GateDecision Decision, FocusSnapshot Focus)
 {
     public override string ToString()
     {
@@ -13,7 +14,7 @@ internal readonly record struct CaptureTraceEntry(DateTime At, string Message, G
             unasked: keyboard => (keyboard.Class, "unasked      "),
             asked: keyboard => (keyboard.Class, $"asked {keyboard.WaitMs,5:0.0}ms"),
             mouse: _ => ((KeyClass?)null, "unasked      "));
-        return $"{At:HH:mm:ss.fff} {Decision.Verdict,-7} {keyClass?.ToString() ?? "-",-9} {Decision.RuleName,-13} {asked} {Message}  [{Focus.OwnerLabel}]";
+        return $"{At:HH:mm:ss.fff} {Decision.Verdict,-7} {keyClass?.ToString() ?? "-",-9} {Decision.RuleName,-13} {asked} {Message.Reveal()}  [{Focus.OwnerLabel}]";
     }
 }
 
@@ -115,7 +116,7 @@ internal sealed class KeyboardCapture : IDisposable
     private bool Decide(KeyMessage message)
     {
         var (decision, focus) = driver.OnKey(message);
-        Record(message.ToString(), decision, focus);
+        Record(new UserText(message.ToString()), decision, focus);
 
         switch (decision.Rule)
         {
@@ -139,7 +140,7 @@ internal sealed class KeyboardCapture : IDisposable
     private bool DecideMouse(MouseMessage message)
     {
         var decision = driver.OnMouse(message);
-        if (decision.Acted) Record(message.ToString(), decision, driver.ReadFocus()); // nothing to read focus for otherwise
+        if (decision.Acted) Record(new UserText(message.ToString()), decision, driver.ReadFocus()); // nothing to read focus for otherwise
         return decision.Verdict != GateVerdict.Pass;
     }
 
@@ -149,7 +150,7 @@ internal sealed class KeyboardCapture : IDisposable
     /// and into the log, so a key the gate let through untouched must leave no
     /// record of itself.
     /// </summary>
-    private void Record(string message, GateDecision decision, FocusSnapshot focus)
+    private void Record(UserText message, GateDecision decision, FocusSnapshot focus)
     {
         Seen++;
         if (decision.Verdict != GateVerdict.Pass) Swallowed++;
@@ -166,7 +167,7 @@ internal sealed class KeyboardCapture : IDisposable
         if (!decision.Acted) return;
         if (trace.Count == TraceCapacity) trace.Dequeue();
         trace.Enqueue(new CaptureTraceEntry(DateTime.Now, message, decision, focus));
-        log.Debug("Keyboard capture: {Verdict} {Rule} {Message} ({Focus})", decision.Verdict, decision.RuleName, message, focus);
+        log.Debug("Keyboard capture: {Verdict} {Rule} {Message} ({Focus})", decision.Verdict, decision.RuleName, message.Reveal(), focus);
     }
 
     public void Dispose() => hook.Dispose();

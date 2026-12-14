@@ -13,8 +13,8 @@ public sealed class KeyMessageTests
     {
         var m = Assert.IsType<KeyMessage.Key.Down>(KeyMessage.Of(WindowMessage.KeyDown, 0x4B /* K */, LParam(0x25)));
 
-        Assert.Equal(0x4B, m.VirtualKey);
-        Assert.Equal(0x25, m.ScanCode);
+        Assert.Equal(0x4B, m.VirtualKey.Value);
+        Assert.Equal(0x25, m.ScanCode.Value);
         Assert.False(m.IsRepeat);
         Assert.False(m.AltHeld);
         Assert.False(m.IsExtended);
@@ -53,7 +53,7 @@ public sealed class KeyMessageTests
         var m = Assert.IsType<KeyMessage.Char>(KeyMessage.Of(WindowMessage.Char, 0x00E4 /* ä */, LParam(0x28)));
 
         Assert.Equal(0x00E4u, m.CodePoint);
-        Assert.Equal(0x28, m.ScanCode);
+        Assert.Equal(0x28, m.ScanCode.Value);
     }
 
     [Fact]

@@ -18,29 +18,29 @@ public sealed class ChatBoxSpliceTests
     [Fact]
     public void Inserts_mid_string_and_puts_the_cursor_after_the_inserted_text()
     {
-        var plan = AtCursor(ChatBoxSplice.Plan(Utf8("ab"), cursorIndex: 1, "こんにちは", NoLimits));
+        var plan = AtCursor(Splice.Plan(Utf8("ab"), cursorIndex: 1, "こんにちは", NoLimits));
 
         Assert.Equal("aこんにちはb", Text(plan));
-        Assert.Equal(1 + Utf8("こんにちは").Length, plan.CursorByteOffset);
-        Assert.Equal(6, plan.CursorIndexAfter);
+        Assert.Equal(1 + Utf8("こんにちは").Length, plan.CursorByteOffset.Value);
+        Assert.Equal(6, plan.CursorIndexAfter.Value);
     }
 
     [Fact]
     public void Inserts_at_the_end()
     {
-        var plan = AtCursor(ChatBoxSplice.Plan(Utf8("ab"), cursorIndex: 2, "x", NoLimits));
+        var plan = AtCursor(Splice.Plan(Utf8("ab"), cursorIndex: 2, "x", NoLimits));
 
         Assert.Equal("abx", Text(plan));
-        Assert.Equal(3, plan.CursorByteOffset);
+        Assert.Equal(3, plan.CursorByteOffset.Value);
     }
 
     [Fact]
     public void Inserts_into_an_empty_box()
     {
-        var plan = AtCursor(ChatBoxSplice.Plan([], cursorIndex: 0, "こ", NoLimits));
+        var plan = AtCursor(Splice.Plan([], cursorIndex: 0, "こ", NoLimits));
 
         Assert.Equal("こ", Text(plan));
-        Assert.Equal(3, plan.CursorByteOffset);
+        Assert.Equal(3, plan.CursorByteOffset.Value);
     }
 
     [Theory]
@@ -48,22 +48,22 @@ public sealed class ChatBoxSpliceTests
     [InlineData(3)]
     public void Appends_at_the_end_when_the_cursor_is_out_of_range(int cursor)
     {
-        var plan = Appended(ChatBoxSplice.Plan(Utf8("ab"), cursor, "x", NoLimits));
+        var plan = Appended(Splice.Plan(Utf8("ab"), cursor, "x", NoLimits));
 
         Assert.Equal("abx", Text(plan));
-        Assert.Equal(3, plan.CursorByteOffset);
-        Assert.Equal(3, plan.CursorIndexAfter);
+        Assert.Equal(3, plan.CursorByteOffset.Value);
+        Assert.Equal(3, plan.CursorIndexAfter.Value);
     }
 
     [Fact]
     public void The_cursor_index_counts_code_points_not_bytes()
     {
         // "あ" is 3 bytes and one step of the cursor.
-        var plan = AtCursor(ChatBoxSplice.Plan(Utf8("あb"), cursorIndex: 1, "x", NoLimits));
+        var plan = AtCursor(Splice.Plan(Utf8("あb"), cursorIndex: 1, "x", NoLimits));
 
         Assert.Equal("あxb", Text(plan));
-        Assert.Equal(4, plan.CursorByteOffset);
-        Assert.Equal(2, plan.CursorIndexAfter);
+        Assert.Equal(4, plan.CursorByteOffset.Value);
+        Assert.Equal(2, plan.CursorIndexAfter.Value);
     }
 
     // An auto-translate entry as the Chat Box holds it: 02 2E, a length, the group and key, 03.
@@ -77,18 +77,18 @@ public sealed class ChatBoxSpliceTests
     {
         byte[] current = [(byte)'a', .. AutoTranslate, (byte)'b'];
         // Not AppendedAtEnd: SetText would leave the input module's copy behind. And no byte offset: it maps onto none.
-        var plan = Assert.IsType<SplicePlan.Placed.AtGameCursor>(ChatBoxSplice.Plan(current, cursorIndex, "こんにちは", NoLimits));
+        var plan = Assert.IsType<SplicePlan.Placed.AtGameCursor>(Splice.Plan(current, cursorIndex, "こんにちは", NoLimits));
 
-        Assert.Equal(cursorIndex + 5, plan.CursorIndexAfter);
+        Assert.Equal(cursorIndex + 5, plan.CursorIndexAfter.Value);
         Assert.Equal(current, plan.Text); // the game splices, not the plan
-        Assert.Equal("こんにちは", plan.Committed);
+        Assert.Equal("こんにちは", plan.Committed.Reveal());
     }
 
     [Fact]
     public void A_box_holding_a_payload_still_refuses_an_overflow()
     {
         byte[] current = [.. AutoTranslate, .. Utf8(new string('a', 490))];
-        var plan = ChatBoxSplice.Plan(current, cursorIndex: 497, "こんにちは", new ChatBoxLimits(MaxChars: 0, MaxBytes: 500));
+        var plan = Splice.Plan(current, cursorIndex: 497, "こんにちは", new ChatBoxLimits(MaxChars: 0, MaxBytes: 500));
 
         var overflow = Refused(plan);
         Assert.Equal(12, overflow.BytesOver); // 497 + 15 bytes, limit 500
@@ -97,7 +97,7 @@ public sealed class ChatBoxSpliceTests
     [Fact]
     public void Refuses_when_the_character_limit_would_be_exceeded()
     {
-        var plan = ChatBoxSplice.Plan(Utf8("abc"), cursorIndex: 3, "こんにちは", new ChatBoxLimits(MaxChars: 5, MaxBytes: 0));
+        var plan = Splice.Plan(Utf8("abc"), cursorIndex: 3, "こんにちは", new ChatBoxLimits(MaxChars: 5, MaxBytes: 0));
 
         var overflow = Refused(plan);
         Assert.Equal(3, overflow.CharsOver); // 3 + 5 = 8 code points, limit 5
@@ -107,7 +107,7 @@ public sealed class ChatBoxSpliceTests
     [Fact]
     public void Refuses_when_the_byte_limit_would_be_exceeded()
     {
-        var plan = ChatBoxSplice.Plan(Utf8("abc"), cursorIndex: 3, "こんにちは", new ChatBoxLimits(MaxChars: 0, MaxBytes: 16));
+        var plan = Splice.Plan(Utf8("abc"), cursorIndex: 3, "こんにちは", new ChatBoxLimits(MaxChars: 0, MaxBytes: 16));
 
         var overflow = Refused(plan);
         Assert.Equal(0, overflow.CharsOver);
@@ -117,7 +117,7 @@ public sealed class ChatBoxSpliceTests
     [Fact]
     public void Fits_exactly_at_the_limit()
     {
-        var plan = ChatBoxSplice.Plan(Utf8("abc"), cursorIndex: 3, "こん", new ChatBoxLimits(MaxChars: 5, MaxBytes: 9));
+        var plan = Splice.Plan(Utf8("abc"), cursorIndex: 3, "こん", new ChatBoxLimits(MaxChars: 5, MaxBytes: 9));
 
         Assert.Equal("abcこん", Text(AtCursor(plan)));
     }
@@ -128,20 +128,20 @@ public sealed class ChatBoxSpliceTests
     [InlineData("\r\n", "", 2)]
     public void Drops_control_characters_from_the_commit_before_counting_and_splicing(string committed, string expected, int dropped)
     {
-        var plan = AtCursor(ChatBoxSplice.Plan(Utf8("x"), cursorIndex: 1, committed, NoLimits));
+        var plan = AtCursor(Splice.Plan(Utf8("x"), cursorIndex: 1, committed, NoLimits));
 
-        Assert.Equal(expected, plan.Committed);
+        Assert.Equal(expected, plan.Committed.Reveal());
         Assert.Equal(dropped, plan.ControlsDropped);
         Assert.Equal("x" + expected, Text(plan));
-        Assert.Equal(1 + Utf8(expected).Length, plan.CursorByteOffset);
+        Assert.Equal(1 + Utf8(expected).Length, plan.CursorByteOffset.Value);
     }
 
     [Fact]
     public void Leaves_a_plain_commit_alone()
     {
-        var plan = AtCursor(ChatBoxSplice.Plan(Utf8("ab"), cursorIndex: 1, "こんにちは😀", NoLimits));
+        var plan = AtCursor(Splice.Plan(Utf8("ab"), cursorIndex: 1, "こんにちは😀", NoLimits));
 
-        Assert.Equal("こんにちは😀", plan.Committed); // the surrogate pair survives whole
+        Assert.Equal("こんにちは😀", plan.Committed.Reveal()); // the surrogate pair survives whole
         Assert.Equal(0, plan.ControlsDropped);
         Assert.Equal("aこんにちは😀b", Text(plan));
     }
@@ -150,7 +150,7 @@ public sealed class ChatBoxSpliceTests
     public void Counts_the_limits_against_the_commit_as_it_goes_in()
     {
         // "\n\nxy" is 5 bytes as it arrives and 2 as it is written: it fits.
-        var plan = ChatBoxSplice.Plan(Utf8("abc"), cursorIndex: 3, "\n\nxy", new ChatBoxLimits(MaxChars: 0, MaxBytes: 5));
+        var plan = Splice.Plan(Utf8("abc"), cursorIndex: 3, "\n\nxy", new ChatBoxLimits(MaxChars: 0, MaxBytes: 5));
 
         Assert.Equal("abcxy", Text(AtCursor(plan)));
     }
@@ -159,7 +159,7 @@ public sealed class ChatBoxSpliceTests
     public void Counts_code_points_not_utf16_units()
     {
         // 😀 is one code point (4 bytes, 2 UTF-16 units).
-        var plan = ChatBoxSplice.Plan([], cursorIndex: 0, "😀😀", new ChatBoxLimits(MaxChars: 2, MaxBytes: 0));
+        var plan = Splice.Plan([], cursorIndex: 0, "😀😀", new ChatBoxLimits(MaxChars: 2, MaxBytes: 0));
 
         Assert.IsNotType<SplicePlan.Overflow>(plan);
     }
@@ -176,15 +176,13 @@ public sealed class CursorIndexTests
     [InlineData(3, 5)] // end of "aあb"
     public void Code_point_index_to_byte_offset(int index, int expectedOffset)
     {
-        Assert.Equal(expectedOffset, CursorIndex.ToByteOffset(Utf8("aあb"), index));
+        Assert.Equal(expectedOffset, CursorIndex.ToByteOffset(Utf8("aあb"), new CodePointIndex(index))?.Value);
     }
 
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(4)]
-    public void Code_point_index_out_of_range_is_null(int index)
+    [Fact]
+    public void Code_point_index_past_the_end_is_null()
     {
-        Assert.Null(CursorIndex.ToByteOffset(Utf8("aあb"), index));
+        Assert.Null(CursorIndex.ToByteOffset(Utf8("aあb"), new CodePointIndex(4)));
     }
 
     [Theory]
@@ -194,7 +192,7 @@ public sealed class CursorIndexTests
     [InlineData(5, 3)]
     public void Byte_offset_to_code_point_index(int offset, int expectedIndex)
     {
-        Assert.Equal(expectedIndex, CursorIndex.FromByteOffset(Utf8("aあb"), offset));
+        Assert.Equal(expectedIndex, CursorIndex.FromByteOffset(Utf8("aあb"), new ByteOffset(offset)).Value);
     }
 
     [Fact]

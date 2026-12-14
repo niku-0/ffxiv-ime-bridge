@@ -95,13 +95,13 @@ internal static unsafe class ChatBoxAccess
         if (text == null) return null;
         var node = &text->AtkResNode;
         var raw = input->RawString.AsSpan();
-        var offset = CursorIndex.ToByteOffset(raw, CursorIndexOf(input)) ?? raw.Length;
+        var offset = (CursorIndexOf(input) is { } index ? CursorIndex.ToByteOffset(raw, index) : null)?.Value ?? raw.Length;
         var textScale = AccumulatedScaleY(node);
         return new CursorAnchor(node->ScreenX + MeasureWidth(text, raw[..offset]), node->ScreenY, node->Height * textScale, textScale, node->ScreenY);
     }
 
     /// <summary>The live cursor index in code points: the module's while the Chat Box is its target, else the component's.</summary>
-    private static int CursorIndexOf(AtkComponentTextInput* input)
+    private static CodePointIndex? CursorIndexOf(AtkComponentTextInput* input)
     {
         var module = Module();
         return CursorIndex.Live(IsModuleTarget(module, input), module->CursorPos, input->CursorPos);
@@ -180,7 +180,7 @@ internal static unsafe class ChatBoxAccess
         {
             try
             {
-                state = state with { MeasuredCursorX = box.X + MeasureWidth(input->AtkTextNode, raw.AsSpan(0, offset)) };
+                state = state with { MeasuredCursorX = box.X + MeasureWidth(input->AtkTextNode, raw.AsSpan(0, offset.Value)) };
             }
             catch (Exception ex)
             {
@@ -233,7 +233,7 @@ internal static unsafe class ChatBoxAccess
     /// caller leaves the notice out for a Chat Box holding an auto-translate
     /// entry. Only while the module targets the Chat Box.
     /// </summary>
-    public static void NotifySelection(AtkComponentTextInput* input, int index)
+    public static void NotifySelection(AtkComponentTextInput* input, CodePointIndex index)
     {
         var module = Module();
         if (!IsModuleTarget(module, input)) return;
@@ -241,8 +241,8 @@ internal static unsafe class ChatBoxAccess
         var info = new AtkTextInput.TextSelectionInfo
         {
             CharactersAdded = 0,
-            SelectionStart = checked((ushort)index),
-            SelectionEnd = checked((ushort)index),
+            SelectionStart = checked((ushort)index.Value),
+            SelectionEnd = checked((ushort)index.Value),
             StringLength = checked((ushort)CursorIndex.CountCodePoints(raw->AsSpan())),
             String1 = raw,
             String2 = raw,
@@ -255,15 +255,15 @@ internal static unsafe class ChatBoxAccess
     /// the Chat Box is the module's target, on the module's editing state too.
     /// Both hold past the next frame.
     /// </summary>
-    public static void SetCursor(AtkComponentTextInput* input, int index)
+    public static void SetCursor(AtkComponentTextInput* input, CodePointIndex index)
     {
-        input->CursorPos = index;
-        input->SelectionStart = index;
-        input->SelectionEnd = index;
+        input->CursorPos = index.Value;
+        input->SelectionStart = index.Value;
+        input->SelectionEnd = index.Value;
 
         var module = Module();
         if (!IsModuleTarget(module, input)) return;
-        var s = checked((short)index);
+        var s = checked((short)index.Value);
         module->CursorPos = s;
         module->SelectionStart = s;
         module->SelectionEnd = s;

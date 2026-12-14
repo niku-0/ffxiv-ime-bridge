@@ -399,9 +399,9 @@ public sealed class ForwardingSessionTests
         Context.RaiseCommit("か");
         Context.RaiseCommit("き");
         Assert.True(session.TryTakeCommit(out var first));
-        Assert.Equal("か", first);
+        Assert.Equal("か", first.Reveal());
         Assert.True(session.TryTakeCommit(out var second));
-        Assert.Equal("き", second);
+        Assert.Equal("き", second.Reveal());
         Assert.False(session.TryTakeCommit(out _));
     }
 

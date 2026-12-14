@@ -50,7 +50,7 @@ public sealed class GameThreadDriverTests
         public FocusSnapshot ReadFocus() => new(ChatBoxFocused, ChatBoxFocused ? FocusSnapshot.ChatLogAddon : null, false, true);
         public void ObserveFocus(bool chatBoxFocused) => ObservedFocus.Add(chatBoxFocused);
         public void SetForwarding(bool? value) => Toggles.Add(value);
-        public void Write(string text) => Written.Add(text);
+        public void Write(UserText text) => Written.Add(text.Reveal());
     }
 
     private void Activate()

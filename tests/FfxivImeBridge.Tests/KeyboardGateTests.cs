@@ -113,9 +113,9 @@ public sealed class KeyboardGateTests
         Assert.Equal(GateVerdict.Pass, Verdict(Up(VkShift, 0x2A)));
 
         Assert.Equal([KeySym.ShiftL], Fcitx.Sent.Where(k => !k.IsRelease).Select(k => k.KeySym));
-        Assert.Equal([(uint)'K'], Fcitx.Asked.Select(k => k.KeySym));
+        Assert.Equal([(uint)'K'], Fcitx.Asked.Select(k => k.KeySym.Value));
         Assert.Equal(KeyState.Shift, Fcitx.Asked[0].State);
-        Assert.Equal([(uint)'K', KeySym.ShiftL], Fcitx.Sent.Where(k => k.IsRelease).Select(k => k.KeySym));
+        Assert.Equal([(uint)'K', KeySym.ShiftL.Value], Fcitx.Sent.Where(k => k.IsRelease).Select(k => k.KeySym.Value));
     }
 
     [Fact]
@@ -507,7 +507,7 @@ public sealed class KeyboardGateTests
 
         Assert.Equal(GateVerdict.Swallow, Verdict(Down(VkOem5, ScSection)));
         Assert.Equal(GateVerdict.Swallow, Verdict(Char('§', ScSection)));
-        Assert.Equal([0x00A7u], Fcitx.Asked.Select(k => k.KeySym));
+        Assert.Equal([0x00A7u], Fcitx.Asked.Select(k => k.KeySym.Value));
     }
 
     // --- Slash Bypass ---
@@ -627,7 +627,7 @@ public sealed class KeyboardGateTests
 
         Assert.Equal(GateVerdict.Swallow, Verdict(Down(0x41, 0x1E)));
         Assert.Equal(GateVerdict.Pass, Verdict(Char(0x00E4 /* ä */, 0x1E)));
-        Assert.Equal([0x00E4u], Fcitx.Asked.Select(k => k.KeySym));
+        Assert.Equal([0x00E4u], Fcitx.Asked.Select(k => k.KeySym.Value));
     }
 
     [Fact]
@@ -666,7 +666,7 @@ public sealed class KeyboardGateTests
         Assert.Equal(GateVerdict.Swallow, down.Verdict);
         Assert.Equal(GateVerdict.Pass, Verdict(Char('@', 0x03)));
         Assert.Equal(GateVerdict.Pass, Verdict(Up(0x32, 0x03)));
-        Assert.Equal((uint)'@', Fcitx.Asked.Single().KeySym);
+        Assert.Equal((uint)'@', Fcitx.Asked.Single().KeySym.Value);
         Assert.Equal(KeyState.Ctrl | KeyState.Alt, Fcitx.Asked.Single().State);
     }
 
@@ -740,7 +740,7 @@ public sealed class KeyboardGateTests
         Assert.IsType<GateDecision.Keyboard.Asked>(down);
         Assert.Equal(GateVerdict.Pass, Verdict(Char(0x16 /* ^V */, 0x2F)));
         Assert.Equal(GateVerdict.Pass, Verdict(Up(VkV, 0x2F)));
-        Assert.Equal([(uint)'v'], Fcitx.Asked.Select(k => k.KeySym));
+        Assert.Equal([(uint)'v'], Fcitx.Asked.Select(k => k.KeySym.Value));
     }
 
     [Fact]
@@ -832,7 +832,7 @@ public sealed class KeyboardGateTests
         current = next;
         Assert.Equal(GateVerdict.Swallow, Verdict(Up(VkK, ScK)));
 
-        Assert.Equal([(uint)'k'], old.Sent.Where(k => k.IsRelease).Select(k => k.KeySym));
+        Assert.Equal([(uint)'k'], old.Sent.Where(k => k.IsRelease).Select(k => k.KeySym.Value));
         Assert.Empty(Fcitx.Sent);
     }
 

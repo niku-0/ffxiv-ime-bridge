@@ -15,7 +15,8 @@ internal sealed record ModuleStrings(string Before, string Selected, string Afte
 }
 
 /// <summary>What a Native Write reads before it plans: the Chat Box's text, the Cursor and the limits.</summary>
-internal sealed record ChatBoxText(byte[] RawText, int CursorIndex, ChatBoxLimits Limits);
+/// <summary>The Cursor is null when the game's index is negative and so points at no position.</summary>
+internal sealed record ChatBoxText(byte[] RawText, CodePointIndex? CursorIndex, ChatBoxLimits Limits);
 
 /// <summary>
 /// Everything the Chat Box's text input says about itself at one instant, both
@@ -59,10 +60,10 @@ internal sealed record ChatBoxState(
     public ChatBoxLimits Limits => ChatBoxLimits.Of(HandlerMaxChar, HandlerMaxByte, MaxChar, MaxByte, InputMaxLength);
 
     /// <summary>The Cursor in code points: see <see cref="NativeWrite.CursorIndex.Live"/>.</summary>
-    public int CursorIndex => NativeWrite.CursorIndex.Live(IsModuleTarget, ModuleCursor, ComponentCursor);
+    public CodePointIndex? CursorIndex => NativeWrite.CursorIndex.Live(IsModuleTarget, ModuleCursor, ComponentCursor);
 
     /// <summary>The Cursor as a byte offset into <see cref="RawText"/>, or null if the index does not point into it.</summary>
-    public int? CursorByteOffset => NativeWrite.CursorIndex.ToByteOffset(RawText, CursorIndex);
+    public ByteOffset? CursorByteOffset => CursorIndex is { } index ? NativeWrite.CursorIndex.ToByteOffset(RawText, index) : null;
 
     public string CursorSummary =>
         $"component cursor={ComponentCursor} sel={ComponentSelectionStart}..{ComponentSelectionEnd}; " +

@@ -29,13 +29,13 @@ internal readonly record struct ChatBoxLimits(int MaxChars, int MaxBytes)
 /// </summary>
 internal abstract record SplicePlan
 {
-    private SplicePlan(string committed, int controlsDropped)
+    private SplicePlan(UserText committed, int controlsDropped)
     {
         Committed = committed;
         ControlsDropped = controlsDropped;
     }
 
-    public string Committed { get; }
+    public UserText Committed { get; }
     public int ControlsDropped { get; }
 
     public abstract T Match<T>(Func<Overflow, T> overflow, Func<Placed.AtCursor, T> atCursor, Func<Placed.AtGameCursor, T> atGameCursor, Func<Placed.AppendedAtEnd, T> appendedAtEnd);
@@ -43,7 +43,7 @@ internal abstract record SplicePlan
     /// <summary>The text would not fit: <see cref="CharsOver"/> and <see cref="BytesOver"/> say by how much, and nothing is written.</summary>
     public sealed record Overflow : SplicePlan
     {
-        public Overflow(string committed, int controlsDropped, int charsOver, int bytesOver) : base(committed, controlsDropped)
+        public Overflow(UserText committed, int controlsDropped, int charsOver, int bytesOver) : base(committed, controlsDropped)
         {
             CharsOver = charsOver;
             BytesOver = bytesOver;
@@ -58,7 +58,7 @@ internal abstract record SplicePlan
     /// <summary>A plan that is written: where, the Chat Box's resulting text and the index the Cursor ends at.</summary>
     public abstract record Placed : SplicePlan
     {
-        private Placed(byte[] text, int cursorIndexAfter, string committed, int controlsDropped) : base(committed, controlsDropped)
+        private Placed(byte[] text, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped) : base(committed, controlsDropped)
         {
             Text = text;
             CursorIndexAfter = cursorIndexAfter;
@@ -67,7 +67,7 @@ internal abstract record SplicePlan
         /// <summary>The Chat Box's new text, except at <see cref="AtGameCursor"/>, where it is the unchanged input.</summary>
         public byte[] Text { get; }
 
-        public int CursorIndexAfter { get; }
+        public CodePointIndex CursorIndexAfter { get; }
 
         public sealed override T Match<T>(Func<Overflow, T> overflow, Func<Placed.AtCursor, T> atCursor, Func<Placed.AtGameCursor, T> atGameCursor, Func<Placed.AppendedAtEnd, T> appendedAtEnd) =>
             Match(atCursor, atGameCursor, appendedAtEnd);
@@ -77,10 +77,10 @@ internal abstract record SplicePlan
         /// <summary>At the Cursor, whose byte offset into the plain text is known: the game's <c>InsertText</c> after the cursor is moved past it.</summary>
         public sealed record AtCursor : Placed
         {
-            public AtCursor(byte[] text, int cursorByteOffset, int cursorIndexAfter, string committed, int controlsDropped) : base(text, cursorIndexAfter, committed, controlsDropped) => CursorByteOffset = cursorByteOffset;
+            public AtCursor(byte[] text, ByteOffset cursorByteOffset, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped) : base(text, cursorIndexAfter, committed, controlsDropped) => CursorByteOffset = cursorByteOffset;
 
             /// <summary>The Cursor in <see cref="Placed.Text"/>.</summary>
-            public int CursorByteOffset { get; }
+            public ByteOffset CursorByteOffset { get; }
 
             public override T Match<T>(Func<AtCursor, T> atCursor, Func<AtGameCursor, T> atGameCursor, Func<AppendedAtEnd, T> appendedAtEnd) => atCursor(this);
         }
@@ -93,7 +93,7 @@ internal abstract record SplicePlan
         /// </summary>
         public sealed record AtGameCursor : Placed
         {
-            public AtGameCursor(byte[] text, int cursorIndexAfter, string committed, int controlsDropped) : base(text, cursorIndexAfter, committed, controlsDropped)
+            public AtGameCursor(byte[] text, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped) : base(text, cursorIndexAfter, committed, controlsDropped)
             {
             }
 
@@ -103,10 +103,10 @@ internal abstract record SplicePlan
         /// <summary>The cursor is out of range for the plain text: the whole planned text is written with <c>SetText</c>.</summary>
         public sealed record AppendedAtEnd : Placed
         {
-            public AppendedAtEnd(byte[] text, int cursorByteOffset, int cursorIndexAfter, string committed, int controlsDropped) : base(text, cursorIndexAfter, committed, controlsDropped) => CursorByteOffset = cursorByteOffset;
+            public AppendedAtEnd(byte[] text, ByteOffset cursorByteOffset, CodePointIndex cursorIndexAfter, UserText committed, int controlsDropped) : base(text, cursorIndexAfter, committed, controlsDropped) => CursorByteOffset = cursorByteOffset;
 
             /// <summary>The Cursor in <see cref="Placed.Text"/>.</summary>
-            public int CursorByteOffset { get; }
+            public ByteOffset CursorByteOffset { get; }
 
             public override T Match<T>(Func<AtCursor, T> atCursor, Func<AtGameCursor, T> atGameCursor, Func<AppendedAtEnd, T> appendedAtEnd) => appendedAtEnd(this);
         }
@@ -130,9 +130,10 @@ internal static class ChatBoxSplice
 {
     private const byte PayloadStart = 0x02;
 
-    public static SplicePlan Plan(ReadOnlySpan<byte> current, int cursorIndex, string committed, ChatBoxLimits limits)
+    public static SplicePlan Plan(ReadOnlySpan<byte> current, CodePointIndex? cursorIndex, UserText committed, ChatBoxLimits limits)
     {
-        var (text, controlsDropped) = WithoutControls(committed);
+        var (text, controlsDropped) = WithoutControls(committed.Reveal());
+        var kept = new UserText(text);
         var committedBytes = Encoding.UTF8.GetBytes(text);
         var committedCodePoints = CursorIndex.CountCodePoints(committedBytes);
 
@@ -146,25 +147,25 @@ internal static class ChatBoxSplice
         if (current.Contains(PayloadStart))
         {
             return charsOver > 0 || bytesOver > 0
-                ? new SplicePlan.Overflow(text, controlsDropped, charsOver, bytesOver)
-                : new SplicePlan.Placed.AtGameCursor(current.ToArray(), cursorIndex + committedCodePoints, text, controlsDropped);
+                ? new SplicePlan.Overflow(kept, controlsDropped, charsOver, bytesOver)
+                : new SplicePlan.Placed.AtGameCursor(current.ToArray(), (cursorIndex ?? default).Plus(committedCodePoints), kept, controlsDropped);
         }
 
-        var at = CursorIndex.ToByteOffset(current, cursorIndex);
-        var offset = at ?? current.Length;
+        var at = cursorIndex is { } index ? CursorIndex.ToByteOffset(current, index) : null;
+        var offset = at?.Value ?? current.Length;
 
-        if (charsOver > 0 || bytesOver > 0) return new SplicePlan.Overflow(text, controlsDropped, charsOver, bytesOver);
+        if (charsOver > 0 || bytesOver > 0) return new SplicePlan.Overflow(kept, controlsDropped, charsOver, bytesOver);
 
         var spliced = new byte[current.Length + committedBytes.Length];
         current[..offset].CopyTo(spliced);
         committedBytes.CopyTo(spliced, offset);
         current[offset..].CopyTo(spliced.AsSpan(offset + committedBytes.Length));
 
-        var after = offset + committedBytes.Length;
+        var after = new ByteOffset(offset + committedBytes.Length);
         var afterIndex = CursorIndex.FromByteOffset(spliced, after);
         return at == null
-            ? new SplicePlan.Placed.AppendedAtEnd(spliced, after, afterIndex, text, controlsDropped)
-            : new SplicePlan.Placed.AtCursor(spliced, after, afterIndex, text, controlsDropped);
+            ? new SplicePlan.Placed.AppendedAtEnd(spliced, after, afterIndex, kept, controlsDropped)
+            : new SplicePlan.Placed.AtCursor(spliced, after, afterIndex, kept, controlsDropped);
     }
 
     /// <summary>

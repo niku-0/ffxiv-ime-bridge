@@ -32,7 +32,7 @@ internal sealed class KeyboardGate
     private readonly IKeyStateReader keyState;
     private readonly Func<bool> chatBoxEmpty;
     private readonly Press[] presses = Enumerable.Repeat(Press.Idle, 256).ToArray();
-    private int charsBelongTo = -1;
+    private VirtualKey? charsBelongTo;
     private bool bypass;
     private Action<ToggleKey?>? capture;
 
@@ -79,14 +79,14 @@ internal sealed class KeyboardGate
     {
         var vk = message.VirtualKey;
         var keyClass = KeyTranslation.Classify(message, modifiers);
-        var held = presses[vk];
+        var held = presses[vk.Value];
         charsBelongTo = vk;
 
         if (capture is { } onCaptured && keyClass != KeyClass.Modifier)
         {
             capture = null;
-            presses[vk] = new Press.Decided(GateVerdict.Swallow);
-            onCaptured(vk == VirtualKey.Escape ? null : new ToggleKey(ToggleKey.FromHeld(modifiers.For(message)), message.Set1ScanCode));
+            presses[vk.Value] = new Press.Decided(GateVerdict.Swallow);
+            onCaptured(vk.Value == VirtualKey.Code.Escape ? null : new ToggleKey(ToggleKey.FromHeld(modifiers.For(message)), message.Set1ScanCode));
             return new GateDecision.Keyboard.Unasked(GateVerdict.Swallow, KeyboardRule.Captured, keyClass);
         }
 
@@ -96,39 +96,39 @@ internal sealed class KeyboardGate
 
         if (chatBoxFocused && toggleKey.Matches(modifiers.For(message), message.Set1ScanCode))
         {
-            presses[vk] = new Press.Toggled();
+            presses[vk.Value] = new Press.Toggled();
             return new GateDecision.Keyboard.Unasked(GateVerdict.Swallow, KeyboardRule.Toggle, keyClass);
         }
 
         if (!chatBoxFocused || Acting(acting) is not { } session)
         {
-            presses[vk] = new Press.Untouched();
+            presses[vk.Value] = new Press.Untouched();
             return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive, keyClass);
         }
 
-        if (vk is VirtualKey.Return or VirtualKey.Escape) bypass = false;
+        if (vk.Value is VirtualKey.Code.Return or VirtualKey.Code.Escape) bypass = false;
 
         switch (keyClass)
         {
             case KeyClass.Modifier:
                 var modifier = KeyTranslation.FromKey(message, modifiers) ?? throw new InvalidOperationException("A modifier key-up or keydown always translates.");
                 session.Tell(modifier);
-                presses[vk] = new Press.Decided(GateVerdict.Pass, new SentKey(session, modifier));
+                presses[vk.Value] = new Press.Decided(GateVerdict.Pass, new SentKey(session, modifier));
                 return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Modifier, keyClass);
 
             case KeyClass.Printing:
-                presses[vk] = new Press.Provisional();
+                presses[vk.Value] = new Press.Provisional();
                 return new GateDecision.Keyboard.Unasked(GateVerdict.Swallow, KeyboardRule.Provisional, keyClass);
 
             case KeyClass.Fixed when KeyTranslation.SkipsOutsideComposition(message, modifiers) && !session.IsComposing:
-                presses[vk] = new Press.Decided(GateVerdict.Pass);
+                presses[vk.Value] = new Press.Decided(GateVerdict.Pass);
                 return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Skipped, keyClass);
 
             case KeyClass.Fixed:
             default:
                 var key = KeyTranslation.FromKey(message, modifiers) ?? throw new InvalidOperationException("A fixed key is translated at its keydown.");
                 var decision = Ask(session, key, keyClass);
-                presses[vk] = new Press.Decided(decision.Verdict, new SentKey(session, key));
+                presses[vk.Value] = new Press.Decided(decision.Verdict, new SentKey(session, key));
                 return decision;
         }
     }
@@ -136,9 +136,9 @@ internal sealed class KeyboardGate
     private GateDecision.Keyboard DecideRelease(KeyMessage.Key.Up message, Modifiers modifiers)
     {
         var vk = message.VirtualKey;
-        if (charsBelongTo == vk) charsBelongTo = -1;
-        var press = presses[vk];
-        presses[vk] = Press.Idle;
+        if (charsBelongTo == vk) charsBelongTo = null;
+        var press = presses[vk.Value];
+        presses[vk.Value] = Press.Idle;
 
         // Told only if its press was, and to the session that heard the press: fcitx5 never heard of a skipped or unforwarded keydown.
         if (press.Sent is { } sent) sent.To.Tell(sent.Key.AsRelease());
@@ -147,47 +147,45 @@ internal sealed class KeyboardGate
 
     private GateDecision.Keyboard DecideChar(ForwardingSession? acting, KeyMessage.Char message, Modifiers modifiers)
     {
-        if (charsBelongTo < 0) return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive); // no press to follow: the gate did nothing to it
-        var vk = charsBelongTo;
-        var press = presses[vk];
+        if (charsBelongTo is not { } vk) return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive); // no press to follow: the gate did nothing to it
+        var press = presses[vk.Value];
 
         if (!press.IsProvisional) return new GateDecision.Keyboard.Unasked(press.Verdict, Following(press));
 
         // The press is swallowed so far; this char decides it for good — and can only be asked while the gate still acts.
         if (Acting(acting) is not { } session)
         {
-            presses[vk] = new Press.Decided(GateVerdict.Swallow);
+            presses[vk.Value] = new Press.Decided(GateVerdict.Swallow);
             return new GateDecision.Keyboard.Unasked(GateVerdict.Swallow, KeyboardRule.FollowsPress, KeyClass.Printing);
         }
 
         if (Bypasses(message, session))
         {
-            presses[vk] = new Press.Decided(GateVerdict.Pass);
+            presses[vk.Value] = new Press.Decided(GateVerdict.Pass);
             return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Bypass, KeyClass.Printing);
         }
 
         var key = KeyTranslation.FromChar(message, modifiers);
         var decision = Ask(session, key, KeyClass.Printing);
-        presses[vk] = new Press.Decided(decision.Verdict, new SentKey(session, key));
+        presses[vk.Value] = new Press.Decided(decision.Verdict, new SentKey(session, key));
         return decision;
     }
 
     /// <summary>A surrogate half cannot be asked or passed alone: both halves pass, as if declined.</summary>
     private GateDecision.Keyboard DecideSurrogateHalf()
     {
-        if (charsBelongTo < 0) return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive);
-        var vk = charsBelongTo;
-        var press = presses[vk];
-        if (press.IsProvisional) presses[vk] = new Press.Decided(GateVerdict.Pass);
+        if (charsBelongTo is not { } vk) return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive);
+        var press = presses[vk.Value];
+        if (press.IsProvisional) presses[vk.Value] = new Press.Decided(GateVerdict.Pass);
         return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, Following(press, KeyboardRule.SurrogateHalf), KeyClass.Printing);
     }
 
     /// <summary>A dead key's own char: swallowed silently with its (provisional) press; the composed character follows the next key.</summary>
     private GateDecision.Keyboard DecideDeadChar()
     {
-        if (charsBelongTo < 0) return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive);
-        var press = presses[charsBelongTo];
-        if (press.IsProvisional) presses[charsBelongTo] = new Press.Decided(GateVerdict.Swallow);
+        if (charsBelongTo is not { } vk) return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive);
+        var press = presses[vk.Value];
+        if (press.IsProvisional) presses[vk.Value] = new Press.Decided(GateVerdict.Swallow);
         return new GateDecision.Keyboard.Unasked(press.Verdict, press.IsProvisional ? KeyboardRule.DeadChar : Following(press));
     }
 

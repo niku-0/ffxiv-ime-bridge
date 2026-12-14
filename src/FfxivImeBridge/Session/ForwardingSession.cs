@@ -72,7 +72,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
     private readonly Action<string> chatLine;
     private readonly Action<string> log;
     private readonly MainThreadQueue queue = new();
-    private readonly ConcurrentQueue<string> commits = new();
+    private readonly ConcurrentQueue<UserText> commits = new();
     private readonly CancellationTokenSource disposal = new();
     private readonly TimeSpan askTimeout;
     private SessionLink link;
@@ -170,7 +170,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
     public IndicatorGlyph? IndicatorGlyph => Degraded ? Session.IndicatorGlyph.Degraded : CurrentInputMethod is { } im ? Session.IndicatorGlyph.For(im, TrayIcon) : null;
 
     /// <summary>The next committed text, in the order fcitx5 sent it. Drained on the game thread: from the hook after a waited reply, and from the tick.</summary>
-    public bool TryTakeCommit(out string text) => commits.TryDequeue(out text!);
+    public bool TryTakeCommit(out UserText text) => commits.TryDequeue(out text);
 
     /// <summary>
     /// The waited call (ADR-0002). Game thread; blocks up to the ask timeout.
@@ -359,7 +359,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
     {
         CurrentInputMethod = null;
         TrayIcon = null;
-        var attached = new AttachedContext(next, info => queue.Post(() => CurrentInputMethod = info), commits.Enqueue);
+        var attached = new AttachedContext(next, info => queue.Post(() => CurrentInputMethod = info), text => commits.Enqueue(new UserText(text)));
         next.InputMethodChanged += attached.OnInputMethodChanged;
         next.Committed += attached.OnCommitted;
         return attached;

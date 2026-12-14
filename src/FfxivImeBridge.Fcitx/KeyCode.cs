@@ -1,28 +1,44 @@
 namespace FfxivImeBridge.Fcitx;
 
 /// <summary>
-/// X11 keycodes for <see cref="KeyEvent.KeyCode"/>. Mozc silently composes
-/// nothing when the keycode is 0, so every key event needs a real one.
-/// X keycodes are Linux evdev codes + 8, and for the main keyboard block evdev
-/// codes equal PC set-1 scancodes, which is what Windows (and Wine) report in
-/// <c>WM_KEYDOWN</c>'s lParam.
+/// An X11 keycode for <see cref="KeyEvent.KeyCode"/>. Mozc silently composes
+/// nothing when the keycode is 0 (<see cref="None"/>), so every key event needs
+/// a real one. X keycodes are Linux evdev codes + 8, and for the main keyboard
+/// block evdev codes equal PC set-1 scancodes, which is what Windows (and
+/// Wine) report in <c>WM_KEYDOWN</c>'s lParam.
 /// </summary>
-public static class KeyCode
+public readonly record struct KeyCode
 {
     private const uint EvdevOffset = 8;
 
+    /// <summary>X keycodes are one byte on the wire.</summary>
+    public const uint MaxValue = 0xFF;
+
+    public static readonly KeyCode None = default;
+
+    public KeyCode(uint value)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(value, MaxValue);
+        Value = value;
+    }
+
+    public uint Value { get; }
+
+    public override string ToString() => Value.ToString();
+
     /// <summary>
     /// X keycode for a PC set-1 scancode as Windows reports it (bits 16–23 of
-    /// <c>WM_KEYDOWN</c> lParam, <paramref name="extended"/> = bit 24). Returns 0
-    /// for scancodes with no evdev equivalent.
+    /// <c>WM_KEYDOWN</c> lParam, <paramref name="extended"/> = bit 24). Returns
+    /// <see cref="None"/> for scancodes with no evdev equivalent.
     /// </summary>
-    public static uint FromWindowsScanCode(uint scanCode, bool extended)
+    public static KeyCode FromWindowsScanCode(ScanCode scanCode, bool extended)
     {
+        var sc = (uint)scanCode.Value;
         if (!extended)
-            return scanCode is > 0 and < 0x80 ? scanCode + EvdevOffset : 0;
+            return sc is > 0 and < 0x80 ? new KeyCode(sc + EvdevOffset) : None;
 
         // E0-prefixed keys: the evdev code is unrelated to the scancode.
-        var evdev = scanCode switch
+        var evdev = sc switch
         {
             0x1c => 96u,  // KP_Enter
             0x1d => 97u,  // right ctrl
@@ -43,6 +59,6 @@ public static class KeyCode
             0x5d => 127u, // Menu/compose
             _ => 0u,
         };
-        return evdev == 0 ? 0 : evdev + EvdevOffset;
+        return evdev == 0 ? None : new KeyCode(evdev + EvdevOffset);
     }
 }

@@ -5,7 +5,7 @@ namespace FfxivImeBridge.Fcitx;
 /// the X11 keycode (see <see cref="Fcitx.KeyCode"/>); Mozc needs it and
 /// composes nothing when it is 0.
 /// </summary>
-public readonly record struct KeyEvent(uint KeySym, uint KeyCode, KeyState State = KeyState.None, bool IsRelease = false, uint Time = 0)
+public readonly record struct KeyEvent(KeySym KeySym, KeyCode KeyCode, KeyState State = KeyState.None, bool IsRelease = false, uint Time = 0)
 {
     public KeyEvent AsRelease() => this with { IsRelease = true };
 }

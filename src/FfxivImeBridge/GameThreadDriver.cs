@@ -23,7 +23,7 @@ internal interface IGameThreadHost
     void SetForwarding(bool? value);
 
     /// <summary>Native Write of a Commit into the Chat Box.</summary>
-    void Write(string text);
+    void Write(UserText text);
 }
 
 /// <summary>

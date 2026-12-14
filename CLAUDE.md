@@ -22,10 +22,15 @@ Releasing a version or writing its changelog: see `docs/agents/release.md`.
 `subagent_type: code-reviewer` (`.claude/agents/code-reviewer.md`:
 Opus 5.5, medium effort).
 
+### Repo-wide changes
+
+Changing many declarations at once, or a new rule of the "never use a bare number for X" kind: see `docs/agents/codemods.md`. Use the Roslyn codemod, never find-and-replace.
+
 ### Build-enforced rules
 
-The build fails on three rules; the severities are in `.editorconfig` and `BannedSymbols.txt`:
+The build fails on four rules; the severities are in `.editorconfig` and `BannedSymbols.txt`:
 
 - **Never send chat (ADR-0001).** `BannedSymbols.txt` bans `UIModule.ProcessChatBoxEntry` and `ShellCommandModule.ExecuteCommandInner`. Write into the native input; never call a send path.
 - **The Fcitx library awaits with `ConfigureAwait(false)` (ADR-0002).** CA2007 is an error in `src/FfxivImeBridge.Fcitx` only, not in the tests or the plugin.
+- **Keys, text positions and typed text have their own types.** `FFIB0001` (`tools/FfxivImeBridge.Codemod`) fails the build on a bare `int` or `uint` named `keySym`, `keyCode`, `scanCode`, `vk`, `cursorIndex`, `byteOffset` and the like in `src/`. Use `KeySym`, `KeyCode`, `ScanCode`, `VirtualKey`, `CodePointIndex` and `ByteOffset`. Typed text is a `UserText`: its `ToString()` prints only its length, and `Reveal()` is the one way to print it.
 - **A switch over an enum names every member.** IDE0010 and IDE0072 are errors. A switch statement also needs a `default`. A `default` does not stand in for a member: a new member fails each switch that does not name it. No ADR; the rule is in `Directory.Build.props` and `.editorconfig`.

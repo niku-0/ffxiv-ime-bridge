@@ -76,8 +76,8 @@ public sealed class InputContext : IAsyncDisposable
     {
         using var writer = connection.GetMessageWriter();
         writer.WriteMethodCallHeader(Fcitx5Names.BusName, Path, Fcitx5Names.InputContextInterface, "ProcessKeyEvent", "uuubu", MethodCall.Flags);
-        writer.WriteUInt32(key.KeySym);
-        writer.WriteUInt32(key.KeyCode);
+        writer.WriteUInt32(key.KeySym.Value);
+        writer.WriteUInt32(key.KeyCode.Value);
         writer.WriteUInt32((uint)key.State);
         writer.WriteBool(key.IsRelease);
         writer.WriteUInt32(key.Time);
@@ -205,10 +205,10 @@ public sealed class InputContext : IAsyncDisposable
     {
         // u u b : keysym, state, isRelease
         var reader = message.GetBodyReader();
-        var keySym = reader.ReadUInt32();
+        var keySym = new KeySym(reader.ReadUInt32());
         var state = (KeyState)reader.ReadUInt32();
         var isRelease = reader.ReadBool();
-        return new KeyEvent(keySym, KeyCode: 0, state, isRelease);
+        return new KeyEvent(keySym, KeyCode.None, state, isRelease);
     }
 
     private static InputMethodInfo ReadCurrentIM(Message message, object? _)

@@ -1,4 +1,5 @@
 using FfxivImeBridge.Fcitx;
+using Vk = FfxivImeBridge.Capture.VirtualKey.Code;
 
 namespace FfxivImeBridge.Capture;
 
@@ -20,7 +21,7 @@ internal enum KeyClass
 /// </summary>
 internal static class KeyTranslation
 {
-    private const int ScRightShift = 0x36;
+    private static readonly ScanCode ScRightShift = new(0x36);
 
     /// <summary>
     /// The class of a key-down or key-up message's key. A release is classified
@@ -92,12 +93,12 @@ internal static class KeyTranslation
         if (modifiers.For(message).IsChorded)
             return false;
 
-        return message.VirtualKey switch
+        return message.VirtualKey.Value switch
         {
-            VirtualKey.Back or VirtualKey.Tab or VirtualKey.Return or VirtualKey.Escape => true,
-            >= VirtualKey.Prior and <= VirtualKey.Down => true, // PgUp, PgDn, End, Home, arrows
-            VirtualKey.Delete => true,
-            >= VirtualKey.F1 and <= VirtualKey.F24 => true,
+            Vk.Back or Vk.Tab or Vk.Return or Vk.Escape => true,
+            >= Vk.Prior and <= Vk.Down => true, // PgUp, PgDn, End, Home, arrows
+            Vk.Delete => true,
+            >= Vk.F1 and <= Vk.F24 => true,
             _ => false,
         };
     }
@@ -106,64 +107,64 @@ internal static class KeyTranslation
     public static uint Timestamp() => unchecked((uint)Environment.TickCount);
 
     /// <summary>Keys whose press puts a character into the Chat Box: <see cref="KeyClass.Printing"/> unless chorded.</summary>
-    private static bool IsTextKey(int vk) => vk switch
+    private static bool IsTextKey(VirtualKey vk) => vk.Value switch
     {
-        VirtualKey.Space => true,
-        >= VirtualKey.Digit0 and <= VirtualKey.Digit9 => true,
-        >= VirtualKey.A and <= VirtualKey.Z => true,
-        >= VirtualKey.Numpad0 and <= VirtualKey.Divide => true, // numpad 0-9 and operators
-        >= VirtualKey.Oem1 and <= VirtualKey.Oem3 => true, // ;: =+ ,< -_ .> /? `~ on US
-        >= VirtualKey.Oem4 and <= VirtualKey.Oem8 => true, // [{ \| ]} '" and layout-specific
-        VirtualKey.Oem102 => true, // the <> key next to left Shift on ISO keyboards
+        Vk.Space => true,
+        >= Vk.Digit0 and <= Vk.Digit9 => true,
+        >= Vk.A and <= Vk.Z => true,
+        >= Vk.Numpad0 and <= Vk.Divide => true, // numpad 0-9 and operators
+        >= Vk.Oem1 and <= Vk.Oem3 => true, // ;: =+ ,< -_ .> /? `~ on US
+        >= Vk.Oem4 and <= Vk.Oem8 => true, // [{ \| ]} '" and layout-specific
+        Vk.Oem102 => true, // the <> key next to left Shift on ISO keyboards
         _ => false,
     };
 
-    private static bool IsModifierKey(int vk) => vk is VirtualKey.Shift or VirtualKey.Control or VirtualKey.Menu or VirtualKey.Capital
-        or VirtualKey.LWin or VirtualKey.RWin or VirtualKey.NumLock or VirtualKey.Scroll or VirtualKey.WineAltGr or (>= VirtualKey.LShift and <= VirtualKey.RMenu);
+    private static bool IsModifierKey(VirtualKey vk) => vk.Value is Vk.Shift or Vk.Control or Vk.Menu or Vk.Capital
+        or Vk.LWin or Vk.RWin or Vk.NumLock or Vk.Scroll or Vk.WineAltGr or (>= Vk.LShift and <= Vk.RMenu);
 
-    private static uint KeyCodeOf(KeyMessage message) => KeyCode.FromWindowsScanCode((uint)message.ScanCode, message.IsExtended);
+    private static KeyCode KeyCodeOf(KeyMessage message) => KeyCode.FromWindowsScanCode(message.ScanCode, message.IsExtended);
 
-    private static uint KeySymOf(int vk, int scanCode, bool extended, bool upper) => vk switch
+    private static KeySym KeySymOf(VirtualKey vk, ScanCode scanCode, bool extended, bool upper) => vk.Value switch
     {
-        VirtualKey.Back => KeySym.BackSpace,
-        VirtualKey.Tab => KeySym.Tab,
-        VirtualKey.Return => extended ? KeySym.KPEnter : KeySym.Return,
-        VirtualKey.Pause => KeySym.Pause,
-        VirtualKey.Escape => KeySym.Escape,
-        VirtualKey.Space => KeySym.Space,
-        VirtualKey.Prior => KeySym.PageUp,
-        VirtualKey.Next => KeySym.PageDown,
-        VirtualKey.End => KeySym.End,
-        VirtualKey.Home => KeySym.Home,
-        VirtualKey.Left => KeySym.Left,
-        VirtualKey.Up => KeySym.Up,
-        VirtualKey.Right => KeySym.Right,
-        VirtualKey.Down => KeySym.Down,
-        VirtualKey.Snapshot => KeySym.Print,
-        VirtualKey.Insert => KeySym.Insert,
-        VirtualKey.Delete => KeySym.Delete,
-        >= VirtualKey.Digit0 and <= VirtualKey.Digit9 => (uint)vk, // '0'..'9' share their ASCII codes
-        >= VirtualKey.A and <= VirtualKey.Z => upper ? (uint)vk : (uint)vk + 0x20, // 'A'..'Z' / 'a'..'z'
-        VirtualKey.Apps => KeySym.Menu,
-        >= VirtualKey.Numpad0 and <= VirtualKey.Numpad9 => KeySym.KeypadDigit(vk - VirtualKey.Numpad0),
-        VirtualKey.Multiply => KeySym.KPMultiply,
-        VirtualKey.Add => KeySym.KPAdd,
-        VirtualKey.Separator => KeySym.KPSeparator,
-        VirtualKey.Subtract => KeySym.KPSubtract,
-        VirtualKey.Decimal => KeySym.KPDecimal,
-        VirtualKey.Divide => KeySym.KPDivide,
-        >= VirtualKey.F1 and <= VirtualKey.F24 => KeySym.FunctionKey(vk - VirtualKey.F1 + 1),
-        VirtualKey.Shift or VirtualKey.LShift => scanCode == ScRightShift ? KeySym.ShiftR : KeySym.ShiftL, // right Shift is not an extended key
-        VirtualKey.RShift => KeySym.ShiftR,
-        VirtualKey.Control or VirtualKey.LControl => extended ? KeySym.ControlR : KeySym.ControlL,
-        VirtualKey.RControl => KeySym.ControlR,
-        VirtualKey.Menu or VirtualKey.LMenu => extended ? KeySym.AltR : KeySym.AltL,
-        VirtualKey.RMenu or VirtualKey.WineAltGr => KeySym.AltR,
-        VirtualKey.LWin => KeySym.SuperL,
-        VirtualKey.RWin => KeySym.SuperR,
-        VirtualKey.Capital => KeySym.CapsLock,
-        VirtualKey.NumLock => KeySym.NumLock,
-        VirtualKey.Scroll => KeySym.ScrollLock,
+        Vk.Back => KeySym.BackSpace,
+        Vk.Tab => KeySym.Tab,
+        Vk.Return => extended ? KeySym.KPEnter : KeySym.Return,
+        Vk.Pause => KeySym.Pause,
+        Vk.Escape => KeySym.Escape,
+        Vk.Space => KeySym.Space,
+        Vk.Prior => KeySym.PageUp,
+        Vk.Next => KeySym.PageDown,
+        Vk.End => KeySym.End,
+        Vk.Home => KeySym.Home,
+        Vk.Left => KeySym.Left,
+        Vk.Up => KeySym.Up,
+        Vk.Right => KeySym.Right,
+        Vk.Down => KeySym.Down,
+        Vk.Snapshot => KeySym.Print,
+        Vk.Insert => KeySym.Insert,
+        Vk.Delete => KeySym.Delete,
+        >= Vk.Digit0 and <= Vk.Digit9 => new KeySym((uint)vk.Value), // '0'..'9' share their ASCII codes
+        >= Vk.A and <= Vk.Z => new KeySym(upper ? (uint)vk.Value : (uint)vk.Value + 0x20), // 'A'..'Z' / 'a'..'z'
+        Vk.Apps => KeySym.Menu,
+        >= Vk.Numpad0 and <= Vk.Numpad9 => KeySym.KeypadDigit(vk.Value - Vk.Numpad0),
+        Vk.Multiply => KeySym.KPMultiply,
+        Vk.Add => KeySym.KPAdd,
+        Vk.Separator => KeySym.KPSeparator,
+        Vk.Subtract => KeySym.KPSubtract,
+        Vk.Decimal => KeySym.KPDecimal,
+        Vk.Divide => KeySym.KPDivide,
+        >= Vk.F1 and <= Vk.F24 => KeySym.FunctionKey(vk.Value - Vk.F1 + 1),
+        Vk.Shift or Vk.LShift => scanCode == ScRightShift ? KeySym.ShiftR : KeySym.ShiftL, // right Shift is not an extended key
+        Vk.RShift => KeySym.ShiftR,
+        Vk.Control or Vk.LControl => extended ? KeySym.ControlR : KeySym.ControlL,
+        Vk.RControl => KeySym.ControlR,
+        Vk.Menu or Vk.LMenu => extended ? KeySym.AltR : KeySym.AltL,
+        Vk.RMenu or Vk.WineAltGr => KeySym.AltR,
+        Vk.LWin => KeySym.SuperL,
+        Vk.RWin => KeySym.SuperR,
+        Vk.Capital => KeySym.CapsLock,
+        Vk.NumLock => KeySym.NumLock,
+        Vk.Scroll => KeySym.ScrollLock,
         _ => KeySym.VoidSymbol,
     };
 }

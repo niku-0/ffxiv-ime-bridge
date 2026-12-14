@@ -14,11 +14,11 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
     // X keycodes: evdev codes + 8.
-    private const uint EscKey = 1 + 8;
-    private const uint EnterKey = 28 + 8;
-    private const uint SpaceKey = 57 + 8;
+    private static readonly KeyCode EscKey = new(1 + 8);
+    private static readonly KeyCode EnterKey = new(28 + 8);
+    private static readonly KeyCode SpaceKey = new(57 + 8);
     /// <summary>The key left of 1 (scancode 0x29), which Mozc's <c>jp</c> layout reads as Hankaku/Zenkaku whatever keysym comes with it.</summary>
-    private const uint HankakuZenkakuKey = 41 + 8;
+    private static readonly KeyCode HankakuZenkakuKey = new(41 + 8);
     private FcitxConnection connection = null!;
 
     public async Task InitializeAsync() => connection = await FcitxConnection.ConnectAsync(cancellationToken: Cts().Token);
@@ -185,7 +185,7 @@ public sealed class InputContextTests(ITestOutputHelper output) : IAsyncLifetime
         await Tap(context, KeyEvents.Press(KeySym.Escape, EscKey));
 
         // Documented Mozc quirk: without a keycode the key is swallowed but nothing is composed.
-        Assert.True(await context.ProcessKeyEventAsync(new KeyEvent(KeySym.FromCodePoint('a'), KeyCode: 0), Cts().Token));
+        Assert.True(await context.ProcessKeyEventAsync(new KeyEvent(KeySym.FromCodePoint('a'), KeyCode.None), Cts().Token));
         Assert.False(context.State.IsComposing);
     }
 

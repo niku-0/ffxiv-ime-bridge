@@ -23,7 +23,9 @@ internal enum ChordModifiers
 /// matches nothing, so a bare letter can never flip Forwarding. Stored as-is
 /// in the config file.
 /// </summary>
+#pragma warning disable FFIB0001 // the set-1 scancode with its E0 prefix, 16 bits, stored as an int in the config file: not a ScanCode
 internal readonly record struct ToggleKey(ChordModifiers Modifiers, int ScanCode)
+#pragma warning restore FFIB0001
 {
     /// <summary>Alt + the key left of 1: <c>§</c> on a Nordic layout, <c>`</c> on US.</summary>
     public static readonly ToggleKey Default = new(ChordModifiers.Alt, KeyboardGate.DefaultToggleScanCode);
@@ -32,7 +34,7 @@ internal readonly record struct ToggleKey(ChordModifiers Modifiers, int ScanCode
     public bool IsBound => Modifiers != ChordModifiers.None && ScanCode != 0;
 
     /// <summary>Every listed modifier held, none of the other three, and the same scancode.</summary>
-    public bool Matches(Modifiers held, int scanCode) => IsBound && scanCode == ScanCode && FromHeld(held) == Modifiers;
+    public bool Matches(Modifiers held, int set1ScanCode) => IsBound && set1ScanCode == ScanCode && FromHeld(held) == Modifiers;
 
     /// <summary>The chord's modifiers as they stand in a message's modifier state.</summary>
     public static ChordModifiers FromHeld(Modifiers held)

@@ -10,13 +10,13 @@ public static class KeyEvents
 {
     private const uint EvdevOffset = 8;
 
-    public static KeyEvent Press(uint keySym, uint keyCode, KeyState state = KeyState.None) => new(keySym, keyCode, state);
+    public static KeyEvent Press(KeySym keySym, KeyCode keyCode, KeyState state = KeyState.None) => new(keySym, keyCode, state);
 
     /// <summary>A press of an ASCII letter, digit or space on its usual physical key.</summary>
     public static KeyEvent Char(char c, KeyState state = KeyState.None) => new(KeySym.FromCodePoint(c), KeyCodeOf(c), state);
 
     /// <summary>X keycode of the key that produces <paramref name="c"/> on a QWERTY layout (letters, digits, space); 0 for any other character.</summary>
-    public static uint KeyCodeOf(char c)
+    public static KeyCode KeyCodeOf(char c)
     {
         var evdev = char.ToLowerInvariant(c) switch
         {
@@ -27,6 +27,6 @@ public static class KeyEvents
             ' ' => 57u,
             _ => 0u,
         };
-        return evdev == 0 ? 0 : evdev + EvdevOffset;
+        return evdev == 0 ? KeyCode.None : new KeyCode(evdev + EvdevOffset);
     }
 }

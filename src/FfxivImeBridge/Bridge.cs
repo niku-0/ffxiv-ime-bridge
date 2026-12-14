@@ -73,7 +73,7 @@ internal sealed class Bridge : IGameThreadHost, IDisposable
 
     public void ObserveFocus(bool chatBoxFocused) => lifecycle.ObserveFocus(chatBoxFocused);
 
-    public void Write(string text) => writer.Write(text);
+    public void Write(UserText text) => writer.Write(text);
 
     public void Dispose() => Dispose(SessionLifecycle.Grace);
 
