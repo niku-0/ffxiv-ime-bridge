@@ -6,7 +6,7 @@ namespace FfxivImeBridge.Capture;
 /// <summary>
 /// The Gate: decides, one message at a time and synchronously, whether a
 /// keyboard message reaches the game — by asking fcitx5 (ADR-0002) while the
-/// <see cref="Session"/>'s gate is active and the Chat Box is focused. What
+/// session passed to <see cref="Decide"/> has its gate active and the Chat Box is focused. What
 /// holds regardless of fcitx5's answers:
 /// <list type="bullet">
 /// <item>the game sees a whole keystroke or none of it: a press's chars and its
@@ -14,7 +14,7 @@ namespace FfxivImeBridge.Capture;
 /// <c>WM_CHAR</c> went — the keydown is swallowed provisionally until then);</item>
 /// <item>every auto-repeat is a fresh press, decided afresh — save the
 /// Toggle Key's, which follow its press;</item>
-/// <item>the <see cref="ToggleKey"/> (by default Alt + the key left of 1,
+/// <item>the Toggle Key (<see cref="ToggleKey"/>; by default Alt + the key left of 1,
 /// matched by scancode: § on a Nordic layout, ` on US) is swallowed whole
 /// before anything is asked, and its press — once per hold — is reported as
 /// <see cref="KeyboardRule.Toggle"/>; the owner flips Forwarding;</item>
@@ -44,12 +44,6 @@ internal sealed class KeyboardGate
         this.chatBoxEmpty = chatBoxEmpty;
     }
 
-    /// <summary>The session that is asked; null while there is none (the gate then only knows the toggle chord).</summary>
-    public ForwardingSession? Session { get; set; }
-
-    /// <summary>The chord that flips Forwarding, from the config; unbound matches nothing.</summary>
-    public ToggleKey ToggleKey { get; set; } = ToggleKey.Default;
-
     /// <summary>A "Press a key" capture is waiting for its keydown.</summary>
     public bool Capturing => capture is not null;
 
@@ -65,21 +59,23 @@ internal sealed class KeyboardGate
     public void CancelCapture() => capture = null;
 
     /// <summary>The session while the gate acts at all (<c>Forwarding &amp;&amp; !Degraded</c>); null otherwise.</summary>
-    private ForwardingSession? Acting => Session is { GateActive: true } session ? session : null;
+    private static ForwardingSession? Acting(ForwardingSession? session) => session is { GateActive: true } ? session : null;
 
-    public GateDecision.Keyboard Decide(KeyMessage message, bool chatBoxFocused)
+    /// <param name="session">The session that is asked, as of this message; null while there is none (the gate then only knows the toggle chord).</param>
+    /// <param name="toggleKey">The chord that flips Forwarding, as the config holds it now; unbound matches nothing.</param>
+    public GateDecision.Keyboard Decide(ForwardingSession? session, ToggleKey toggleKey, KeyMessage message, bool chatBoxFocused)
     {
         var modifiers = keyState.Read();
         return message.Match(
             notKeyboard: _ => new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.NotKeyboard),
-            keyDown: down => DecidePress(down, modifiers, chatBoxFocused),
+            keyDown: down => DecidePress(session, toggleKey, down, modifiers, chatBoxFocused),
             keyUp: up => DecideRelease(up, modifiers),
-            character: character => DecideChar(character, modifiers),
+            character: character => DecideChar(session, character, modifiers),
             surrogateHalf: _ => DecideSurrogateHalf(),
             deadChar: _ => DecideDeadChar());
     }
 
-    private GateDecision.Keyboard DecidePress(KeyMessage.Key.Down message, Modifiers modifiers, bool chatBoxFocused)
+    private GateDecision.Keyboard DecidePress(ForwardingSession? acting, ToggleKey toggleKey, KeyMessage.Key.Down message, Modifiers modifiers, bool chatBoxFocused)
     {
         var vk = message.VirtualKey;
         var keyClass = KeyTranslation.Classify(message, modifiers);
@@ -98,13 +94,13 @@ internal sealed class KeyboardGate
         // chars and release are eaten. A plain repeat asked would reach Mozc, whose jp layout reads 0x29 as Hankaku/Zenkaku.
         if (held.IsToggled && message.IsRepeat) return new GateDecision.Keyboard.Unasked(GateVerdict.Swallow, KeyboardRule.FollowsPress, keyClass);
 
-        if (chatBoxFocused && ToggleKey.Matches(modifiers.For(message), message.Set1ScanCode))
+        if (chatBoxFocused && toggleKey.Matches(modifiers.For(message), message.Set1ScanCode))
         {
             presses[vk] = new Press.Toggled();
             return new GateDecision.Keyboard.Unasked(GateVerdict.Swallow, KeyboardRule.Toggle, keyClass);
         }
 
-        if (!chatBoxFocused || Acting is not { } session)
+        if (!chatBoxFocused || Acting(acting) is not { } session)
         {
             presses[vk] = new Press.Untouched();
             return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive, keyClass);
@@ -149,7 +145,7 @@ internal sealed class KeyboardGate
         return new GateDecision.Keyboard.Unasked(press.Verdict, Following(press), KeyTranslation.Classify(message, modifiers));
     }
 
-    private GateDecision.Keyboard DecideChar(KeyMessage.Char message, Modifiers modifiers)
+    private GateDecision.Keyboard DecideChar(ForwardingSession? acting, KeyMessage.Char message, Modifiers modifiers)
     {
         if (charsBelongTo < 0) return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive); // no press to follow: the gate did nothing to it
         var vk = charsBelongTo;
@@ -158,7 +154,7 @@ internal sealed class KeyboardGate
         if (!press.IsProvisional) return new GateDecision.Keyboard.Unasked(press.Verdict, Following(press));
 
         // The press is swallowed so far; this char decides it for good — and can only be asked while the gate still acts.
-        if (Acting is not { } session)
+        if (Acting(acting) is not { } session)
         {
             presses[vk] = new Press.Decided(GateVerdict.Swallow);
             return new GateDecision.Keyboard.Unasked(GateVerdict.Swallow, KeyboardRule.FollowsPress, KeyClass.Printing);

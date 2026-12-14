@@ -34,7 +34,9 @@ public sealed class Plugin : IDalamudPlugin
     private readonly WindowSystem windows = new("FfxivImeBridge");
     private readonly ConfigStore config;
     private readonly ProbeRunner probe;
+    private readonly IFramework framework;
     private readonly Bridge bridge;
+    private readonly GameThreadDriver driver;
     /// <summary>Null on Windows proper: the message pump is not hooked there.</summary>
     private readonly KeyboardCapture? capture;
     private readonly NativeWriter writer;
@@ -57,21 +59,24 @@ public sealed class Plugin : IDalamudPlugin
     {
         this.pluginInterface = pluginInterface;
         this.commands = commands;
+        this.framework = framework;
 
         config = ConfigStore.Load(pluginInterface, log);
         probe = new ProbeRunner(log, chat);
         writer = new NativeWriter(gui, log, chat);
-        bridge = new Bridge(framework, gui, log, chat, toast, probe, writer, config);
+        bridge = new Bridge(gui, log, chat, toast, probe, writer, config);
+        driver = new GameThreadDriver(bridge, new Win32KeyStateReader(), () => ChatBoxAccess.IsEmpty(gui), () => overlay?.LastPlan);
+        framework.Update += OnFrameworkUpdate;
         overlayFont = new OverlayFont(pluginInterface.UiBuilder, config, log);
         indicator = new Indicator(bridge, gui, config, overlayFont, textures, Path.Combine(pluginInterface.AssemblyLocation.DirectoryName!, "Assets"));
-        overlay = new CompositionOverlay(bridge, gui, overlayFont);
+        overlay = new CompositionOverlay(driver, gui, overlayFont);
         // Wine is the whole point of the plugin; on Windows proper the manifest
         // promises it loads and does nothing, so nothing is hooked and no
         // session is opened. Without the hook the Toggle Key would
         // only be swallowed for a "not reachable" toast, and the ladder would
         // be re-run on every Chat Box focus gain to fail at its first rung.
         var wine = Util.IsWine();
-        if (wine) capture = new KeyboardCapture(bridge, interop, gui, framework, log, config, () => overlay.LastPlan);
+        if (wine) capture = new KeyboardCapture(driver, interop, framework, log);
         settingsWindow = new SettingsWindow(bridge, capture, config);
         debugWindow = new DebugWindow(probe, bridge, capture, writer, overlay);
         windows.AddWindow(settingsWindow);
@@ -99,6 +104,8 @@ public sealed class Plugin : IDalamudPlugin
             if (NativePath.TakesKeys(xmodifiers)) chat.Print(Strings.NativePathTakesKeys(xmodifiers!));
         }
     }
+
+    private void OnFrameworkUpdate(IFramework _) => driver.Tick();
 
     private void OnCommand(string command, string arguments)
     {
@@ -162,6 +169,7 @@ public sealed class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.OpenMainUi -= OpenSettingsWindow;
         pluginInterface.UiBuilder.OpenConfigUi -= OpenSettingsWindow;
         windows.RemoveAllWindows();
+        framework.Update -= OnFrameworkUpdate;
         capture?.Dispose();
         bridge.Dispose(SessionLifecycle.Grace - spent.Elapsed); // before the ladder: a climb it is waiting on is cancelled quietly instead of reporting failure
         probe.Dispose(SessionLifecycle.Grace - spent.Elapsed);

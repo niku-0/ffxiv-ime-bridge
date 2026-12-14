@@ -9,31 +9,27 @@ namespace FfxivImeBridge;
 /// <summary>
 /// The Dalamud side of the session's life (<see cref="SessionLifecycle"/>):
 /// the Transport Ladder and the live connection behind its
-/// <see cref="ISessionSource"/>, the framework tick that drives the session
-/// and feeds Chat Box focus to both, the user's toggle (every flip saved),
-/// and the two drains that carry a Commit to the <see cref="NativeWriter"/>
-/// on the game thread. A Reconnect (by hand, or automatic on a focus gain
+/// <see cref="ISessionSource"/>, and the user's toggle (every flip saved).
+/// The per-frame and per-message work is the <see cref="GameThreadDriver"/>'s.
+/// A Reconnect (by hand, or automatic on a focus gain
 /// while Inert or the connection is dead) is the lifecycle's; this only
 /// asks for it.
 /// </summary>
-internal sealed class Bridge : IDisposable
+internal sealed class Bridge : IGameThreadHost, IDisposable
 {
-    private readonly IFramework framework;
     private readonly IGameGui gui;
     private readonly IToastGui toast;
     private readonly NativeWriter writer;
     private readonly ConfigStore config;
     private readonly SessionLifecycle lifecycle;
 
-    public Bridge(IFramework framework, IGameGui gui, IPluginLog log, IChatGui chat, IToastGui toast, ProbeRunner probe, NativeWriter writer, ConfigStore config)
+    public Bridge(IGameGui gui, IPluginLog log, IChatGui chat, IToastGui toast, ProbeRunner probe, NativeWriter writer, ConfigStore config)
     {
-        this.framework = framework;
         this.gui = gui;
         this.toast = toast;
         this.writer = writer;
         this.config = config;
         lifecycle = new SessionLifecycle(new LadderSessionSource(probe, chat, log), config.Current, line => chat.Print(line), line => log.Information("Session: {Line}", line), TimeProvider.System);
-        framework.Update += OnUpdate;
     }
 
     /// <summary>The live session; null while the ladder is climbing or after it failed (inert).</summary>
@@ -71,41 +67,19 @@ internal sealed class Bridge : IDisposable
         }
     }
 
-    /// <summary>The tick: Chat Box focus to the lifecycle (an automatic Reconnect) and the session, the session's own tick, and the tick's drain — a Commit that arrived out of band (a reply after its timeout, fcitx5 committing on its own).</summary>
-    private void OnUpdate(IFramework _)
-    {
-        var focused = ChatBoxFocus.Read(gui).ChatBoxFocused;
-        lifecycle.ObserveFocus(focused);
-        if (Session is not { } live) return;
-        live.Tick();
-        live.ObserveFocus(focused);
-        DrainCommits(live);
-    }
+    public FocusSnapshot ReadFocus() => ChatBoxFocus.Read(gui);
 
-    /// <summary>
-    /// The hook's drain, right after a waited key reply on the game thread: the
-    /// state snapshot and any Commit are already in (signals precede the reply),
-    /// so take them before the next message (ADR-0002). The write cannot wait
-    /// for the tick: a later passed key would land in the Chat Box first.
-    /// </summary>
-    public void SettleAfterReply()
-    {
-        if (Session is not { } live) return;
-        live.TakeSnapshot();
-        DrainCommits(live);
-    }
+    public ToggleKey ToggleKey => config.Current.ToggleKey;
 
-    private void DrainCommits(ForwardingSession live)
-    {
-        while (live.TryTakeCommit(out var text)) writer.Write(text);
-    }
+    public void ObserveFocus(bool chatBoxFocused) => lifecycle.ObserveFocus(chatBoxFocused);
+
+    public void Write(string text) => writer.Write(text);
 
     public void Dispose() => Dispose(SessionLifecycle.Grace);
 
     /// <summary>Tears the session down within <paramref name="budget"/>, what is left of the unload's; a climb still running is cancelled first, so dispose this before the ladder.</summary>
     public void Dispose(TimeSpan budget)
     {
-        framework.Update -= OnUpdate;
         lifecycle.Dispose(budget);
     }
 }

@@ -33,16 +33,21 @@ public sealed class MouseGateTests
 
     private readonly FakeFcitx fcitx = new();
     private readonly ForwardingSession session;
+    private ForwardingSession? current; // what the driver would hand the gate as the session, per message
     private readonly MouseGate gate;
     private CompositionPlan? plan = Shown;
 
     public MouseGateTests()
     {
         session = ForwardingSession.OpenAsync(fcitx, _ => { }, _ => { }).GetAwaiter().GetResult();
-        gate = new MouseGate(() => plan) { Session = session };
+        current = session;
+        gate = new MouseGate(() => plan);
     }
 
     private FakeInputContext Fcitx => fcitx.Created[^1];
+
+    /// <summary>The frame snapshot the driver would hand the gate: the session's own.</summary>
+    private GateDecision.Mouse Decide(MouseMessage message) => gate.Decide(current, current?.Composition ?? CompositionState.Idle, message);
 
     /// <summary>Forwarding on, Chat Box focused, a Composition up and drawn.</summary>
     private void Compose()
@@ -62,8 +67,8 @@ public sealed class MouseGateTests
     {
         Compose();
 
-        var press = gate.Decide(Press(OnRow1));
-        var release = gate.Decide(Release(OnRow1));
+        var press = Decide(Press(OnRow1));
+        var release = Decide(Release(OnRow1));
 
         Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Candidate), press);
         Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.FollowsPress), release);
@@ -75,9 +80,9 @@ public sealed class MouseGateTests
     {
         Compose();
 
-        Assert.Equal(MouseRule.Page, gate.Decide(Press(OnPrev)).Rule);
-        gate.Decide(Release(OnPrev));
-        Assert.Equal(MouseRule.Page, gate.Decide(Press(OnNext)).Rule);
+        Assert.Equal(MouseRule.Page, Decide(Press(OnPrev)).Rule);
+        Decide(Release(OnPrev));
+        Assert.Equal(MouseRule.Page, Decide(Press(OnNext)).Rule);
 
         Assert.Equal(["FocusIn", "PrevPage", "NextPage"], Fcitx.Calls);
     }
@@ -87,8 +92,8 @@ public sealed class MouseGateTests
     {
         Compose();
 
-        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Page), gate.Decide(Wheel(OnPadding, 120)));
-        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Page), gate.Decide(Wheel(OnRow1, -120)));
+        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Page), Decide(Wheel(OnPadding, 120)));
+        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Page), Decide(Wheel(OnRow1, -120)));
 
         Assert.Equal(["FocusIn", "PrevPage", "NextPage"], Fcitx.Calls);
     }
@@ -101,8 +106,8 @@ public sealed class MouseGateTests
     {
         Compose();
 
-        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.CandidateBox), gate.Decide(Press(OnRow1, down)));
-        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.FollowsPress), gate.Decide(Release(Elsewhere, up)));
+        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.CandidateBox), Decide(Press(OnRow1, down)));
+        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.FollowsPress), Decide(Release(Elsewhere, up)));
         Assert.Equal(["FocusIn"], Fcitx.Calls);
     }
 
@@ -111,7 +116,7 @@ public sealed class MouseGateTests
     {
         Compose();
 
-        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.CandidateBox), gate.Decide(Press(OnPadding)));
+        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.CandidateBox), Decide(Press(OnPadding)));
         Assert.Equal(["FocusIn"], Fcitx.Calls);
     }
 
@@ -120,10 +125,10 @@ public sealed class MouseGateTests
     {
         Compose();
 
-        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Preedit), gate.Decide(Press(OnPreedit)));
-        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.FollowsPress), gate.Decide(Release(OnPreedit)));
-        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Preedit), gate.Decide(Press(OnPreedit, MouseWindowMessage.RButtonDown)));
-        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Preedit), gate.Decide(Wheel(OnPreedit, 120)));
+        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Preedit), Decide(Press(OnPreedit)));
+        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.FollowsPress), Decide(Release(OnPreedit)));
+        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Preedit), Decide(Press(OnPreedit, MouseWindowMessage.RButtonDown)));
+        Assert.Equal(new GateDecision.Mouse(GateVerdict.Swallow, MouseRule.Preedit), Decide(Wheel(OnPreedit, 120)));
         Assert.Equal(["FocusIn"], Fcitx.Calls);
     }
 
@@ -132,9 +137,9 @@ public sealed class MouseGateTests
     {
         Compose();
 
-        Assert.Equal(new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Outside), gate.Decide(Press(Elsewhere)));
-        Assert.Equal(new GateDecision.Mouse(GateVerdict.Pass, MouseRule.FollowsPress), gate.Decide(Release(OnRow1))); // released over the box: still the press's
-        Assert.Equal(new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Outside), gate.Decide(Wheel(Elsewhere, 120)));
+        Assert.Equal(new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Outside), Decide(Press(Elsewhere)));
+        Assert.Equal(new GateDecision.Mouse(GateVerdict.Pass, MouseRule.FollowsPress), Decide(Release(OnRow1))); // released over the box: still the press's
+        Assert.Equal(new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Outside), Decide(Wheel(Elsewhere, 120)));
         Assert.Equal(["FocusIn"], Fcitx.Calls);
     }
 
@@ -143,12 +148,12 @@ public sealed class MouseGateTests
     {
         Compose();
 
-        gate.Decide(Press(OnRow1));
-        gate.Decide(Press(Elsewhere, MouseWindowMessage.RButtonDown));
+        Decide(Press(OnRow1));
+        Decide(Press(Elsewhere, MouseWindowMessage.RButtonDown));
 
-        Assert.Equal(GateVerdict.Pass, gate.Decide(Release(OnRow1, MouseWindowMessage.RButtonUp)).Verdict);
-        Assert.Equal(GateVerdict.Swallow, gate.Decide(Release(Elsewhere)).Verdict);
-        Assert.Equal(GateVerdict.Pass, gate.Decide(Release(OnRow1)).Verdict); // a release with no press on record passes
+        Assert.Equal(GateVerdict.Pass, Decide(Release(OnRow1, MouseWindowMessage.RButtonUp)).Verdict);
+        Assert.Equal(GateVerdict.Swallow, Decide(Release(Elsewhere)).Verdict);
+        Assert.Equal(GateVerdict.Pass, Decide(Release(OnRow1)).Verdict); // a release with no press on record passes
     }
 
     [Fact]
@@ -157,29 +162,29 @@ public sealed class MouseGateTests
         var inert = new GateDecision.Mouse(GateVerdict.Pass, MouseRule.Inactive);
 
         // Forwarding off.
-        Assert.Equal(inert, gate.Decide(Press(OnRow1)));
+        Assert.Equal(inert, Decide(Press(OnRow1)));
 
         // Forwarding on, but no Composition in the snapshot.
         session.Forwarding = true;
         session.ObserveFocus(chatBoxFocused: true);
-        Assert.Equal(inert, gate.Decide(Press(OnRow1)));
+        Assert.Equal(inert, Decide(Press(OnRow1)));
 
         // A Composition, but the overlay drew nothing last frame.
         Fcitx.Compose("か");
         session.TakeSnapshot();
         plan = null;
-        Assert.Equal(inert, gate.Decide(Press(OnRow1)));
-        Assert.Equal(inert, gate.Decide(Wheel(OnRow1, 120)));
+        Assert.Equal(inert, Decide(Press(OnRow1)));
+        Assert.Equal(inert, Decide(Wheel(OnRow1, 120)));
 
         // No session at all.
-        gate.Session = null;
+        current = null;
         plan = Shown;
-        Assert.Equal(inert, gate.Decide(Press(OnRow1)));
+        Assert.Equal(inert, Decide(Press(OnRow1)));
 
         // Drawn, but the Chat Box has since lost focus (the session's own Reset and FocusOut are not the mouse's).
-        gate.Session = session;
+        current = session;
         session.ObserveFocus(chatBoxFocused: false);
-        Assert.Equal(inert, gate.Decide(Press(OnRow1)));
+        Assert.Equal(inert, Decide(Press(OnRow1)));
 
         Assert.Equal(["FocusIn", "Reset", "FocusOut"], Fcitx.Calls);
     }

@@ -6,7 +6,7 @@ using FfxivImeBridge.NativeWrite;
 namespace FfxivImeBridge.Rendering;
 
 /// <summary>
-/// Draws the session's <see cref="Session.ForwardingSession.Composition"/>
+/// Draws the driver's <see cref="GameThreadDriver.FrameComposition"/>
 /// snapshot — the Preedit inline at the Cursor and the candidate list next to
 /// it — on the ImGui foreground list: no window, no focus, local player only.
 /// The game's AXIS face through <see cref="OverlayFont"/>, at the Chat Box
@@ -14,7 +14,7 @@ namespace FfxivImeBridge.Rendering;
 /// colour when that reads, its baseline on the Chat Box text's. Main thread
 /// (Draw). Reads the cursor and text nodes; writes nothing.
 /// </summary>
-internal sealed class CompositionOverlay(Bridge bridge, IGameGui gui, OverlayFont font)
+internal sealed class CompositionOverlay(GameThreadDriver driver, IGameGui gui, OverlayFont font)
 {
     private static readonly Vector4 Background = new(0.07f, 0.07f, 0.09f, 1f);
     private static readonly Vector4 Highlight = new(0.22f, 0.42f, 0.8f, 1f);
@@ -32,8 +32,7 @@ internal sealed class CompositionOverlay(Bridge bridge, IGameGui gui, OverlayFon
     {
         LastPlan = null;
         LastPreedit = null;
-        if (gui.GameUiHidden || bridge.Session is not { ChatBoxFocused: true } session) return;
-        var state = session.Composition;
+        if (gui.GameUiHidden || driver.FrameComposition is not { } state) return;
         if (state.Preedit.IsEmpty || ChatBoxAccess.CursorAnchor(gui) is not { } anchor || ChatBoxAccess.Style(gui) is not { } style) return;
 
         using var pushed = font.PushFor(style);

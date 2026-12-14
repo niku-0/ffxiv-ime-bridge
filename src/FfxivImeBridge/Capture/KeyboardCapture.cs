@@ -22,38 +22,28 @@ internal readonly record struct CaptureTraceEntry(DateTime At, string Message, G
 /// and, for buttons and the wheel, the <see cref="MouseGate"/> (ADR-0003),
 /// reading Chat Box focus per message (and reporting the edge to the session,
 /// since a key can reach the hook before the tick has seen a focus gain), and
-/// keeps one trace of what happened to both. After a waited call the
-/// session's snapshot is refreshed and the commit queue drained right here,
-/// before the next message (ADR-0002). The Toggle Key is the config's, and
-/// flips Forwarding through the <see cref="Bridge"/>; the settings window's
-/// "Press a key" runs through <see cref="BeginToggleKeyCapture"/>. Everything
+/// keeps one trace of what happened to both. The decisions, settling after a
+/// waited call (ADR-0002) and the Toggle Key's flip are the
+/// <see cref="GameThreadDriver"/>'s; the settings window's "Press a key" runs
+/// through <see cref="BeginToggleKeyCapture"/>. Everything
 /// here runs on the game's main thread (message pump and draw).
 /// </summary>
 internal sealed class KeyboardCapture : IDisposable
 {
     private const int TraceCapacity = 200;
 
-    private readonly Bridge bridge;
-    private readonly IGameGui gui;
+    private readonly GameThreadDriver driver;
     private readonly IFramework framework;
     private readonly IPluginLog log;
-    private readonly ConfigStore config;
-    private readonly KeyboardGate gate;
-    private readonly MouseGate mouseGate;
     private readonly Queue<CaptureTraceEntry> trace = new(TraceCapacity);
     private readonly MessagePumpHook hook;
     private bool warnedOffThread;
 
-    /// <param name="lastPlan">What the overlay drew last frame, for the mouse to hit-test; null when nothing was drawn.</param>
-    public KeyboardCapture(Bridge bridge, IGameInteropProvider interop, IGameGui gui, IFramework framework, IPluginLog log, ConfigStore config, Func<CompositionPlan?> lastPlan)
+    public KeyboardCapture(GameThreadDriver driver, IGameInteropProvider interop, IFramework framework, IPluginLog log)
     {
-        this.bridge = bridge;
-        this.gui = gui;
+        this.driver = driver;
         this.framework = framework;
         this.log = log;
-        this.config = config;
-        gate = new KeyboardGate(new Win32KeyStateReader(), () => ChatBoxAccess.IsEmpty(gui)) { ToggleKey = config.Current.ToggleKey };
-        mouseGate = new MouseGate(lastPlan);
         hook = new MessagePumpHook(interop, OnMessage, OnMouse);
         log.Information("Keyboard capture: DispatchMessageW import hooked");
     }
@@ -69,19 +59,19 @@ internal sealed class KeyboardCapture : IDisposable
     private double totalWaitMs;
 
     /// <summary>Current focus state, for the debug window; main thread only.</summary>
-    public FocusSnapshot ReadFocus() => ChatBoxFocus.Read(gui);
+    public FocusSnapshot ReadFocus() => driver.ReadFocus();
 
     /// <summary>A "Press a key" capture is waiting for its keydown.</summary>
-    public bool CapturingToggleKey => gate.Capturing;
+    public bool CapturingToggleKey => driver.CapturingToggleKey;
 
     /// <summary>
     /// The next non-modifier keydown, wherever focus is, is handed to
     /// <paramref name="onCaptured"/> with the modifiers held at it (null when it
     /// was Escape) and swallowed whole; the chord is the caller's to store.
     /// </summary>
-    public void BeginToggleKeyCapture(Action<ToggleKey?> onCaptured) => gate.BeginCapture(onCaptured);
+    public void BeginToggleKeyCapture(Action<ToggleKey?> onCaptured) => driver.BeginToggleKeyCapture(onCaptured);
 
-    public void CancelToggleKeyCapture() => gate.CancelCapture();
+    public void CancelToggleKeyCapture() => driver.CancelToggleKeyCapture();
 
     public void ClearTrace()
     {
@@ -127,21 +117,11 @@ internal sealed class KeyboardCapture : IDisposable
 
     private bool Decide(KeyMessage message)
     {
-        var focus = ChatBoxFocus.Read(gui);
-        var session = bridge.Session;
-        session?.ObserveFocus(focus.ChatBoxFocused);
-        gate.Session = session;
-        gate.ToggleKey = config.Current.ToggleKey; // the settings window may have changed it since the last message
-        var decision = gate.Decide(message, focus.ChatBoxFocused);
-        if (decision.Match(unasked: _ => false, asked: _ => true, mouse: _ => false)) bridge.SettleAfterReply();
-
+        var (decision, focus) = driver.OnKey(message);
         Record(message.ToString(), decision, focus);
 
         switch (decision.Rule)
         {
-            case KeyboardRule.Toggle:
-                bridge.SetForwarding(null);
-                break;
             case KeyboardRule.Captured:
                 log.Information("Keyboard capture: Toggle Key capture ended by {Message}", message);
                 break;
@@ -149,7 +129,7 @@ internal sealed class KeyboardCapture : IDisposable
                 // The message names the code unit typed, so it is logged at Debug, like the trace.
                 log.Debug("Keyboard capture: surrogate half {Message} passed unasked", message);
                 break;
-            case KeyboardRule.NotKeyboard or KeyboardRule.Inactive or KeyboardRule.Modifier or KeyboardRule.Provisional
+            case KeyboardRule.Toggle or KeyboardRule.NotKeyboard or KeyboardRule.Inactive or KeyboardRule.Modifier or KeyboardRule.Provisional
               or KeyboardRule.Answered or KeyboardRule.TimedOut or KeyboardRule.Skipped or KeyboardRule.Bypass
               or KeyboardRule.FollowsPress or KeyboardRule.DeadChar:
             default:
@@ -161,9 +141,8 @@ internal sealed class KeyboardCapture : IDisposable
     /// <summary>The mouse over the overlay: the gate hit-tests the last frame's plan; a hit acts on the session's context and is swallowed.</summary>
     private bool DecideMouse(MouseMessage message)
     {
-        mouseGate.Session = bridge.Session;
-        var decision = mouseGate.Decide(message);
-        if (decision.Acted) Record(message.ToString(), decision, ChatBoxFocus.Read(gui)); // nothing to read focus for otherwise
+        var decision = driver.OnMouse(message);
+        if (decision.Acted) Record(message.ToString(), decision, driver.ReadFocus()); // nothing to read focus for otherwise
         return decision.Verdict != GateVerdict.Pass;
     }
 
