@@ -24,7 +24,7 @@ Opus 5.5, medium effort).
 
 ### Repo-wide changes
 
-Changing many declarations at once, or a new rule of the "never use a bare number for X" kind: see `docs/agents/codemods.md`. Use the Roslyn codemod, never find-and-replace.
+Changing many declarations at once, or a new rule of the "never use a bare number for X" kind: see `docs/agents/codemods.md`. Use the Roslyn analyzer project, never find-and-replace.
 
 ### Formatting
 
@@ -34,11 +34,14 @@ Style is locked in `.editorconfig` as errors: file-scoped namespaces, `var`, bra
 
 ### Build-enforced rules
 
-The build fails on six rules, each with its own bullet below; the severities are in `.editorconfig`, `BannedSymbols.txt` and `Directory.Build.props`:
+The build fails on nine rules, each with its own bullet below; the severities are in `.editorconfig`, `BannedSymbols.txt` and `Directory.Build.props`:
 
 - **Never send chat (ADR-0001).** `BannedSymbols.txt` bans `UIModule.ProcessChatBoxEntry` and `ShellCommandModule.ExecuteCommandInner`. Write into the native input; never call a send path.
 - **The Fcitx library awaits with `ConfigureAwait(false)` (ADR-0002).** CA2007 is an error in `src/FfxivImeBridge.Fcitx` only, not in the tests or the plugin.
-- **Keys, text positions and typed text have their own types.** `FFIB0001` (`tools/FfxivImeBridge.Codemod`) fails the build on a bare `int` or `uint` named `keySym`, `keyCode`, `scanCode`, `vk`, `cursorIndex`, `byteOffset` and the like in `src/`. Use `KeySym`, `KeyCode`, `ScanCode`, `VirtualKey`, `CodePointIndex` and `ByteOffset`. Typed text is a `UserText`: its `ToString()` prints only its length, and `Reveal()` is the one way to print it.
+- **Keys, text positions and typed text have their own types.** `FFIB0001` (`tools/FfxivImeBridge.Analyzers`) fails the build on a bare `int` or `uint` named `keySym`, `keyCode`, `scanCode`, `vk`, `cursorIndex`, `byteOffset` and the like in `src/`. Use `KeySym`, `KeyCode`, `ScanCode`, `VirtualKey`, `CodePointIndex` and `ByteOffset`. Typed text is a `UserText`: its `ToString()` prints only its length, and `Reveal()` is the one way to print it.
+- **A closed type is consumed through `Match`.** `FFIB0002` fails an `is`, `as`, cast, type pattern or switch arm in `src/` that names a case of a closed type outside the type's own declaration; `nameof` and constructing a case stay allowed. Call `Match`. A closed type is an abstract record with only private constructors and an abstract `Match` (`CODING_STANDARDS.md`).
+- **An abstract record with sealed cases is a closed type.** `FFIB0003` fails one that sealed records in the same assembly derive from unless it has a private constructor, the cases nested in it and an abstract `Match`.
+- **Typed text reaches the log only at Debug or Verbose.** `FFIB0004` fails a `UserText.Reveal()` result passed to an `IPluginLog` method other than `Debug` or `Verbose`, as an argument, in an interpolation hole or in a concatenation. A value computed from it, such as a byte count, passes.
 - **A switch over an enum names every member.** IDE0010 and IDE0072 are errors. A switch statement also needs a `default`. A `default` does not stand in for a member: a new member fails each switch that does not name it. No ADR; the rule is in `Directory.Build.props` and `.editorconfig`.
 - **Layout and style are checked, not reviewed.** CSharpier fails CI on unformatted code, and the style rules in the Formatting section fail the build at the offending line.
 - **Doc comments name real symbols.** CS1574 and CS1572 are errors: a `cref` to a missing symbol, or a `param` that names no parameter, fails the build. A nested type is named through its container, such as `Placed.AtCursor`.

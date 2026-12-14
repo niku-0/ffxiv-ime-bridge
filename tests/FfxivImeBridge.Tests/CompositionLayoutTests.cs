@@ -3,6 +3,7 @@ using System.Numerics;
 using FfxivImeBridge.Fcitx;
 using FfxivImeBridge.Rendering;
 using Xunit;
+using static FfxivImeBridge.Rendering.DrawOp;
 
 namespace FfxivImeBridge.Tests;
 

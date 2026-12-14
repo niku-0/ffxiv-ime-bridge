@@ -2,12 +2,12 @@ using Microsoft.CodeAnalysis.CSharp.Testing;
 using Microsoft.CodeAnalysis.Testing;
 using Xunit;
 using Verify = Microsoft.CodeAnalysis.CSharp.Testing.CSharpCodeFixVerifier<
-    FfxivImeBridge.Codemod.DomainValueAnalyzer,
-    FfxivImeBridge.Codemod.DomainValueCodeFix,
+    FfxivImeBridge.Analyzers.DomainValueAnalyzer,
+    FfxivImeBridge.Analyzers.DomainValueCodeFix,
     Microsoft.CodeAnalysis.Testing.DefaultVerifier
 >;
 
-namespace FfxivImeBridge.Codemod.Tests;
+namespace FfxivImeBridge.Analyzers.Tests;
 
 /// <summary>
 /// FFIB0001 and its code fix: a declaration that names a keysym, keycode,

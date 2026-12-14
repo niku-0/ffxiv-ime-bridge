@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
-namespace FfxivImeBridge.Codemod;
+namespace FfxivImeBridge.Analyzers;
 
 /// <summary>
 /// FFIB0001: a parameter, property, field, local or method whose name says it

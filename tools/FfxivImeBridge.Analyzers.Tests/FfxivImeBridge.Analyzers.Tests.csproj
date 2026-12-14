@@ -9,11 +9,12 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.1" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.CodeFix.Testing" Version="1.1.2" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" Version="1.1.2" />
     <!-- Newer than the Roslyn 1.0 the testing package asks for, which restores as .NET Framework. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.8.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../FfxivImeBridge.Codemod/FfxivImeBridge.Codemod.csproj" />
+    <ProjectReference Include="../FfxivImeBridge.Analyzers/FfxivImeBridge.Analyzers.csproj" />
   </ItemGroup>
 </Project>

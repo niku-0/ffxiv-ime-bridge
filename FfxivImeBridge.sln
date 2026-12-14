@@ -19,9 +19,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FfxivImeBridge", "src\Ffxiv
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FfxivImeBridge.Tests", "tests\FfxivImeBridge.Tests\FfxivImeBridge.Tests.csproj", "{8CD32D99-E3DD-4980-A65D-6706A52858E0}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FfxivImeBridge.Codemod", "tools\FfxivImeBridge.Codemod\FfxivImeBridge.Codemod.csproj", "{F0599B67-0C46-4912-905D-0D9C80EF063D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FfxivImeBridge.Analyzers", "tools\FfxivImeBridge.Analyzers\FfxivImeBridge.Analyzers.csproj", "{F0599B67-0C46-4912-905D-0D9C80EF063D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FfxivImeBridge.Codemod.Tests", "tools\FfxivImeBridge.Codemod.Tests\FfxivImeBridge.Codemod.Tests.csproj", "{086A0082-F1E9-4778-8477-72DE4FB0B13A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FfxivImeBridge.Analyzers.Tests", "tools\FfxivImeBridge.Analyzers.Tests\FfxivImeBridge.Analyzers.Tests.csproj", "{086A0082-F1E9-4778-8477-72DE4FB0B13A}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

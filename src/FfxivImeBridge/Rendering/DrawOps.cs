@@ -45,15 +45,32 @@ internal enum Paint
     Muted,
 }
 
-internal abstract record DrawOp;
+/// <summary>
+/// One thing the overlay draws. Closed: <see cref="Match{T}"/> has one function per case.
+/// </summary>
+internal abstract record DrawOp
+{
+    private DrawOp() { }
 
-internal sealed record Fill(Rect Rect, Paint Paint) : DrawOp;
+    public abstract T Match<T>(Func<Fill, T> fill, Func<Text, T> text, Func<Line, T> line);
 
-/// <summary>Text with its top-left at <paramref name="At"/>; <paramref name="Bold"/> is faux (drawn twice, 1 px apart).</summary>
-internal sealed record Text(Vector2 At, string Value, Paint Paint, bool Bold) : DrawOp;
+    public sealed record Fill(Rect Rect, Paint Paint) : DrawOp
+    {
+        public override T Match<T>(Func<Fill, T> fill, Func<Text, T> text, Func<Line, T> line) => fill(this);
+    }
 
-/// <summary>A 1 px line.</summary>
-internal sealed record Line(Vector2 From, Vector2 To, Paint Paint) : DrawOp;
+    /// <summary>Text with its top-left at <paramref name="At"/>; <paramref name="Bold"/> is faux (drawn twice, 1 px apart).</summary>
+    public sealed record Text(Vector2 At, string Value, Paint Paint, bool Bold) : DrawOp
+    {
+        public override T Match<T>(Func<Fill, T> fill, Func<Text, T> text, Func<Line, T> line) => text(this);
+    }
+
+    /// <summary>A 1 px line.</summary>
+    public sealed record Line(Vector2 From, Vector2 To, Paint Paint) : DrawOp
+    {
+        public override T Match<T>(Func<Fill, T> fill, Func<Text, T> text, Func<Line, T> line) => line(this);
+    }
+}
 
 /// <summary>
 /// How the overlay's font measures: its line height, its ascent (the baseline

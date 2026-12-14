@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
 using FfxivImeBridge.Fcitx;
+using static FfxivImeBridge.Rendering.DrawOp;
 
 namespace FfxivImeBridge.Rendering;
 

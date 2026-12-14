@@ -60,22 +60,27 @@ internal sealed class CompositionOverlay(GameThreadDriver driver, IGameGui gui, 
         var draw = ImGui.GetForegroundDrawList();
         foreach (var op in plan.Ops)
         {
-            switch (op)
-            {
-                case Fill fill:
+            op.Match(
+                fill =>
+                {
                     draw.AddRectFilled(new Vector2(fill.Rect.X, fill.Rect.Y), new Vector2(fill.Rect.Right, fill.Rect.Bottom), Colour(fill.Paint, preeditInk));
-                    break;
-                case Text text:
+                    return Unit.Value;
+                },
+                text =>
+                {
                     draw.AddText(imFont, fontSize, text.At, Colour(text.Paint, preeditInk), text.Value);
                     if (text.Bold)
+                    {
                         draw.AddText(imFont, fontSize, text.At + new Vector2(1, 0), Colour(text.Paint, preeditInk), text.Value);
-                    break;
-                case Line line:
+                    }
+                    return Unit.Value;
+                },
+                line =>
+                {
                     draw.AddLine(line.From, line.To, Colour(line.Paint, preeditInk), 1f);
-                    break;
-                default:
-                    break;
-            }
+                    return Unit.Value;
+                }
+            );
         }
     }
 

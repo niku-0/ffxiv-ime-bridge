@@ -10,7 +10,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Simplification;
 
-namespace FfxivImeBridge.Codemod;
+namespace FfxivImeBridge.Analyzers;
 
 /// <summary>
 /// Rewrites the declared type of an FFIB0001 declaration to its domain type,

@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 
-namespace FfxivImeBridge.Codemod;
+namespace FfxivImeBridge.Analyzers;
 
 /// <summary>
 /// One value domain that has its own type: which primitive it was carried in, the

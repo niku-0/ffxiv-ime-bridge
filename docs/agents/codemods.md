@@ -1,8 +1,21 @@
-# Repo-wide changes with the codemod
+# Repo-wide changes and the analyzers
 
-A change that touches the same kind of declaration in many files is made by a tool that edits the syntax tree, not by find-and-replace. This repository's tool is a Roslyn analyzer with a code fix, `tools/FfxivImeBridge.Codemod`, applied with `dotnet format analyzers`. Roslyn is used because the rule needs the semantic model: a `uint` that holds a keysym and a `uint` that holds a keycode are told apart by the name they are declared under and the namespace they sit in, and `int` and `uint` are checked as the type the compiler resolved, not as text.
+A change that touches the same kind of declaration in many files is made by a tool that edits the syntax tree, not by find-and-replace. This repository's tool is a Roslyn analyzer project with a code fix, `tools/FfxivImeBridge.Analyzers` (tests in `tools/FfxivImeBridge.Analyzers.Tests`), applied with `dotnet format analyzers`. Roslyn is used because the rule needs the semantic model: a `uint` that holds a keysym and a `uint` that holds a keycode are told apart by the name they are declared under and the namespace they sit in, and `int` and `uint` are checked as the type the compiler resolved, not as text.
 
 ## What it does today
+
+The project holds four rules. `FFIB0001` has a code fix; `FFIB0002` to `FFIB0004` are build errors with no fix, because the repair is a design choice. Each message names the fix and its source.
+
+| Rule | Fails the build on | Fix |
+| --- | --- | --- |
+| `FFIB0001` | a bare `int` or `uint` named for a keysym, keycode, scancode, virtual key, code-point index or byte offset | the domain type, below |
+| `FFIB0002` | in `src/`, outside a closed type's own declaration, an `is`, `as`, cast, type pattern or switch arm naming one of its cases (`nameof` and constructing a case pass) | call `Match` |
+| `FFIB0003` | an abstract record that sealed records in the same assembly derive from, unless it is a closed type: private constructor, cases nested in it, abstract `Match` | make it closed |
+| `FFIB0004` | a `UserText.Reveal()` result passed to an `IPluginLog` method other than `Debug` or `Verbose`: as an argument, in an interpolation hole or in a concatenation (a value computed from it passes) | log at `Debug`, or log a byte count |
+
+A closed type is an abstract record with only private constructors and an abstract `Match` (`CODING_STANDARDS.md`). A `Match` a nested layer inherits and leaves abstract counts. The rules apply to `src/` only: the test projects do not reference the analyzers. FFIB0004 follows the text only through those three shapes, not through a local variable that holds it.
+
+### FFIB0001
 
 Rule `FFIB0001` flags a parameter, property, field, local or method whose name says it holds a value that has its own type but is declared as a bare `int` or `uint`:
 
@@ -15,7 +28,7 @@ Rule `FFIB0001` flags a parameter, property, field, local or method whose name s
 | `cursorIndex`, `cursorIndexAfter`, `codePointIndex` | `int` | `CodePointIndex` | `FfxivImeBridge.NativeWrite` |
 | `byteOffset`, `…ByteOffset` | `int` | `ByteOffset` | `FfxivImeBridge.NativeWrite` |
 
-The table is `DomainValues.All` in `tools/FfxivImeBridge.Codemod/DomainValues.cs`. The fix replaces the type and keeps a `?`. It does not touch `const` declarations or `var`.
+The table is `DomainValues.All` in `tools/FfxivImeBridge.Analyzers/DomainValues.cs`. The fix replaces the type and keeps a `?`. It does not touch `const` declarations or `var`.
 
 `FFIB0001` is a warning, and `TreatWarningsAsErrors` makes it a build error in `src/`. It is the guard: a new `uint keySym` parameter does not build.
 
@@ -23,7 +36,7 @@ A name that holds a different thing under a similar name is excluded by the tabl
 
 ## Apply it
 
-1. Build the codemod. `dotnet format` runs the analyzer it finds already built; it does not rebuild it: `dotnet build tools/FfxivImeBridge.Codemod`.
+1. Build the codemod. `dotnet format` runs the analyzer it finds already built; it does not rebuild it: `dotnet build tools/FfxivImeBridge.Analyzers`.
 2. Run the fix over the project: `dotnet format analyzers src/FfxivImeBridge/FfxivImeBridge.csproj --diagnostics FFIB0001 --severity info`.
 3. Build. The fix changes declarations only, so every use of the old type now fails to compile; the compiler lists them. Edit each by hand: a `.Value` where the number is wanted, a `new KeySym(…)` where one is made. Done when `dotnet test` passes.
 4. Review the diff for a declaration the rule should not have touched. Add it to the table's scope, or a pragma, and add a case to `DomainValueCodeFixTests`.
@@ -36,4 +49,4 @@ Add a case to `DomainValueCodeFixTests` first: the source, the diagnostic with i
 
 - Keep the code fix's title and `equivalenceKey` the same for every fix of one diagnostic id: `dotnet format` applies the fixes whose key and title match the first one, so a key per domain fixes one domain per run.
 - A fix names the type with `global::` and the simplifier; where the namespace is not imported it leaves a partly qualified name (`Fcitx.ScanCode`). Add the `using` by hand.
-- Run the tests with `dotnet test tools/FfxivImeBridge.Codemod.Tests`.
+- Run the tests with `dotnet test tools/FfxivImeBridge.Analyzers.Tests`.
