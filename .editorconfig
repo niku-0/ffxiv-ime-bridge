@@ -6,6 +6,16 @@ root = true
 dotnet_diagnostic.IDE0010.severity = error
 dotnet_diagnostic.IDE0072.severity = error
 
+# Unused code fails the build, so no agent reads for it: unused private members (IDE0051), private members whose value is
+# never read (IDE0052), unnecessary assignments (IDE0059), unused parameters (IDE0060), unnecessary suppressions (IDE0079)
+# and unused usings (IDE0005, which needs the documentation file that Directory.Build.props generates).
+dotnet_diagnostic.IDE0051.severity = error
+dotnet_diagnostic.IDE0052.severity = error
+dotnet_diagnostic.IDE0059.severity = error
+dotnet_diagnostic.IDE0060.severity = error
+dotnet_diagnostic.IDE0079.severity = error
+dotnet_diagnostic.IDE0005.severity = error
+
 # ADR-0002: the Fcitx library awaits with ConfigureAwait(false), since its events are raised on the reader thread.
 [src/FfxivImeBridge.Fcitx/**.cs]
 dotnet_diagnostic.CA2007.severity = error

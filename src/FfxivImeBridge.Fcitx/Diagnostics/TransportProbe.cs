@@ -16,7 +16,7 @@ namespace FfxivImeBridge.Fcitx.Diagnostics;
 /// </summary>
 public static class TransportProbe
 {
-    public const string PreeditRung = "preedit";
+    internal const string PreeditRung = "preedit";
 
     public static async Task<ProbeReport> RunAsync(
         ProbeSettings? settings = null,

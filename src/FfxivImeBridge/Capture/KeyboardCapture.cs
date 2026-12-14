@@ -1,6 +1,4 @@
 using Dalamud.Plugin.Services;
-using FfxivImeBridge.NativeWrite;
-using FfxivImeBridge.Rendering;
 
 namespace FfxivImeBridge.Capture;
 

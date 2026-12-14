@@ -12,17 +12,17 @@ public readonly record struct KeyCode
     private const uint EvdevOffset = 8;
 
     /// <summary>X keycodes are one byte on the wire.</summary>
-    public const uint MaxValue = 0xFF;
+    internal const uint MaxValue = 0xFF;
 
-    public static readonly KeyCode None = default;
+    internal static readonly KeyCode None = default;
 
-    public KeyCode(uint value)
+    internal KeyCode(uint value)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(value, MaxValue);
         Value = value;
     }
 
-    public uint Value { get; }
+    internal uint Value { get; }
 
     public override string ToString() => Value.ToString();
 

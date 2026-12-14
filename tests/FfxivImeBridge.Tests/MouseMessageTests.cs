@@ -7,6 +7,9 @@ namespace FfxivImeBridge.Tests;
 /// <summary>Mouse messages as Windows packs them (ticket 16): which are filtered, what a press, release and wheel look like.</summary>
 public sealed class MouseMessageTests
 {
+    private const uint MouseMove = 0x0200;
+    private const uint MouseHWheel = 0x020E;
+
     [Theory]
     [InlineData(MouseWindowMessage.LButtonDown, true, (int)MouseButton.Left)]
     [InlineData(MouseWindowMessage.LButtonDblClk, true, (int)MouseButton.Left)]
@@ -53,8 +56,8 @@ public sealed class MouseMessageTests
         Assert.True(MouseWindowMessage.IsFiltered(MouseWindowMessage.LButtonDown));
         Assert.True(MouseWindowMessage.IsFiltered(MouseWindowMessage.XButtonDblClk));
         Assert.True(MouseWindowMessage.IsFiltered(MouseWindowMessage.MouseWheel));
-        Assert.False(MouseWindowMessage.IsFiltered(MouseWindowMessage.MouseMove));
-        Assert.False(MouseWindowMessage.IsFiltered(MouseWindowMessage.MouseHWheel));
+        Assert.False(MouseWindowMessage.IsFiltered(MouseMove));
+        Assert.False(MouseWindowMessage.IsFiltered(MouseHWheel));
         Assert.False(MouseWindowMessage.IsFiltered(WindowMessage.KeyDown));
     }
 

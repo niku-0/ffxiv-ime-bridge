@@ -11,7 +11,7 @@ namespace FfxivImeBridge.Fcitx;
 public sealed class FcitxConnectionOptions
 {
     /// <summary>Bus address; null uses <c>DBUS_SESSION_BUS_ADDRESS</c>.</summary>
-    public string? Address { get; init; }
+    internal string? Address { get; init; }
 
     /// <summary>
     /// Linux uid presented in <c>AUTH EXTERNAL</c>. The bus compares it with the
@@ -19,10 +19,10 @@ public sealed class FcitxConnectionOptions
     /// runs as. Null lets Tmds pick: geteuid on Linux, the Windows SID under
     /// Wine (which the bus rejects).
     /// </summary>
-    public uint? ExternalUserId { get; init; }
+    internal uint? ExternalUserId { get; init; }
 
     /// <summary>Negotiate unix fd passing. Not meaningful on Windows/Wine.</summary>
-    public bool SupportsFdPassing { get; init; } = !OperatingSystem.IsWindows();
+    internal bool SupportsFdPassing { get; init; } = !OperatingSystem.IsWindows();
 
     internal DBusConnectionOptions ToDBusOptions()
     {

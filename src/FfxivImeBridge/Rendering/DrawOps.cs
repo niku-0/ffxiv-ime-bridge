@@ -4,11 +4,10 @@ using System.Numerics;
 namespace FfxivImeBridge.Rendering;
 
 /// <summary>
-/// The Cursor on screen: the cursor node's top-left, its drawn height, the UI
-/// scale it is drawn at, and the top of the Chat Box text's line (the text
-/// node's, which the game draws its text down from).
+/// The Cursor on screen: the cursor node's top-left, and the top of the Chat Box
+/// text's line (the text node's, which the game draws its text down from).
 /// </summary>
-internal readonly record struct CursorAnchor(float X, float Y, float Height, float Scale, float TextTop);
+internal readonly record struct CursorAnchor(float X, float Y, float TextTop);
 
 /// <summary>An axis-aligned box in screen pixels.</summary>
 internal readonly record struct Rect(float X, float Y, float Width, float Height)

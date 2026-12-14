@@ -78,7 +78,7 @@ internal sealed class FakeInputContext : IInputContextClient
     /// <summary>What fcitx5 sends as <c>CurrentIM</c> after every <c>FocusIn</c>.</summary>
     public void RaiseInputMethod(string uniqueName)
     {
-        InputMethodChanged?.Invoke(new InputMethodInfo(uniqueName, uniqueName, ""));
+        InputMethodChanged?.Invoke(new InputMethodInfo(uniqueName));
     }
 
     public void RaiseCommit(string text) => Committed?.Invoke(text);

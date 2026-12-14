@@ -10,10 +10,10 @@ public sealed class ProbeSettings
     public uint? UnixUserId { get; init; }
 
     /// <summary>Client name fcitx5 shows for the probe's input context.</summary>
-    public string Program { get; init; } = "ffxiv-ime-bridge";
+    internal string Program { get; init; } = "ffxiv-ime-bridge";
 
     /// <summary>Input method to compose the test key with; Mozc turns <c>k</c> into a visible preedit.</summary>
-    public string InputMethod { get; init; } = "mozc";
+    internal string InputMethod { get; init; } = "mozc";
 
-    public TimeSpan StepTimeout { get; init; } = TimeSpan.FromSeconds(3);
+    internal TimeSpan StepTimeout { get; init; } = TimeSpan.FromSeconds(3);
 }

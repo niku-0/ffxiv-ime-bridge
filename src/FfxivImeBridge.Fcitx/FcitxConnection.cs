@@ -63,14 +63,6 @@ public sealed class FcitxConnection : IDisposable
     /// </summary>
     public event Action? TrayIconChanged;
 
-    /// <summary>
-    /// Connect to the session bus. <paramref name="address"/> defaults to
-    /// <c>DBUS_SESSION_BUS_ADDRESS</c>; pass it explicitly when the environment
-    /// variable is not visible (e.g. inside Wine).
-    /// </summary>
-    public static Task<FcitxConnection> ConnectAsync(string? address = null, CancellationToken cancellationToken = default) =>
-        ConnectAsync(new FcitxConnectionOptions { Address = address }, cancellationToken);
-
     /// <summary>Connect with explicit transport settings (see <see cref="FcitxConnectionOptions"/>).</summary>
     public static async Task<FcitxConnection> ConnectAsync(FcitxConnectionOptions options, CancellationToken cancellationToken = default)
     {
@@ -88,7 +80,7 @@ public sealed class FcitxConnection : IDisposable
     }
 
     /// <summary>Whether fcitx5 currently owns its bus name.</summary>
-    public async Task<bool> IsFcitxAvailableAsync(CancellationToken cancellationToken = default)
+    internal async Task<bool> IsFcitxAvailableAsync(CancellationToken cancellationToken = default)
     {
         var services = await connection.ListServicesAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
         return services.Contains(Fcitx5Names.BusName);
@@ -283,7 +275,7 @@ public sealed class FcitxConnection : IDisposable
     }
 
     /// <summary>fcitx5's <c>InputMethod1.Version</c>.</summary>
-    public Task<uint> GetVersionAsync(CancellationToken cancellationToken = default)
+    internal Task<uint> GetVersionAsync(CancellationToken cancellationToken = default)
     {
         using var writer = connection.GetMessageWriter();
         writer.WriteMethodCallHeader(Fcitx5Names.BusName, Fcitx5Names.InputMethodPath, Fcitx5Names.InputMethodInterface, "Version", flags: MethodCall.Flags);
@@ -339,7 +331,7 @@ public sealed class FcitxConnection : IDisposable
     }
 
     /// <summary>Switch fcitx5's active input method globally. Affects every application, not just this client.</summary>
-    public Task SetCurrentInputMethodAsync(string uniqueName, CancellationToken cancellationToken = default)
+    internal Task SetCurrentInputMethodAsync(string uniqueName, CancellationToken cancellationToken = default)
     {
         using var writer = connection.GetMessageWriter();
         writer.WriteMethodCallHeader(Fcitx5Names.BusName, Fcitx5Names.ControllerPath, Fcitx5Names.ControllerInterface, "SetCurrentIM", "s", MethodCall.Flags);

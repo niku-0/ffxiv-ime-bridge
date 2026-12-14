@@ -58,9 +58,6 @@ internal sealed record ChatBoxState(
     public string RawString => Encoding.UTF8.GetString(RawText);
     public int RawCodePoints => NativeWrite.CursorIndex.CountCodePoints(RawText);
 
-    /// <summary>The limits the splice checks: see <see cref="ChatBoxLimits.Of"/>.</summary>
-    public ChatBoxLimits Limits => ChatBoxLimits.Of(HandlerMaxChar, HandlerMaxByte, MaxChar, MaxByte, InputMaxLength);
-
     /// <summary>The Cursor in code points: see <see cref="NativeWrite.CursorIndex.Live"/>.</summary>
     public CodePointIndex? CursorIndex => NativeWrite.CursorIndex.Live(IsModuleTarget, ModuleCursor, ComponentCursor);
 

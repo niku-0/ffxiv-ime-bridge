@@ -96,9 +96,8 @@ internal static unsafe class ChatBoxAccess
         var cursorNode = input->CursorContainer;
         if (cursorNode != null)
         {
-            var scale = AccumulatedScaleY(cursorNode);
             var textTop = text == null ? cursorNode->ScreenY : text->AtkResNode.ScreenY;
-            return new CursorAnchor(cursorNode->ScreenX, cursorNode->ScreenY, cursorNode->Height * scale, scale, textTop);
+            return new CursorAnchor(cursorNode->ScreenX, cursorNode->ScreenY, textTop);
         }
 
         if (text == null)
@@ -106,8 +105,7 @@ internal static unsafe class ChatBoxAccess
         var node = &text->AtkResNode;
         var raw = input->RawString.AsSpan();
         var offset = (CursorIndexOf(input) is { } index ? CursorIndex.ToByteOffset(raw, index) : null)?.Value ?? raw.Length;
-        var textScale = AccumulatedScaleY(node);
-        return new CursorAnchor(node->ScreenX + MeasureWidth(text, raw[..offset]), node->ScreenY, node->Height * textScale, textScale, node->ScreenY);
+        return new CursorAnchor(node->ScreenX + MeasureWidth(text, raw[..offset]), node->ScreenY, node->ScreenY);
     }
 
     /// <summary>The live cursor index in code points: the module's while the Chat Box is its target, else the component's.</summary>

@@ -13,7 +13,7 @@ public readonly record struct KeySym
     /// </summary>
     public KeySym(uint value) => Value = value;
 
-    public uint Value { get; }
+    internal uint Value { get; }
 
     public override string ToString() => $"0x{Value:X}";
 
@@ -56,10 +56,9 @@ public readonly record struct KeySym
     public static readonly KeySym KPSubtract = new(0xffad);
     public static readonly KeySym KPDecimal = new(0xffae);
     public static readonly KeySym KPDivide = new(0xffaf);
-    public static readonly KeySym KP0 = new(0xffb0);
+    internal static readonly KeySym KP0 = new(0xffb0);
 
-    public static readonly KeySym F1 = new(0xffbe);
-    public static readonly KeySym F12 = new(0xffc9);
+    internal static readonly KeySym F1 = new(0xffbe);
 
     /// <summary>A key with no keysym at all (<c>XK_VoidSymbol</c>); fcitx5 declines it, so it passes.</summary>
     public static readonly KeySym VoidSymbol = new(0xffffff);

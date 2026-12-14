@@ -5,7 +5,6 @@ namespace FfxivImeBridge.Capture;
 /// <summary>The Win32 mouse window messages (<c>WM_MOUSEFIRST</c>..<c>WM_MOUSELAST</c>).</summary>
 internal static class MouseWindowMessage
 {
-    public const uint MouseMove = 0x0200;
     public const uint LButtonDown = 0x0201;
     public const uint LButtonUp = 0x0202;
     public const uint LButtonDblClk = 0x0203;
@@ -19,7 +18,6 @@ internal static class MouseWindowMessage
     public const uint XButtonDown = 0x020B;
     public const uint XButtonUp = 0x020C;
     public const uint XButtonDblClk = 0x020D;
-    public const uint MouseHWheel = 0x020E;
 
     /// <summary>What the hook hands the <see cref="MouseGate"/>: the buttons and the wheel. Never a move, nor the horizontal wheel.</summary>
     public static bool IsFiltered(uint message) => message is >= LButtonDown and <= XButtonDblClk;

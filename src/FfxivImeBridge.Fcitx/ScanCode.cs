@@ -8,7 +8,7 @@ namespace FfxivImeBridge.Fcitx;
 /// </summary>
 public readonly record struct ScanCode
 {
-    public const int MaxValue = 0xFF;
+    internal const int MaxValue = 0xFF;
 
     public ScanCode(int value)
     {

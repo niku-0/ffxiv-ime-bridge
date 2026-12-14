@@ -4,7 +4,7 @@ namespace FfxivImeBridge.Fcitx;
 /// Bus names, object paths and interface names of fcitx5's D-Bus frontend.
 /// Verified by live introspection against fcitx5 5.1.22 (see README.md).
 /// </summary>
-public static class Fcitx5Names
+internal static class Fcitx5Names
 {
     public const string BusName = "org.fcitx.Fcitx5";
 

@@ -5,7 +5,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The plugin's tests call members the library keeps internal: the plugin itself never does (see tests/FfxivImeBridge.CodeShape.Tests). -->
     <InternalsVisibleTo Include="FfxivImeBridge.Fcitx.Tests" />
+    <InternalsVisibleTo Include="FfxivImeBridge.Tests" />
   </ItemGroup>
 
   <ItemGroup>

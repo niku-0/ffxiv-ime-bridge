@@ -7,7 +7,7 @@ public readonly record struct TextSegment(string Text, TextFormat Format);
 /// <summary>The not-yet-committed text, with the cursor as a UTF-8 byte offset (fcitx5's convention) and as a char index.</summary>
 public sealed record Preedit(ImmutableArray<TextSegment> Segments, int CursorByteOffset)
 {
-    public static readonly Preedit Empty = new(ImmutableArray<TextSegment>.Empty, 0);
+    internal static readonly Preedit Empty = new(ImmutableArray<TextSegment>.Empty, 0);
 
     public string Text { get; } = string.Concat(Segments.Select(s => s.Text));
 
@@ -69,4 +69,4 @@ public sealed record CompositionState(
     public bool IsComposing => !Preedit.IsEmpty || Candidates.Length > 0;
 }
 
-public sealed record InputMethodInfo(string Name, string UniqueName, string LanguageCode);
+public sealed record InputMethodInfo(string UniqueName);

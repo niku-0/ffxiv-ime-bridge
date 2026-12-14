@@ -39,10 +39,10 @@ public sealed class InputContext : IAsyncDisposable
     public CompositionState State => Volatile.Read(ref state);
 
     /// <summary>Input method fcitx5 last reported for this context (after <c>FocusIn</c> or a switch); null until then.</summary>
-    public InputMethodInfo? CurrentInputMethod { get; private set; }
+    internal InputMethodInfo? CurrentInputMethod { get; private set; }
 
     /// <summary>Raised for every <c>UpdateClientSideUI</c>, after it is merged into <see cref="State"/>.</summary>
-    public event Action<CompositionState>? PanelUpdated;
+    internal event Action<CompositionState>? PanelUpdated;
     public event Action<string>? Committed;
 
     /// <summary>fcitx5 wants this key delivered to the application as if it were typed (it handled the press but is passing it on).</summary>
@@ -140,7 +140,7 @@ public sealed class InputContext : IAsyncDisposable
         return connection.CallMethodAsync(writer.CreateMessage()).WaitAsync(cancellationToken);
     }
 
-    public Task SetCapabilityAsync(CapabilityFlags capabilities, CancellationToken cancellationToken = default)
+    internal Task SetCapabilityAsync(CapabilityFlags capabilities, CancellationToken cancellationToken = default)
     {
         using var writer = connection.GetMessageWriter();
         writer.WriteMethodCallHeader(Fcitx5Names.BusName, Path, Fcitx5Names.InputContextInterface, "SetCapability", "t", MethodCall.Flags);
@@ -255,8 +255,11 @@ public sealed class InputContext : IAsyncDisposable
 
     private static InputMethodInfo ReadCurrentIM(Message message, object? _)
     {
-        // s s s : name, uniqueName, languageCode
+        // s s s : name, uniqueName, languageCode. Only the unique name is kept.
         var reader = message.GetBodyReader();
-        return new InputMethodInfo(reader.ReadString(), reader.ReadString(), reader.ReadString());
+        reader.ReadString();
+        var uniqueName = reader.ReadString();
+        reader.ReadString();
+        return new InputMethodInfo(uniqueName);
     }
 }

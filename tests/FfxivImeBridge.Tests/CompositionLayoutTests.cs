@@ -16,9 +16,9 @@ public sealed class CompositionLayoutTests
     private static readonly TextMetrics Metrics = new(LineHeight, Ascent, ChatAscent: Ascent, text => text.Length * CharWidth);
     private static readonly Vector2 Screen = new(1000, 800);
 
-    /// <summary>A Cursor 24 px tall in the lower half of the screen, where the Chat Box usually is, with the text node's top 2 px below it as in-game.</summary>
-    private static readonly CursorAnchor LowerAnchor = new(X: 100, Y: 700, Height: 24, Scale: 1f, TextTop: 702);
-    private static readonly CursorAnchor UpperAnchor = new(X: 100, Y: 100, Height: 24, Scale: 1f, TextTop: 102);
+    /// <summary>A Cursor in the lower half of the screen, where the Chat Box usually is, with the text node's top 2 px below it as in-game.</summary>
+    private static readonly CursorAnchor LowerAnchor = new(X: 100, Y: 700, TextTop: 702);
+    private static readonly CursorAnchor UpperAnchor = new(X: 100, Y: 100, TextTop: 102);
 
     private static Preedit PreeditOf(int cursorByteOffset, params TextSegment[] segments) => new([.. segments], cursorByteOffset);
 

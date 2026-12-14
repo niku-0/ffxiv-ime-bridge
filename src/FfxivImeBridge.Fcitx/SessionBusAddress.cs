@@ -9,7 +9,7 @@ namespace FfxivImeBridge.Fcitx;
 /// <c>AUTH EXTERNAL</c> (the process is uid 1000 to the kernel whatever
 /// Windows identity .NET reports).
 /// </summary>
-public sealed partial record SessionBusAddress(string Raw, string? UnixPath, uint? UnixUserId)
+internal sealed partial record SessionBusAddress(string Raw, string? UnixPath, uint? UnixUserId)
 {
     /// <summary>The socket path as a Wine process sees the root filesystem: <c>Z:\run\user\1000\bus</c>.</summary>
     public string? WinePath => UnixPath is null ? null : "Z:" + UnixPath.Replace('/', '\\');

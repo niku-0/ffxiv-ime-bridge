@@ -1,5 +1,3 @@
-using Tmds.DBus.Protocol;
-
 namespace FfxivImeBridge.Fcitx.Tests;
 
 /// <summary>Bus calls the tests make to check what fcitx5 reports. The library itself never makes them.</summary>

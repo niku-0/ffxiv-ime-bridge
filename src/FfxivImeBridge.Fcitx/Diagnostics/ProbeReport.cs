@@ -26,9 +26,6 @@ public sealed record ProbeReport(ImmutableArray<ProbeStep> Steps, FcitxConnectio
 {
     public bool Succeeded => Steps.All(s => s.Outcome == ProbeOutcome.Passed);
 
-    /// <summary>The preedit fcitx5 sent back for the test key, when the ladder reached the top.</summary>
-    public string? PreeditText => Steps.SingleOrDefault(s => s is { Name: TransportProbe.PreeditRung, Outcome: ProbeOutcome.Passed })?.Detail;
-
     /// <summary>One line for chat and logs: the verdict, or the rung that failed.</summary>
     public string Summary =>
         Succeeded ? "Session bus reachable directly; fcitx5 composes." : "Ladder stopped at: " + Steps.First(s => s.Outcome == ProbeOutcome.Failed).Name;

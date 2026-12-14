@@ -1,7 +1,5 @@
 using System.Numerics;
 using FfxivImeBridge.Capture;
-using FfxivImeBridge.Fcitx;
-using FfxivImeBridge.Fcitx.Testing;
 using FfxivImeBridge.Rendering;
 using FfxivImeBridge.Session;
 using Xunit;

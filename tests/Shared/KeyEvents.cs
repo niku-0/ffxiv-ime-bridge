@@ -1,5 +1,3 @@
-using FfxivImeBridge.Fcitx;
-
 namespace FfxivImeBridge.Fcitx.Testing;
 
 /// <summary>

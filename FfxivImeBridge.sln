@@ -23,6 +23,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FfxivImeBridge.Analyzers", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FfxivImeBridge.Analyzers.Tests", "tools\FfxivImeBridge.Analyzers.Tests\FfxivImeBridge.Analyzers.Tests.csproj", "{086A0082-F1E9-4778-8477-72DE4FB0B13A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FfxivImeBridge.CodeShape.Tests", "tests\FfxivImeBridge.CodeShape.Tests\FfxivImeBridge.CodeShape.Tests.csproj", "{5961973B-670E-4CB1-A620-56B8F2311000}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -117,6 +119,18 @@ Global
 		{086A0082-F1E9-4778-8477-72DE4FB0B13A}.Release|x64.Build.0 = Release|Any CPU
 		{086A0082-F1E9-4778-8477-72DE4FB0B13A}.Release|x86.ActiveCfg = Release|Any CPU
 		{086A0082-F1E9-4778-8477-72DE4FB0B13A}.Release|x86.Build.0 = Release|Any CPU
+		{5961973B-670E-4CB1-A620-56B8F2311000}.Debug|Any CPU.ActiveCfg = Debug|x64
+		{5961973B-670E-4CB1-A620-56B8F2311000}.Debug|Any CPU.Build.0 = Debug|x64
+		{5961973B-670E-4CB1-A620-56B8F2311000}.Debug|x64.ActiveCfg = Debug|x64
+		{5961973B-670E-4CB1-A620-56B8F2311000}.Debug|x64.Build.0 = Debug|x64
+		{5961973B-670E-4CB1-A620-56B8F2311000}.Debug|x86.ActiveCfg = Debug|x64
+		{5961973B-670E-4CB1-A620-56B8F2311000}.Debug|x86.Build.0 = Debug|x64
+		{5961973B-670E-4CB1-A620-56B8F2311000}.Release|Any CPU.ActiveCfg = Release|x64
+		{5961973B-670E-4CB1-A620-56B8F2311000}.Release|Any CPU.Build.0 = Release|x64
+		{5961973B-670E-4CB1-A620-56B8F2311000}.Release|x64.ActiveCfg = Release|x64
+		{5961973B-670E-4CB1-A620-56B8F2311000}.Release|x64.Build.0 = Release|x64
+		{5961973B-670E-4CB1-A620-56B8F2311000}.Release|x86.ActiveCfg = Release|x64
+		{5961973B-670E-4CB1-A620-56B8F2311000}.Release|x86.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -129,5 +143,6 @@ Global
 		{8CD32D99-E3DD-4980-A65D-6706A52858E0} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{F0599B67-0C46-4912-905D-0D9C80EF063D} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{086A0082-F1E9-4778-8477-72DE4FB0B13A} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
+		{5961973B-670E-4CB1-A620-56B8F2311000} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
