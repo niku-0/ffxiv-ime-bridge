@@ -43,7 +43,7 @@ public sealed class FocusSnapshotTests
             UiHidden: false,
             WindowActive: true,
             OwnerInstance: 4,
-            OwnerNodeId: 29,
+            OwnerNodePath: "29",
             ImeEnabled: ime,
             MultiLine: multiLine
         );
@@ -53,7 +53,7 @@ public sealed class FocusSnapshotTests
     {
         var snapshot = In("ItemSearch", ime: true);
 
-        Assert.Equal(new TextFieldId("ItemSearch", 4, 29), snapshot.Field);
+        Assert.Equal(new TextFieldId("ItemSearch", 4, "29"), snapshot.Field);
         Assert.False(snapshot.ChatBoxFocused);
     }
 
@@ -92,7 +92,17 @@ public sealed class FocusSnapshotTests
     [Fact]
     public void Two_fields_in_one_window_and_one_field_in_two_windows_are_different_identities()
     {
-        Assert.NotEqual(In("Macro", ime: true).Field, (In("Macro", ime: true) with { OwnerNodeId = 30 }).Field);
+        Assert.NotEqual(In("Macro", ime: true).Field, (In("Macro", ime: true) with { OwnerNodePath = "30" }).Field);
         Assert.NotEqual(In("Macro", ime: true).Field, (In("Macro", ime: true) with { OwnerInstance = 5 }).Field);
+    }
+
+    [Fact]
+    public void Five_answer_fields_with_the_same_node_id_in_different_enclosing_components_are_five_identities()
+    {
+        var answers = new[] { "24/4", "25/4", "26/4", "27/4", "28/4" }
+            .Select(path => (In("CircleQuestionnaire", ime: true) with { OwnerNodePath = path }).Field)
+            .ToArray();
+
+        Assert.Equal(5, answers.Distinct().Count());
     }
 }

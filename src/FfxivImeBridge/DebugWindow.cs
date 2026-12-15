@@ -240,11 +240,15 @@ internal sealed class DebugWindow : Window
             ? (bridge.Inert ? "Session: inert (fcitx5 not reachable)" : "Session: connecting…")
             : $"Session: forwarding={(session.Forwarding ? "on" : "off")} degraded={session.Degraded} gate={(session.GateActive ? "active" : "idle")} input method={session.CurrentInputMethod?.UniqueName ?? "-"} tray icon={session.TrayIcon ?? "-"} glyph={session.IndicatorGlyph?.Text ?? "-"}";
 
-    private static string CompositionSummary(Session.ForwardingSession? session)
+    internal static string CompositionSummary(Session.ForwardingSession? session, bool withText = true)
     {
         if (session is null)
             return "Composition: -";
         var c = session.Composition;
+        if (!withText)
+        {
+            return $"Composition: preedit segments={c.Preedit.Segments.Length} cursor byte={c.Preedit.CursorByteOffset} char={c.Preedit.CursorIndex}; candidates={c.Candidates.Length} selected={c.SelectedCandidate} layout={c.Layout} prev={c.HasPreviousPage} next={c.HasNextPage}; text left out outside the Chat Box";
+        }
         var segments = string.Join(" | ", c.Preedit.Segments.Select(s => $"\"{s.Text}\" {s.Format}"));
         var candidates = string.Join(" | ", c.Candidates.Select(k => k.Label + k.Text));
         return $"Composition: preedit [{segments}] cursor byte={c.Preedit.CursorByteOffset} char={c.Preedit.CursorIndex}; candidates [{candidates}] selected={c.SelectedCandidate} layout={c.Layout} prev={c.HasPreviousPage} next={c.HasNextPage}; aux up=\"{string.Concat(c.AuxUp.Select(s => s.Text))}\" down=\"{string.Concat(c.AuxDown.Select(s => s.Text))}\"";
@@ -256,7 +260,7 @@ internal sealed class DebugWindow : Window
         sb.AppendLine(
             $"{SessionSummary(bridge.Session)} seen={capture.Seen} swallowed={capture.Swallowed} asked={capture.Asked} wait max={capture.MaxWaitMs:0.0}ms mean={capture.MeanWaitMs:0.0}ms"
         );
-        sb.AppendLine(CompositionSummary(bridge.Session));
+        sb.AppendLine(CompositionSummary(bridge.Session, focus.ChatBoxFocused));
         sb.AppendLine($"focus: {focus}");
         foreach (var entry in capture.Trace)
             sb.AppendLine(entry.ToString());

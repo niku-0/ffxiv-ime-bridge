@@ -51,7 +51,7 @@ public sealed class GameThreadDriverTests
         public List<TextFieldId> WrittenTo { get; } = new();
 
         public FocusSnapshot ReadFocus() =>
-            new(Field is not null, Field?.Addon, false, true, Field?.AddonInstance ?? 0, Field?.NodeId ?? 0, ImeEnabled: Field is not null);
+            new(Field is not null, Field?.Addon, false, true, Field?.AddonInstance ?? 0, Field?.NodePath ?? "", ImeEnabled: Field is not null);
 
         public void ObserveFocus(TextFieldId? field) => ObservedFocus.Add(field);
 
@@ -250,8 +250,58 @@ public sealed class GameThreadDriverTests
 
         var (decision, focus) = driver.OnKey(Down(0x4A, ScJ));
 
-        Assert.IsType<GateDecision.Keyboard.Unasked>(decision);
+        Assert.Equal((GateVerdict.Swallow, KeyboardRule.Provisional), (decision.Verdict, decision.Rule));
         Assert.Equal(Fields.MarketSearch, focus.Field);
         Assert.Equal(Fields.MarketSearch, host.Session.FocusedField);
+    }
+
+    [Fact]
+    public void A_field_with_the_ime_flag_on_takes_keys_composes_and_receives_its_commit()
+    {
+        host.Session!.Forwarding = true;
+        host.Field = Fields.MarketSearch;
+        Fcitx.Handled = true;
+
+        driver.OnKey(Down(0x4A, ScJ));
+        var (typed, _) = driver.OnKey(Char('j', ScJ));
+        Fcitx.Compose("じ");
+        Fcitx.RaiseCommit("じ");
+        driver.Tick();
+
+        Assert.Equal((GateVerdict.Swallow, KeyboardRule.Answered), (typed.Verdict, typed.Rule));
+        Assert.Single(Fcitx.Asked);
+        Assert.Equal([Fields.MarketSearch], host.WrittenTo);
+        Assert.Equal(["じ"], host.Written);
+    }
+
+    [Fact]
+    public void A_commit_arriving_while_another_field_is_focused_is_not_written_to_it()
+    {
+        host.Field = Fields.MarketSearch;
+        driver.Tick();
+        var pending = new TaskCompletionSource();
+        Fcitx.FocusInReply = pending;
+
+        host.Field = Fields.MacroName;
+        driver.Tick();
+        Fcitx.RaiseCommit("検索語");
+        driver.Tick();
+
+        Assert.Empty(host.Written);
+    }
+
+    [Fact]
+    public void A_commit_from_another_field_arriving_while_the_chat_box_is_focused_is_not_written_to_it()
+    {
+        host.Field = Fields.MarketSearch;
+        driver.Tick();
+        Fcitx.FocusInReply = new TaskCompletionSource();
+
+        host.Field = Fields.ChatBox;
+        driver.Tick();
+        Fcitx.RaiseCommit("検索語");
+        driver.Tick();
+
+        Assert.Empty(host.Written);
     }
 }

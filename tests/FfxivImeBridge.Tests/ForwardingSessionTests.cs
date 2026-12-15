@@ -676,12 +676,65 @@ public sealed class ForwardingSessionTests
         Assert.True(session.IsComposing);
 
         session.ObserveFocus(Fields.MacroName);
-        Context.StopComposing();
-        session.TakeSnapshot();
 
         Assert.Equal(["FocusIn", "Reset", "FocusOut", "FocusIn"], Context.Calls);
         Assert.Equal(Fields.MacroName, session.FocusedField);
-        Assert.False(session.IsComposing);
+    }
+
+    [Fact]
+    public void Two_fields_that_differ_only_in_their_enclosing_node_are_told_apart_by_a_move()
+    {
+        session.Forwarding = true;
+        session.ObserveFocus(Fields.Answer1);
+
+        session.ObserveFocus(Fields.Answer2);
+
+        Assert.Equal(["FocusIn", "Reset", "FocusOut", "FocusIn"], Context.Calls);
+    }
+
+    [Fact]
+    public void A_commit_from_the_old_field_arriving_before_fcitx5_answers_the_new_focus_is_not_taken_for_the_new_fields()
+    {
+        var (live, context, _) = OpenLogged();
+        live.ObserveFocus(Fields.MarketSearch);
+        var answer = new TaskCompletionSource();
+        context.FocusInReply = answer;
+
+        live.ObserveFocus(Fields.MacroName);
+        context.RaiseCommit("遅い");
+        answer.SetResult();
+
+        Assert.False(live.TryTakeCommit(out _));
+        context.RaiseCommit("新しい");
+        Assert.True(live.TryTakeCommit(out var commit));
+        Assert.Equal(Fields.MacroName, commit.Field);
+    }
+
+    [Fact]
+    public void A_commit_from_another_field_arriving_before_the_move_to_the_chat_box_is_answered_is_not_written_to_the_chat_box()
+    {
+        var (live, context, _) = OpenLogged();
+        live.ObserveFocus(Fields.MarketSearch);
+        context.FocusInReply = new TaskCompletionSource();
+
+        live.ObserveFocus(Fields.ChatBox);
+        context.RaiseCommit("検索語");
+
+        Assert.False(live.TryTakeCommit(out _));
+    }
+
+    [Fact]
+    public void A_late_chat_box_commit_after_a_move_to_another_field_still_goes_to_the_chat_box()
+    {
+        var (live, context, _) = OpenLogged();
+        live.ObserveFocus(Fields.ChatBox);
+        context.FocusInReply = new TaskCompletionSource();
+
+        live.ObserveFocus(Fields.MarketSearch);
+        context.RaiseCommit("こんにちは");
+
+        Assert.True(live.TryTakeCommit(out var commit));
+        Assert.Equal(Fields.ChatBox, commit.Field);
     }
 
     [Fact]

@@ -235,7 +235,7 @@ internal static unsafe class TextFieldAccess
     /// (<c>v0.1.2:.scratch/ffxiv-ime-bridge/issues/20-drawn-cursor-after-native-write.md</c>).
     /// Raw and evaluated are the same only for text without payloads, so the
     /// caller leaves the notice out for a Chat Box holding an auto-translate
-    /// entry. Only while the module targets the Chat Box.
+    /// entry. Only while the module targets the field.
     /// </summary>
     public static void NotifySelection(AtkComponentTextInput* input, CodePointIndex index)
     {

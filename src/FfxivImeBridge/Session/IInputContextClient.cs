@@ -10,9 +10,9 @@ internal interface IInputContextClient : IAsyncDisposable
 
     event Action<string>? Committed;
 
-    void FocusIn();
+    Task FocusIn();
 
-    /// <summary>The Chat Box lost focus. Mozc commits on this unless <see cref="Reset"/> came first.</summary>
+    /// <summary>A Text Field lost focus. Mozc commits on this unless <see cref="Reset"/> came first.</summary>
     void FocusOut();
 
     void Reset();

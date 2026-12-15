@@ -1,3 +1,4 @@
+using System.Text;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
 using FFXIVClientStructs.FFXIV.Client.UI;
@@ -6,15 +7,13 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 namespace FfxivImeBridge.Capture;
 
 /// <param name="WindowActive">The game window is the active window (<c>Framework.WindowInactive</c> negated); alt-tab clears it while the box keeps its native focus.</param>
-/// <param name="ImeEnabled">The field's own <c>EnableIME</c> flag, which the game flips at run time.</param>
-/// <param name="MultiLine">The field's <c>MultiLine</c> flag; those fields stay plain until multi-line input is built.</param>
 internal readonly record struct FocusSnapshot(
     bool TextInputActive,
     string? OwnerAddon,
     bool UiHidden,
     bool WindowActive,
     ushort OwnerInstance = 0,
-    uint OwnerNodeId = 0,
+    string OwnerNodePath = "",
     bool ImeEnabled = false,
     bool MultiLine = false
 )
@@ -26,12 +25,9 @@ internal readonly record struct FocusSnapshot(
     /// Window activity is part of it because the box keeps its native focus
     /// through an alt-tab, while fcitx5 focuses our context out for the other
     /// window's and Mozc commits: the session must see that as a loss.
-    /// The Chat Box counts whatever its flags read, as it always has; any other
-    /// field counts only when the game itself allows an IME in it, so a field
-    /// added in a later patch needs no list.
     /// </summary>
     public TextFieldId? Field =>
-        TextInputActive && !UiHidden && WindowActive && OwnerAddon is { } addon && Counts(addon) ? new TextFieldId(addon, OwnerInstance, OwnerNodeId) : null;
+        TextInputActive && !UiHidden && WindowActive && OwnerAddon is { } addon && Counts(addon) ? new TextFieldId(addon, OwnerInstance, OwnerNodePath) : null;
 
     public bool ChatBoxFocused => Field is { IsChatBox: true };
 
@@ -69,16 +65,12 @@ internal static unsafe class TextFieldFocus
             uiHidden,
             windowActive,
             addon->Id,
-            node->NodeId,
+            NodePath(node),
             data.Flags1.HasFlag(TextInputFlags1.EnableIME),
             data.Flags2.HasFlag(TextInputFlags2.MultiLine)
         );
     }
 
-    /// <summary>
-    /// The focused text input as the game's input module has it, only when it is the field <paramref name="field"/> names.
-    /// The pointer is for the caller's frame; a later frame must ask again.
-    /// </summary>
     public static AtkComponentTextInput* Resolve(TextFieldId field)
     {
         var atk = RaptureAtkModule.Instance();
@@ -88,12 +80,25 @@ internal static unsafe class TextFieldFocus
         if (input == null)
             return null;
         var addon = ((AtkComponentInputBase*)input)->OwnerAddon;
-        return addon->NameString == field.Addon && addon->Id == field.AddonInstance && node->NodeId == field.NodeId ? input : null;
+        return addon->NameString == field.Addon && addon->Id == field.AddonInstance && NodePath(node) == field.NodePath ? input : null;
+    }
+
+    private static string NodePath(AtkResNode* node)
+    {
+        const int MaxDepth = 32;
+        var path = new StringBuilder();
+        var depth = 0;
+        for (var n = node; n != null && depth < MaxDepth; n = n->ParentNode, depth++)
+        {
+            if (path.Length > 0)
+                path.Insert(0, '/');
+            path.Insert(0, n->NodeId);
+        }
+        return path.ToString();
     }
 
     /// <summary>
     /// Each hop is null-checked because the game clears them in an order of its own while focus moves.
-    /// The owner addon and node are checked here once, so callers read them unchecked.
     /// </summary>
     private static AtkComponentTextInput* TargetInput(RaptureAtkModule* atk, out AtkResNode* node)
     {

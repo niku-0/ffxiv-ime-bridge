@@ -18,10 +18,10 @@ _Avoid_: composition string, pre-edit, buffer
 **Candidate**: One alternative conversion fcitx5 offers for the current Preedit segment.
 _Avoid_: suggestion, option, completion
 
-**Commit**: The final text fcitx5 hands over; the Preedit empties and the text becomes ordinary Text Field content. A Commit that arrives after focus moved to another field is dropped.
+**Commit**: The final text fcitx5 hands over; the Preedit empties and the text becomes ordinary Text Field content. A Commit that arrives after focus moved to another field is dropped, except that a Chat Box Commit still goes to the Chat Box.
 _Avoid_: confirm, accept, insert
 
-**Native Write**: Placing committed text into the focused Text Field at the Cursor and leaving the Cursor after it, then telling the field's window its text changed; the plugin never sends it, the user's Enter does.
+**Native Write**: Placing committed text into the focused Text Field at the Cursor and leaving the Cursor after it, then, outside the Chat Box, telling the field's window its text changed; the plugin never sends it, the user's Enter does.
 _Avoid_: insert, paste, send, SetText
 
 **Cursor**: The Text Field's insertion point, a character index and a point on screen; not the mouse pointer.

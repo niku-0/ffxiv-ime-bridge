@@ -17,7 +17,9 @@ Outside the Chat Box the plugin tells the field's window that the text changed,
 the notice the game's own typing sends, so a search or macro window sees the
 text. It never sends Enter or any other notice that would run the window's
 action. The write goes to the field that had focus when the Composition began;
-if focus has moved, the Commit is dropped, never written to another field.
+if focus has moved, the Commit is dropped, never written to another field,
+except that a Chat Box Commit still goes to the Chat Box, which the game lets the
+plugin address without focus.
 Typed text outside the Chat Box is never logged or traced.
 
 ## Considered options

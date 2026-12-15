@@ -268,7 +268,6 @@ internal abstract record KeyMessage
             _ => $"WM_0x{Message:X4}",
         };
 
-    /// <summary>The message's kind alone: its key and character say what the player typed.</summary>
     public string Redacted() => Name;
 
     public sealed override string ToString()

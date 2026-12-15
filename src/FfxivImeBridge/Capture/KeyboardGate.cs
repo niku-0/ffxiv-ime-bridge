@@ -79,7 +79,7 @@ internal sealed class KeyboardGate
             return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive, keyClass);
         }
 
-        if (vk.Value is VirtualKey.Code.Return or VirtualKey.Code.Escape || field is { IsChatBox: false })
+        if (field.IsChatBox && vk.Value is VirtualKey.Code.Return or VirtualKey.Code.Escape)
             bypass = false;
 
         switch (keyClass)

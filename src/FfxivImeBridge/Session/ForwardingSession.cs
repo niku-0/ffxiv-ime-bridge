@@ -64,6 +64,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
     private bool forwarding;
     private TextFieldId? focusedField;
     private TextFieldId? composingField;
+    private int focusGeneration;
     private int consecutiveTimeouts;
     private int trayIconReads;
 
@@ -115,7 +116,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
     public InputMethodInfo? CurrentInputMethod { get; private set; }
 
     /// <summary>
-    /// Another program taking fcitx5's focus while the Chat Box keeps the game's lends it that program's icon until the next key, which fcitx5 focuses this context again for.
+    /// Another program taking fcitx5's focus while a Text Field keeps the game's lends it that program's icon until the next key, which fcitx5 focuses this context again for.
     /// </summary>
     public string? TrayIcon { get; private set; }
 
@@ -134,10 +135,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
         : CurrentInputMethod is { } im ? Session.IndicatorGlyph.For(im, TrayIcon)
         : null;
 
-    /// <summary>
-    /// A Commit is deliverable to the field whose Composition it came from, if that is still the focused field; the Chat Box is the one field the game lets us address without focus.
-    /// Anything else is dropped here, so a late Commit never lands in another field.
-    /// </summary>
+    /// <summary>The game lets the Chat Box be addressed without focus; any other field's Commit is dropped unless that field is still focused.</summary>
     public bool TryTakeCommit(out FieldCommit commit)
     {
         while (commits.TryDequeue(out var next))
@@ -226,18 +224,31 @@ internal sealed class ForwardingSession : IAsyncDisposable
         if (focusedField == field)
             return;
         var lost = focusedField is not null;
-        if (field is not null && field != composingField)
-            Volatile.Write(ref composingField, null);
+        var generation = ++focusGeneration;
         focusedField = field;
         if (lost)
             OnFocusLost();
         if (field is null)
             return;
-        Volatile.Write(ref composingField, field);
-        OnFocusGained();
+        var answered = OnFocusGained();
+        if (answered is null || field == composingField)
+        {
+            Volatile.Write(ref composingField, field);
+            return;
+        }
+        answered.ContinueWith(
+            _ =>
+            {
+                if (generation == Volatile.Read(ref focusGeneration))
+                    Volatile.Write(ref composingField, field);
+            },
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default
+        );
     }
 
-    private void OnFocusGained()
+    private Task? OnFocusGained()
     {
         var focusIn = link.Match(
             healthy: _ => true,
@@ -258,14 +269,14 @@ internal sealed class ForwardingSession : IAsyncDisposable
             connectionLost: _ => false,
             closed: _ => false
         );
-        if (focusIn)
-            FocusIn();
+        return focusIn ? FocusIn() : null;
     }
 
-    private void FocusIn()
+    private Task? FocusIn()
     {
-        link.Attached?.Client.FocusIn();
+        var answered = link.Attached?.Client.FocusIn();
         ReadTrayIcon();
+        return answered;
     }
 
     private void ReadTrayIcon()

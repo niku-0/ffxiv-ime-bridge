@@ -866,7 +866,7 @@ public sealed class KeyboardGateTests
     }
 
     [Fact]
-    public void A_slash_bypass_begun_in_the_chat_box_does_not_carry_into_another_field()
+    public void A_slash_command_half_typed_in_the_chat_box_survives_typing_in_another_field()
     {
         Activate();
         Fcitx.Handled = true;
@@ -874,11 +874,11 @@ public sealed class KeyboardGateTests
         Assert.Equal(KeyboardRule.Bypass, TypeIn(Fields.ChatBox, '/', VkOem2, ScSlash).Rule);
         chatBoxEmpty = false;
 
-        var next = TypeIn(Fields.MarketSearch, 'e', 0x45, 0x12);
+        var elsewhere = TypeIn(Fields.MarketSearch, 'e', 0x45, 0x12);
         var back = TypeIn(Fields.ChatBox, 'c', 0x43, 0x2E);
 
-        Assert.Equal(KeyboardRule.Answered, next.Rule);
-        Assert.Equal(KeyboardRule.Answered, back.Rule);
+        Assert.Equal(KeyboardRule.Answered, elsewhere.Rule);
+        Assert.Equal(KeyboardRule.Bypass, back.Rule);
     }
 
     [Fact]

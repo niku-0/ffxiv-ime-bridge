@@ -125,7 +125,6 @@ internal sealed class KeyboardCapture : IDisposable
         return decision.Verdict != GateVerdict.Pass;
     }
 
-    /// <summary>Typed text is traced only for the Chat Box; any other field gets the message kind, never the key.</summary>
     internal static UserText Traceable(KeyMessage message, FocusSnapshot focus) => new(focus.ChatBoxFocused ? message.ToString() : message.Redacted());
 
     private bool DecideMouse(MouseMessage message)

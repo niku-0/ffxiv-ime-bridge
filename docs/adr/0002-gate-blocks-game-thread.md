@@ -30,10 +30,11 @@ rule now covers every Text Field the plugin admits, but the direct-input result
 was checked only in the Chat Box; other fields are for the in-game check to
 confirm.
 
-The Gate acts for one Text Field at a time, the focused one, and its verdicts
-carry that field's identity. Moving focus straight to another field cancels the
-Composition before the next key is asked, and a Commit that arrives after the
-move is dropped. Keys typed with no admitted field focused pass untouched.
+The Gate acts for one Text Field at a time, the focused one. Moving focus
+straight to another field cancels the Composition before the next key is asked,
+and a Commit that arrives after the move is dropped, except that a Chat Box
+Commit still goes to the Chat Box. Keys typed with no admitted field focused
+pass untouched.
 
 ## Considered options
 
