@@ -74,7 +74,7 @@ internal sealed class InputContextClient : IInputContextClient
     public event Action<InputMethodInfo>? InputMethodChanged;
     public event Action<string>? Committed;
 
-    public void FocusIn() => Forget(() => context.FocusInAsync(), "FocusIn");
+    public Task FocusIn() => Send(() => context.FocusInAsync(), "FocusIn");
 
     public void FocusOut() => Forget(() => context.FocusOutAsync(), "FocusOut");
 
@@ -108,7 +108,9 @@ internal sealed class InputContextClient : IInputContextClient
 
     public void Abandon() => context.Abandon();
 
-    private void Forget(Func<Task> send, string name)
+    private void Forget(Func<Task> send, string name) => Send(send, name);
+
+    private Task Send(Func<Task> send, string name)
     {
         Task call;
         try
@@ -118,9 +120,10 @@ internal sealed class InputContextClient : IInputContextClient
         catch (Exception ex)
         {
             log.Warning("Session: {Call} on {Path} failed: {Error}", name, context.Path, ex.Message);
-            return;
+            return Task.CompletedTask;
         }
         LogFault(call, name);
+        return call;
     }
 
     private void LogFault(Task call, string name) =>

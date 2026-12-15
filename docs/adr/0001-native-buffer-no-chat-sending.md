@@ -2,14 +2,25 @@
 status: accepted
 ---
 
-# Committed text goes into the game's own chat box; the plugin never sends chat
+# Committed text goes into the game's own Text Field; the plugin never sends chat
 
 ## Decision
 
-On Commit the plugin writes the committed text into the native chat box's text
-input and does nothing else: the user presses Enter and the game sends. The
-Preedit is positioned relative to that input's cursor. Channel selection, slash
-commands, length limits and input history stay the game's responsibility.
+On Commit the plugin writes the committed text into the focused native Text
+Field, the Chat Box or any other one-line field that ADR-0005 admits, and does
+nothing else: the user presses Enter and the game sends, or Search or Save and
+the game acts. The Preedit is positioned relative to that input's cursor.
+Channel selection, slash commands, length limits and input history stay the
+game's responsibility.
+
+Outside the Chat Box the plugin tells the field's window that the text changed,
+the notice the game's own typing sends, so a search or macro window sees the
+text. It never sends Enter or any other notice that would run the window's
+action. The write goes to the field that had focus when the Composition began;
+if focus has moved, the Commit is dropped, never written to another field,
+except that a Chat Box Commit still goes to the Chat Box, which the game lets the
+plugin address without focus.
+Typed text outside the Chat Box is never logged or traced.
 
 ## Considered options
 

@@ -75,7 +75,7 @@ internal sealed class KeyboardCapture : IDisposable
         }
         catch (Exception ex)
         {
-            log.Error(ex, "Keyboard capture: {Message} passed through after an error", message);
+            log.Error(ex, "Keyboard capture: a {Kind} message passed through after an error", typeof(TMessage).Name);
             return false;
         }
     }
@@ -98,7 +98,7 @@ internal sealed class KeyboardCapture : IDisposable
     private bool Decide(KeyMessage message)
     {
         var (decision, focus) = driver.OnKey(message);
-        Record(new UserText(message.ToString()), decision, focus);
+        Record(Traceable(message, focus), decision, focus);
 
         switch (decision.Rule)
         {
@@ -106,7 +106,7 @@ internal sealed class KeyboardCapture : IDisposable
                 log.Information("Keyboard capture: Toggle Key capture ended by {Message}", message);
                 break;
             case KeyboardRule.SurrogateHalf:
-                log.Debug("Keyboard capture: surrogate half {Message} passed unasked", message);
+                log.Debug("Keyboard capture: surrogate half {Message} passed unasked", Traceable(message, focus).Reveal());
                 break;
             case KeyboardRule.Toggle
             or KeyboardRule.NotKeyboard
@@ -124,6 +124,8 @@ internal sealed class KeyboardCapture : IDisposable
         }
         return decision.Verdict != GateVerdict.Pass;
     }
+
+    internal static UserText Traceable(KeyMessage message, FocusSnapshot focus) => new(focus.ChatBoxFocused ? message.ToString() : message.Redacted());
 
     private bool DecideMouse(MouseMessage message)
     {

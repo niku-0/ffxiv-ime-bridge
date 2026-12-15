@@ -1,16 +1,16 @@
 
-Root <-> Capture: Bridge, DebugWindow and GameThreadDriver drive the gates and read focus; the gates and the hook use UserText, Unit, Strings and GameThreadDriver
-Root <-> NativeWrite: Bridge, Plugin, Indicator and DebugWindow use NativeWriter and ChatBoxAccess; the native write uses UserText, Unit and Strings
-Root <-> Rendering: Plugin, Indicator, DebugWindow and GameThreadDriver use the overlay and its plan; the overlay and OverlayFont use GameThreadDriver, Configuration, Unit and TaskExtensions
-Root <-> Session: Bridge, Plugin and GameThreadDriver use ForwardingSession and SessionLifecycle; the session uses Configuration, UserText, Strings, TaskExtensions and Unit
+Root <-> Capture: Bridge, DebugWindow and GameThreadDriver drive the gates and read focus; the gates and the hook use UserText, TextFieldId, Unit, Strings and GameThreadDriver
+Root <-> NativeWrite: Bridge, Plugin, Indicator and DebugWindow use NativeWriter and TextFieldAccess; the native write uses UserText, TextFieldId, Unit and Strings
+Root <-> Rendering: Plugin, Indicator, DebugWindow and GameThreadDriver use the overlay and its plan; the overlay and OverlayFont use GameThreadDriver, TextFieldId, Configuration, Unit and TaskExtensions
+Root <-> Session: Bridge, Plugin and GameThreadDriver use ForwardingSession and SessionLifecycle; the session uses Configuration, UserText, TextFieldId, Strings, TaskExtensions and Unit
 Root -> Fcitx: DebugWindow, GameThreadDriver and LadderSessionSource use the library's composition state and connection
 Root -> Fcitx.Diagnostics: ProbeRunner, DebugWindow and LadderSessionSource run the transport probe and read its report
 
 Capture -> Fcitx: the gates turn key messages into the library's KeyEvent, KeySym, KeyCode and ScanCode
 Capture -> Rendering: MouseGate hit-tests the composition plan
 Capture -> Session: KeyboardGate and MouseGate forward through ForwardingSession
-NativeWrite <-> Rendering: ChatBoxAccess reports the CursorAnchor; the overlay and OverlayFont read ChatBoxAccess and ChatBoxStyle
-NativeWrite -> Capture: ChatBoxAccess reads the FocusSnapshot
+NativeWrite <-> Rendering: TextFieldAccess reports the CursorAnchor; the overlay and OverlayFont read TextFieldAccess and ChatBoxStyle
+NativeWrite -> Capture: TextFieldAccess resolves the focused field through TextFieldFocus
 Rendering -> Fcitx: composition layout reads the library's CompositionState, Preedit and candidates
 Session -> Fcitx: the session wraps the library's InputContext and its state types
 

@@ -10,29 +10,38 @@ namespace FfxivImeBridge.NativeWrite;
 /// The cursor is in code points and live on both the component and the input module; each field's meaning was measured in-game (v0.1.2:.scratch/ffxiv-ime-bridge/issues/04-native-buffer-settext-cursor.md).
 /// </summary>
 [GameEdge]
-internal static unsafe class ChatBoxAccess
+internal static unsafe class TextFieldAccess
 {
-    public static AtkComponentTextInput* Find(IGameGui gui)
+    /// <summary>
+    /// The Chat Box is addressed by its window, as it always has been, and takes writes without focus; any other field only while it is still the input module's target.
+    /// The pointer lasts the caller's frame.
+    /// </summary>
+    public static AtkComponentTextInput* Find(IGameGui gui, TextFieldId field)
     {
-        var addon = gui.GetAddonByName<AddonChatLog>(FocusSnapshot.ChatLogAddon);
+        return field.IsChatBox ? FindChatBox(gui) : TextFieldFocus.Resolve(field);
+    }
+
+    private static AtkComponentTextInput* FindChatBox(IGameGui gui)
+    {
+        var addon = gui.GetAddonByName<AddonChatLog>(TextFieldId.ChatLogAddon);
         return addon == null ? null : addon->TextInput;
     }
 
-    public static bool IsEmpty(IGameGui gui)
+    public static bool ChatBoxIsEmpty(IGameGui gui)
     {
-        var input = Find(gui);
+        var input = FindChatBox(gui);
         return input != null && input->RawString.AsSpan().IsEmpty;
     }
 
-    public static ScreenBox? TextNodeBox(IGameGui gui)
+    public static ScreenBox? TextNodeBox(IGameGui gui, TextFieldId field)
     {
-        var input = Find(gui);
+        var input = Find(gui, field);
         return input == null || input->AtkTextNode == null ? null : Box(&input->AtkTextNode->AtkResNode);
     }
 
     public static ChannelLabel? ChannelLabel(IGameGui gui)
     {
-        var addon = gui.GetAddonByName<AddonChatLog>(FocusSnapshot.ChatLogAddon);
+        var addon = gui.GetAddonByName<AddonChatLog>(TextFieldId.ChatLogAddon);
         if (addon == null || addon->CurrentChannelTextNode == null)
             return null;
         var text = addon->CurrentChannelTextNode;
@@ -45,9 +54,9 @@ internal static unsafe class ChatBoxAccess
         );
     }
 
-    public static ChatBoxStyle? Style(IGameGui gui)
+    public static ChatBoxStyle? Style(IGameGui gui, TextFieldId field)
     {
-        var input = Find(gui);
+        var input = Find(gui, field);
         return input == null ? null : Style(input);
     }
 
@@ -65,9 +74,9 @@ internal static unsafe class ChatBoxAccess
         );
     }
 
-    public static CursorAnchor? CursorAnchor(IGameGui gui)
+    public static CursorAnchor? CursorAnchor(IGameGui gui, TextFieldId field)
     {
-        var input = Find(gui);
+        var input = Find(gui, field);
         if (input == null)
             return null;
 
@@ -117,9 +126,9 @@ internal static unsafe class ChatBoxAccess
         );
     }
 
-    public static ChatBoxState? Read(IGameGui gui)
+    public static ChatBoxState? ReadChatBox(IGameGui gui)
     {
-        var input = Find(gui);
+        var input = FindChatBox(gui);
         return input == null ? null : Read(input);
     }
 
@@ -226,7 +235,7 @@ internal static unsafe class ChatBoxAccess
     /// (<c>v0.1.2:.scratch/ffxiv-ime-bridge/issues/20-drawn-cursor-after-native-write.md</c>).
     /// Raw and evaluated are the same only for text without payloads, so the
     /// caller leaves the notice out for a Chat Box holding an auto-translate
-    /// entry. Only while the module targets the Chat Box.
+    /// entry. Only while the module targets the field.
     /// </summary>
     public static void NotifySelection(AtkComponentTextInput* input, CodePointIndex index)
     {
@@ -244,6 +253,18 @@ internal static unsafe class ChatBoxAccess
             String2 = raw,
         };
         input->UpdateTextSelection(&info);
+    }
+
+    /// <summary>
+    /// What the game's own typing sends the window after each keystroke; a search or macro window may not notice text it was never told changed.
+    /// Never Enter: the plugin does not press Search or Save for the player.
+    /// </summary>
+    public static void NotifyTextChanged(AtkComponentTextInput* input)
+    {
+        var addon = input->OwnerAddon;
+        if (addon == null || input->Callback == null)
+            return;
+        input->Callback(addon, InputCallbackType.TextChanged, input->RawString.StringPtr, input->EvaluatedString.StringPtr, input->CallbackEventKind);
     }
 
     public static void SetCursor(AtkComponentTextInput* input, CodePointIndex index)

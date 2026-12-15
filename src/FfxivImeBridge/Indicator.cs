@@ -39,14 +39,14 @@ internal sealed class Indicator(Bridge bridge, IGameGui gui, ConfigStore config,
 
     public void Draw()
     {
-        if (!Visible || gui.GameUiHidden || bridge.Session is not { Forwarding: true, ChatBoxFocused: true, IndicatorGlyph: { } glyph })
+        if (!Visible || gui.GameUiHidden || bridge.Session is not { Forwarding: true, FocusedField: { } field, IndicatorGlyph: { } glyph })
             return;
         // The text node reports hidden while the box is empty, but its position is still valid.
-        if (ChatBoxAccess.TextNodeBox(gui) is not { } text || ChatBoxAccess.Style(gui) is not { } style)
+        if (TextFieldAccess.TextNodeBox(gui, field) is not { } text || TextFieldAccess.Style(gui, field) is not { } style)
             return;
         var warning = glyph.State == IndicatorState.Degraded;
 
-        if (ChatBoxAccess.ChannelLabel(gui) is { } label)
+        if (field.IsChatBox && TextFieldAccess.ChannelLabel(gui) is { } label)
         {
             using var pushed = font.PushForIndicator(label.FontSizePt, label.Scale);
             var size = pushed.Measure(glyph.Text);

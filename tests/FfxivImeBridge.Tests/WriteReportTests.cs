@@ -14,7 +14,7 @@ public sealed class WriteReportTests
         Splice.Plan(Encoding.UTF8.GetBytes(draft), cursorIndex, committed, FiveHundredBytes);
 
     private static WriteReport Written(string committed = Committed) =>
-        new WriteReport.Written(new UserText(committed), Assert.IsAssignableFrom<SplicePlan.Placed>(Plan(Draft, Draft.Length, committed)));
+        new WriteReport.Written(Fields.ChatBox, new UserText(committed), Assert.IsAssignableFrom<SplicePlan.Placed>(Plan(Draft, Draft.Length, committed)));
 
     [Fact]
     public void The_summary_of_a_write_names_neither_the_committed_text_nor_the_chat_box()
@@ -37,6 +37,7 @@ public sealed class WriteReportTests
     public void A_write_with_an_unusable_cursor_says_it_was_appended()
     {
         var report = new WriteReport.Written(
+            Fields.ChatBox,
             new UserText(Committed),
             Assert.IsAssignableFrom<SplicePlan.Placed>(Plan(Draft, cursorIndex: Draft.Length + 1, Committed))
         );
@@ -49,6 +50,7 @@ public sealed class WriteReportTests
     {
         byte[] draft = [0x02, 0x2E, 0x04, 0x05, 0xF2, 0x01, 0x03];
         var report = new WriteReport.Written(
+            Fields.ChatBox,
             new UserText(Committed),
             Assert.IsAssignableFrom<SplicePlan.Placed>(Splice.Plan(draft, cursorIndex: 7, Committed, FiveHundredBytes))
         );
@@ -72,7 +74,7 @@ public sealed class WriteReportTests
     public void A_refusal_says_by_how_much_without_the_text()
     {
         var plan = Assert.IsType<SplicePlan.Overflow>(Plan(new string('a', 495), 495, Committed));
-        var report = new WriteReport.Refused(new UserText(Committed), plan, FiveHundredBytes);
+        var report = new WriteReport.Refused(Fields.ChatBox, new UserText(Committed), plan, FiveHundredBytes);
 
         Assert.DoesNotContain(Committed, report.Summary, StringComparison.Ordinal);
         Assert.DoesNotContain(Committed, report.Detail, StringComparison.Ordinal);
@@ -85,5 +87,21 @@ public sealed class WriteReportTests
         var report = Written().ToString();
 
         Assert.Contains($"\"{Committed}\" Written: InsertText at byte 20", report, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_report_for_a_field_other_than_the_chat_box_never_prints_the_typed_text()
+    {
+        var plan = Assert.IsAssignableFrom<SplicePlan.Placed>(Plan("", 0, "秘密"));
+        var report = new WriteReport.Written(Fields.MarketSearch, new UserText("秘密"), plan);
+
+        Assert.DoesNotContain("秘密", report.ToString());
+        Assert.DoesNotContain("秘密", report.Shown);
+    }
+
+    [Fact]
+    public void A_chat_box_report_still_shows_the_text_it_wrote()
+    {
+        Assert.Contains(Committed, Written().ToString());
     }
 }

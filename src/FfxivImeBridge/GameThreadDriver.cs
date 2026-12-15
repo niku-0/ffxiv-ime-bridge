@@ -13,11 +13,11 @@ internal interface IGameThreadHost
 
     FocusSnapshot ReadFocus();
 
-    void ObserveFocus(bool chatBoxFocused);
+    void ObserveFocus(TextFieldId? field);
 
     void SetForwarding(bool? value);
 
-    void Write(UserText text);
+    void Write(TextFieldId field, UserText text);
 }
 
 internal sealed class GameThreadDriver(IGameThreadHost host, IKeyStateReader keyState, Func<bool> chatBoxEmpty, Func<CompositionPlan?> lastPlan)
@@ -33,14 +33,16 @@ internal sealed class GameThreadDriver(IGameThreadHost host, IKeyStateReader key
 
     public FocusSnapshot ReadFocus() => host.ReadFocus();
 
-    public CompositionState? FrameComposition => host.Session is { ChatBoxFocused: true } session ? session.Composition : null;
+    public CompositionState? FrameComposition => host.Session is { FieldFocused: true } session ? session.Composition : null;
+
+    public TextFieldId? FocusedField => host.Session?.FocusedField;
 
     public (GateDecision.Keyboard Decision, FocusSnapshot Focus) OnKey(KeyMessage message)
     {
         var focus = host.ReadFocus();
         var session = host.Session;
-        session?.ObserveFocus(focus.ChatBoxFocused);
-        var decision = keyboardGate.Decide(session, host.ToggleKey, message, focus.ChatBoxFocused);
+        session?.ObserveFocus(focus.Field);
+        var decision = keyboardGate.Decide(session, host.ToggleKey, message, focus.Field);
         if (decision.Match(unasked: _ => false, asked: _ => true, mouse: _ => false))
             Settle(session);
         if (decision.Rule == KeyboardRule.Toggle)
@@ -56,7 +58,7 @@ internal sealed class GameThreadDriver(IGameThreadHost host, IKeyStateReader key
 
     public void Tick()
     {
-        var focused = host.ReadFocus().ChatBoxFocused;
+        var focused = host.ReadFocus().Field;
         host.ObserveFocus(focused);
         if (host.Session is not { } live)
             return;
@@ -75,7 +77,7 @@ internal sealed class GameThreadDriver(IGameThreadHost host, IKeyStateReader key
 
     private void Drain(ForwardingSession session)
     {
-        while (session.TryTakeCommit(out var text))
-            host.Write(text);
+        while (session.TryTakeCommit(out var commit))
+            host.Write(commit.Field, commit.Text);
     }
 }

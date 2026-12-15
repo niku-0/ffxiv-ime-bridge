@@ -38,7 +38,7 @@ public sealed class ForwardingSessionTests
     public void Three_consecutive_unanswered_asks_degrade_forwarding()
     {
         session.Forwarding = true;
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
 
         AskUnanswered(2);
         Assert.False(session.Degraded);
@@ -98,7 +98,7 @@ public sealed class ForwardingSessionTests
     public void With_nothing_to_talk_to_ask_makes_no_call_and_declines_without_a_wait(bool connectionDies)
     {
         session.Forwarding = true;
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         LoseFcitx(connectionDies);
 
         for (var i = 0; i < 3; i++)
@@ -110,7 +110,7 @@ public sealed class ForwardingSessionTests
     [MemberData(nameof(FcitxGone))]
     public void With_nothing_to_talk_to_tell_select_and_paging_reach_no_context(bool connectionDies)
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         LoseFcitx(connectionDies);
         Context.Calls.Clear();
 
@@ -146,11 +146,11 @@ public sealed class ForwardingSessionTests
     [Fact]
     public void The_timeout_count_restarts_after_degraded_by_timeouts_lifts()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         AskUnanswered(3);
         Assert.True(session.Degraded);
-        session.ObserveFocus(chatBoxFocused: false);
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(null);
+        session.ObserveFocus(Fields.ChatBox);
         Assert.False(session.Degraded);
 
         AskUnanswered(1);
@@ -160,10 +160,10 @@ public sealed class ForwardingSessionTests
     [Fact]
     public void Chat_box_focus_gained_focuses_the_context_and_focus_lost_resets_then_unfocuses()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         Assert.Equal(["FocusIn"], Context.Calls);
 
-        session.ObserveFocus(chatBoxFocused: false);
+        session.ObserveFocus(null);
         Assert.Equal(["FocusIn", "Reset", "FocusOut"], Context.Calls);
     }
 
@@ -173,27 +173,27 @@ public sealed class ForwardingSessionTests
         static FocusSnapshot Snapshot(bool boxFocused, bool windowActive) =>
             new(TextInputActive: boxFocused, OwnerAddon: "ChatLog", UiHidden: false, WindowActive: windowActive);
 
-        session.ObserveFocus(Snapshot(boxFocused: true, windowActive: true).ChatBoxFocused);
-        session.ObserveFocus(Snapshot(boxFocused: true, windowActive: false).ChatBoxFocused);
+        session.ObserveFocus(Snapshot(boxFocused: true, windowActive: true).Field);
+        session.ObserveFocus(Snapshot(boxFocused: true, windowActive: false).Field);
         Assert.Equal(["FocusIn", "Reset", "FocusOut"], Context.Calls);
 
-        session.ObserveFocus(Snapshot(boxFocused: true, windowActive: true).ChatBoxFocused);
+        session.ObserveFocus(Snapshot(boxFocused: true, windowActive: true).Field);
         Assert.Equal(["FocusIn", "Reset", "FocusOut", "FocusIn"], Context.Calls);
 
-        session.ObserveFocus(Snapshot(boxFocused: false, windowActive: true).ChatBoxFocused);
+        session.ObserveFocus(Snapshot(boxFocused: false, windowActive: true).Field);
         Assert.Equal(["FocusIn", "Reset", "FocusOut", "FocusIn", "Reset", "FocusOut"], Context.Calls);
         Context.Calls.Clear();
-        session.ObserveFocus(Snapshot(boxFocused: false, windowActive: false).ChatBoxFocused);
-        session.ObserveFocus(Snapshot(boxFocused: false, windowActive: true).ChatBoxFocused);
+        session.ObserveFocus(Snapshot(boxFocused: false, windowActive: false).Field);
+        session.ObserveFocus(Snapshot(boxFocused: false, windowActive: true).Field);
         Assert.Empty(Context.Calls);
     }
 
     [Fact]
     public void Only_the_first_reader_to_see_an_edge_issues_the_call()
     {
-        session.ObserveFocus(chatBoxFocused: true);
-        session.ObserveFocus(chatBoxFocused: true);
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
+        session.ObserveFocus(Fields.ChatBox);
+        session.ObserveFocus(Fields.ChatBox);
         Assert.Equal(["FocusIn"], Context.Calls);
     }
 
@@ -201,7 +201,7 @@ public sealed class ForwardingSessionTests
     public void Focus_is_tracked_whether_or_not_forwarding_is_on()
     {
         Assert.False(session.Forwarding);
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         Assert.Equal(["FocusIn"], Context.Calls);
     }
 
@@ -217,7 +217,7 @@ public sealed class ForwardingSessionTests
     [Fact]
     public void The_input_method_reported_on_the_reader_thread_is_visible_after_the_next_tick()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         Context.RaiseInputMethod("keyboard-us-intl");
         Assert.Null(session.CurrentInputMethod);
 
@@ -264,7 +264,7 @@ public sealed class ForwardingSessionTests
     {
         var state = hiragana ? IndicatorState.Hiragana : IndicatorState.Letter;
         session.Forwarding = true;
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         Context.RaiseInputMethod("mozc");
         fcitx.ChangeTrayIcon(trayIcon);
         session.Tick();
@@ -275,7 +275,7 @@ public sealed class ForwardingSessionTests
     public void Hankaku_zenkaku_there_and_back_turns_the_glyph_to_A_and_back_to_hiragana()
     {
         session.Forwarding = true;
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         Context.RaiseInputMethod("mozc");
         fcitx.ChangeTrayIcon("fcitx_mozc_hiragana");
         session.Tick();
@@ -293,7 +293,7 @@ public sealed class ForwardingSessionTests
     [Fact]
     public void A_keyboard_layout_stays_A_whatever_the_tray_icon_says()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         Context.RaiseInputMethod("keyboard-us");
         fcitx.ChangeTrayIcon("fcitx_mozc_hiragana");
         session.Tick();
@@ -304,7 +304,7 @@ public sealed class ForwardingSessionTests
     public void The_tray_icon_is_read_on_focus_gain()
     {
         fcitx.TrayIcon = "fcitx_mozc_direct";
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         session.Tick();
         Assert.Equal("fcitx_mozc_direct", session.TrayIcon);
     }
@@ -312,10 +312,10 @@ public sealed class ForwardingSessionTests
     [Fact]
     public void A_tray_icon_change_while_the_chat_box_is_unfocused_belongs_to_another_program_and_is_not_read()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         fcitx.ChangeTrayIcon("fcitx_mozc_direct");
         session.Tick();
-        session.ObserveFocus(chatBoxFocused: false);
+        session.ObserveFocus(null);
 
         fcitx.ChangeTrayIcon("fcitx_mozc_hiragana");
         session.Tick();
@@ -327,8 +327,8 @@ public sealed class ForwardingSessionTests
     {
         var pending = new TaskCompletionSource<string?>();
         fcitx.TrayIconReplies.Enqueue(pending.Task);
-        session.ObserveFocus(chatBoxFocused: true);
-        session.ObserveFocus(chatBoxFocused: false);
+        session.ObserveFocus(Fields.ChatBox);
+        session.ObserveFocus(null);
 
         pending.SetResult("fcitx_mozc_direct");
         session.Tick();
@@ -340,7 +340,7 @@ public sealed class ForwardingSessionTests
     {
         var slow = new TaskCompletionSource<string?>();
         fcitx.TrayIconReplies.Enqueue(slow.Task);
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         fcitx.ChangeTrayIcon("fcitx_mozc_hiragana");
         session.Tick();
 
@@ -352,7 +352,7 @@ public sealed class ForwardingSessionTests
     [Fact]
     public void Nothing_reads_the_tray_icon_while_fcitx5_is_off_the_bus()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         session.Tick();
         fcitx.Leave();
         session.Tick();
@@ -388,12 +388,13 @@ public sealed class ForwardingSessionTests
     [Fact]
     public void Committed_text_waits_in_the_commit_queue_for_the_native_write()
     {
+        session.ObserveFocus(Fields.ChatBox);
         Context.RaiseCommit("か");
         Context.RaiseCommit("き");
         Assert.True(session.TryTakeCommit(out var first));
-        Assert.Equal("か", first.Reveal());
+        Assert.Equal("か", first.Text.Reveal());
         Assert.True(session.TryTakeCommit(out var second));
-        Assert.Equal("き", second.Reveal());
+        Assert.Equal("き", second.Text.Reveal());
         Assert.False(session.TryTakeCommit(out _));
     }
 
@@ -401,7 +402,7 @@ public sealed class ForwardingSessionTests
     public void Fcitx5_leaving_the_bus_degrades_forwarding_with_one_chat_line_and_the_gate_stops_acting()
     {
         session.Forwarding = true;
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         Context.RaiseInputMethod("mozc");
         session.Tick();
         Assert.True(session.GateActive);
@@ -424,12 +425,12 @@ public sealed class ForwardingSessionTests
     public void After_bus_loss_the_next_focus_gain_with_fcitx5_back_recreates_the_context_and_lifts_degraded()
     {
         session.Forwarding = true;
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         var old = Context;
         fcitx.Leave();
         session.Tick();
 
-        session.ObserveFocus(chatBoxFocused: false);
+        session.ObserveFocus(null);
         Assert.Equal(["FocusIn"], old.Calls);
 
         fcitx.Return();
@@ -437,7 +438,7 @@ public sealed class ForwardingSessionTests
         Assert.True(session.Degraded);
         Assert.Single(fcitx.Created);
 
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         session.Tick();
         Assert.False(session.Degraded);
         Assert.Equal(2, fcitx.Created.Count);
@@ -450,12 +451,12 @@ public sealed class ForwardingSessionTests
     [Fact]
     public void A_focus_gain_while_fcitx5_is_still_gone_keeps_degraded_and_creates_nothing()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         fcitx.Leave();
         session.Tick();
-        session.ObserveFocus(chatBoxFocused: false);
+        session.ObserveFocus(null);
 
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         session.Tick();
         Assert.True(session.Degraded);
         Assert.Single(fcitx.Created);
@@ -464,49 +465,49 @@ public sealed class ForwardingSessionTests
     [Fact]
     public void Recreation_finishes_on_a_later_tick_and_focuses_only_if_the_chat_box_is_still_focused()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         fcitx.Leave();
         session.Tick();
-        session.ObserveFocus(chatBoxFocused: false);
+        session.ObserveFocus(null);
         fcitx.Return();
         session.Tick();
 
         var pending = new TaskCompletionSource<IInputContextClient>();
         fcitx.PendingCreation = pending;
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         session.Tick();
         Assert.True(session.Degraded);
 
-        session.ObserveFocus(chatBoxFocused: false);
+        session.ObserveFocus(null);
         var replacement = new FakeInputContext();
         pending.SetResult(replacement);
         session.Tick();
         Assert.False(session.Degraded);
         Assert.Empty(replacement.Calls);
 
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         Assert.Equal(["FocusIn"], replacement.Calls);
     }
 
     [Fact]
     public void A_failed_recreation_stays_degraded_and_is_retried_on_the_next_focus_gain()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         fcitx.Leave();
         session.Tick();
-        session.ObserveFocus(chatBoxFocused: false);
+        session.ObserveFocus(null);
         fcitx.Return();
         session.Tick();
 
         var pending = new TaskCompletionSource<IInputContextClient>();
         fcitx.PendingCreation = pending;
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         pending.SetException(new InvalidOperationException("no reply"));
         session.Tick();
         Assert.True(session.Degraded);
 
-        session.ObserveFocus(chatBoxFocused: false);
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(null);
+        session.ObserveFocus(Fields.ChatBox);
         session.Tick();
         Assert.False(session.Degraded);
         Assert.Equal(["FocusIn"], Context.Calls);
@@ -516,14 +517,14 @@ public sealed class ForwardingSessionTests
     public void Degraded_by_timeouts_lifts_on_the_next_focus_gain_without_recreating_the_context()
     {
         session.Forwarding = true;
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         AskUnanswered(3);
         Assert.True(session.Degraded);
         Assert.False(session.GateActive);
         Assert.Equal(["IME Bridge: forwarding on", "IME Bridge: fcitx5 is not answering, forwarding degraded"], chat);
 
-        session.ObserveFocus(chatBoxFocused: false);
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(null);
+        session.ObserveFocus(Fields.ChatBox);
         Assert.False(session.Degraded);
         Assert.Single(fcitx.Created);
         Assert.Equal(["FocusIn", "Reset", "FocusOut", "FocusIn"], Context.Calls);
@@ -532,15 +533,15 @@ public sealed class ForwardingSessionTests
     [Fact]
     public void Bus_loss_on_top_of_timeouts_still_needs_the_context_recreated()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         AskUnanswered(3);
         fcitx.Leave();
         session.Tick();
         Assert.Single(chat);
         fcitx.Return();
         session.Tick();
-        session.ObserveFocus(chatBoxFocused: false);
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(null);
+        session.ObserveFocus(Fields.ChatBox);
         session.Tick();
         Assert.Equal(2, fcitx.Created.Count);
     }
@@ -548,7 +549,7 @@ public sealed class ForwardingSessionTests
     [Fact]
     public async Task Disposing_cancels_unfocuses_and_destroys_the_context()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         await session.DisposeAsync();
         Assert.Equal(["FocusIn", "Reset", "FocusOut", "Dispose"], Context.Calls);
     }
@@ -556,7 +557,7 @@ public sealed class ForwardingSessionTests
     [Fact]
     public async Task Disposing_after_fcitx5_left_the_bus_lets_the_context_go_without_destroying_it()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         var old = Context;
         fcitx.Leave();
         session.Tick();
@@ -571,7 +572,7 @@ public sealed class ForwardingSessionTests
     [Fact]
     public async Task Disposing_after_the_connection_died_lets_the_context_go_without_destroying_it()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         var old = Context;
         fcitx.Die("socket closed");
         session.Tick();
@@ -586,14 +587,14 @@ public sealed class ForwardingSessionTests
     [Fact]
     public void A_late_signal_from_the_replaced_context_is_ignored()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         var old = Context;
         fcitx.Leave();
         session.Tick();
-        session.ObserveFocus(chatBoxFocused: false);
+        session.ObserveFocus(null);
         fcitx.Return();
         session.Tick();
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         session.Tick();
         Assert.NotSame(old, Context);
 
@@ -608,7 +609,7 @@ public sealed class ForwardingSessionTests
     public void The_connection_dying_degrades_forwarding_with_one_chat_line_and_nothing_is_recreated()
     {
         session.Forwarding = true;
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         session.Tick();
         Context.Calls.Clear();
 
@@ -621,10 +622,10 @@ public sealed class ForwardingSessionTests
         Assert.Equal(new IndicatorGlyph(IndicatorState.Degraded, "!"), session.IndicatorGlyph);
         Assert.Equal(["IME Bridge: forwarding on", "IME Bridge: lost the connection to fcitx5, forwarding degraded"], chat);
 
-        session.ObserveFocus(chatBoxFocused: false);
+        session.ObserveFocus(null);
         fcitx.Return();
         session.Tick();
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         session.Tick();
         Assert.Empty(Context.Calls);
         Assert.Single(fcitx.Created);
@@ -656,5 +657,179 @@ public sealed class ForwardingSessionTests
         var on = await ForwardingSession.OpenAsync(fcitx, chat.Add, _ => { }, forwarding: true);
         Assert.True(on.Forwarding);
         Assert.Equal([], chat);
+    }
+
+    private (ForwardingSession Session, FakeInputContext Context, List<string> Log) OpenLogged()
+    {
+        var log = new List<string>();
+        var opened = ForwardingSession.OpenAsync(fcitx, chat.Add, log.Add, askTimeout: ShortTimeout).GetAwaiter().GetResult();
+        return (opened, fcitx.Created[^1], log);
+    }
+
+    [Fact]
+    public void Moving_straight_to_another_field_resets_the_composition_and_focuses_the_context_again()
+    {
+        session.Forwarding = true;
+        session.ObserveFocus(Fields.MarketSearch);
+        Context.Compose("か");
+        session.TakeSnapshot();
+        Assert.True(session.IsComposing);
+
+        session.ObserveFocus(Fields.MacroName);
+
+        Assert.Equal(["FocusIn", "Reset", "FocusOut", "FocusIn"], Context.Calls);
+        Assert.Equal(Fields.MacroName, session.FocusedField);
+    }
+
+    [Fact]
+    public void Two_fields_that_differ_only_in_their_enclosing_node_are_told_apart_by_a_move()
+    {
+        session.Forwarding = true;
+        session.ObserveFocus(Fields.Answer1);
+
+        session.ObserveFocus(Fields.Answer2);
+
+        Assert.Equal(["FocusIn", "Reset", "FocusOut", "FocusIn"], Context.Calls);
+    }
+
+    [Fact]
+    public void A_commit_from_the_old_field_arriving_before_fcitx5_answers_the_new_focus_is_not_taken_for_the_new_fields()
+    {
+        var (live, context, _) = OpenLogged();
+        live.ObserveFocus(Fields.MarketSearch);
+        var answer = new TaskCompletionSource();
+        context.FocusInReply = answer;
+
+        live.ObserveFocus(Fields.MacroName);
+        context.RaiseCommit("遅い");
+        answer.SetResult();
+
+        Assert.False(live.TryTakeCommit(out _));
+        context.RaiseCommit("新しい");
+        Assert.True(live.TryTakeCommit(out var commit));
+        Assert.Equal(Fields.MacroName, commit.Field);
+    }
+
+    [Fact]
+    public void A_commit_from_another_field_arriving_before_the_move_to_the_chat_box_is_answered_is_not_written_to_the_chat_box()
+    {
+        var (live, context, _) = OpenLogged();
+        live.ObserveFocus(Fields.MarketSearch);
+        context.FocusInReply = new TaskCompletionSource();
+
+        live.ObserveFocus(Fields.ChatBox);
+        context.RaiseCommit("検索語");
+
+        Assert.False(live.TryTakeCommit(out _));
+    }
+
+    [Fact]
+    public void A_late_chat_box_commit_after_a_move_to_another_field_still_goes_to_the_chat_box()
+    {
+        var (live, context, _) = OpenLogged();
+        live.ObserveFocus(Fields.ChatBox);
+        context.FocusInReply = new TaskCompletionSource();
+
+        live.ObserveFocus(Fields.MarketSearch);
+        context.RaiseCommit("こんにちは");
+
+        Assert.True(live.TryTakeCommit(out var commit));
+        Assert.Equal(Fields.ChatBox, commit.Field);
+    }
+
+    [Fact]
+    public void A_commit_still_queued_when_focus_moves_to_another_field_is_dropped_without_its_text_in_the_log()
+    {
+        var (live, context, log) = OpenLogged();
+        live.ObserveFocus(Fields.MarketSearch);
+        context.RaiseCommit("秘密の検索");
+
+        live.ObserveFocus(Fields.MacroName);
+
+        Assert.False(live.TryTakeCommit(out _));
+        Assert.Contains(log, line => line.Contains("dropped a Commit"));
+        Assert.DoesNotContain(log, line => line.Contains("秘密"));
+    }
+
+    [Fact]
+    public void A_commit_that_arrives_after_the_field_lost_focus_is_dropped()
+    {
+        var (live, context, _) = OpenLogged();
+        live.ObserveFocus(Fields.MarketSearch);
+        live.ObserveFocus(null);
+
+        context.RaiseCommit("遅い");
+
+        Assert.False(live.TryTakeCommit(out _));
+    }
+
+    [Fact]
+    public void A_commit_from_a_field_is_delivered_with_that_fields_identity_while_it_keeps_focus()
+    {
+        var (live, context, _) = OpenLogged();
+        live.ObserveFocus(Fields.MarketSearch);
+
+        context.RaiseCommit("検索");
+
+        Assert.True(live.TryTakeCommit(out var commit));
+        Assert.Equal(Fields.MarketSearch, commit.Field);
+        Assert.Equal("検索", commit.Text.Reveal());
+    }
+
+    [Fact]
+    public void A_chat_box_commit_is_still_delivered_after_the_box_lost_focus_because_the_game_lets_it_be_addressed_by_name()
+    {
+        var (live, context, _) = OpenLogged();
+        live.ObserveFocus(Fields.ChatBox);
+        live.ObserveFocus(null);
+
+        context.RaiseCommit("こんにちは");
+
+        Assert.True(live.TryTakeCommit(out var commit));
+        Assert.Equal(Fields.ChatBox, commit.Field);
+    }
+
+    [Fact]
+    public void Forwarding_is_one_switch_whatever_field_has_focus()
+    {
+        session.Forwarding = true;
+        session.ObserveFocus(Fields.MarketSearch);
+        Assert.True(session.GateActive);
+        session.ObserveFocus(Fields.ChatBox);
+        Assert.True(session.GateActive);
+    }
+
+    [Fact]
+    public void A_commit_from_a_field_left_before_fcitx5_answered_its_focus_is_not_written_to_the_chat_box_the_player_returned_to()
+    {
+        var (live, context, _) = OpenLogged();
+        live.ObserveFocus(Fields.ChatBox);
+        var searchAnswer = new TaskCompletionSource();
+        context.FocusInReply = searchAnswer;
+        live.ObserveFocus(Fields.MarketSearch);
+        var chatAnswer = new TaskCompletionSource();
+        context.FocusInReply = chatAnswer;
+        live.ObserveFocus(Fields.ChatBox);
+
+        searchAnswer.SetResult();
+        context.RaiseCommit("検索語");
+
+        Assert.False(live.TryTakeCommit(out _));
+    }
+
+    [Fact]
+    public void A_commit_from_a_field_left_before_fcitx5_answered_its_focus_is_not_written_to_the_chat_box_when_no_field_is_focused()
+    {
+        var (live, context, _) = OpenLogged();
+        live.ObserveFocus(Fields.ChatBox);
+        var searchAnswer = new TaskCompletionSource();
+        context.FocusInReply = searchAnswer;
+        live.ObserveFocus(Fields.MarketSearch);
+        live.ObserveFocus(null);
+
+        searchAnswer.SetResult();
+        context.RaiseCommit("検索語");
+
+        Assert.False(live.TryTakeCommit(out _));
     }
 }

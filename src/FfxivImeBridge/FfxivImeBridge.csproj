@@ -1,7 +1,7 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
     <Version>0.1.3</Version>
-    <Description>Type Japanese in the FFXIV chat box on Linux, using fcitx5.</Description>
+    <Description>Type Japanese in the FFXIV chat box and text fields on Linux, using fcitx5.</Description>
     <!-- Dalamud is a Windows process and the library P/Invokes only on Windows; the analyzer can't see that. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>

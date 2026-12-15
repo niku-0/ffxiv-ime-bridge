@@ -26,10 +26,13 @@ internal sealed class FakeInputContext : IInputContextClient
     public event Action<InputMethodInfo>? InputMethodChanged;
     public event Action<string>? Committed;
 
-    public void FocusIn()
+    public TaskCompletionSource? FocusInReply { get; set; }
+
+    public Task FocusIn()
     {
         Calls.Add("FocusIn");
         Order.Add("FocusIn");
+        return FocusInReply?.Task ?? Task.CompletedTask;
     }
 
     public void FocusOut() => Calls.Add("FocusOut");

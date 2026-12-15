@@ -39,24 +39,35 @@ public sealed class GameThreadDriverTests
     {
         public ForwardingSession? Session { get; set; }
         public ToggleKey ToggleKey { get; set; } = ToggleKey.Default;
-        public bool ChatBoxFocused { get; set; } = true;
-        public List<bool> ObservedFocus { get; } = new();
+        public TextFieldId? Field { get; set; } = Fields.ChatBox;
+        public bool ChatBoxFocused
+        {
+            get => Field is { IsChatBox: true };
+            set => Field = value ? Fields.ChatBox : null;
+        }
+        public List<TextFieldId?> ObservedFocus { get; } = new();
         public List<bool?> Toggles { get; } = new();
         public List<string> Written { get; } = new();
+        public List<TextFieldId> WrittenTo { get; } = new();
 
-        public FocusSnapshot ReadFocus() => new(ChatBoxFocused, ChatBoxFocused ? FocusSnapshot.ChatLogAddon : null, false, true);
+        public FocusSnapshot ReadFocus() =>
+            new(Field is not null, Field?.Addon, false, true, Field?.AddonInstance ?? 0, Field?.NodePath ?? "", ImeEnabled: Field is not null);
 
-        public void ObserveFocus(bool chatBoxFocused) => ObservedFocus.Add(chatBoxFocused);
+        public void ObserveFocus(TextFieldId? field) => ObservedFocus.Add(field);
 
         public void SetForwarding(bool? value) => Toggles.Add(value);
 
-        public void Write(UserText text) => Written.Add(text.Reveal());
+        public void Write(TextFieldId field, UserText text)
+        {
+            WrittenTo.Add(field);
+            Written.Add(text.Reveal());
+        }
     }
 
     private void Activate()
     {
         host.Session!.Forwarding = true;
-        host.Session.ObserveFocus(chatBoxFocused: true);
+        host.Session.ObserveFocus(Fields.ChatBox);
     }
 
     [Fact]
@@ -107,6 +118,7 @@ public sealed class GameThreadDriverTests
     [Fact]
     public void The_tick_feeds_focus_to_the_host_and_session_and_writes_a_commit_that_arrived_out_of_band()
     {
+        Activate();
         host.ChatBoxFocused = false;
         Fcitx.RaiseCommit("あ");
 
@@ -114,8 +126,8 @@ public sealed class GameThreadDriverTests
         host.ChatBoxFocused = true;
         driver.Tick();
 
-        Assert.Equal([false, true], host.ObservedFocus);
-        Assert.True(host.Session!.ChatBoxFocused);
+        Assert.Equal([null, Fields.ChatBox], host.ObservedFocus);
+        Assert.Equal(Fields.ChatBox, host.Session!.FocusedField);
         Assert.Equal(["あ"], host.Written);
     }
 
@@ -126,7 +138,7 @@ public sealed class GameThreadDriverTests
 
         driver.Tick();
 
-        Assert.Equal([true], host.ObservedFocus);
+        Assert.Equal([Fields.ChatBox], host.ObservedFocus);
         Assert.Empty(host.Written);
     }
 
@@ -181,7 +193,115 @@ public sealed class GameThreadDriverTests
         host.Session!.TakeSnapshot();
         Assert.False(driver.FrameComposition!.Preedit.IsEmpty);
 
-        host.Session.ObserveFocus(chatBoxFocused: false);
+        host.Session.ObserveFocus(null);
         Assert.Null(driver.FrameComposition);
+    }
+
+    [Fact]
+    public void A_commit_is_written_to_the_field_it_was_composed_in()
+    {
+        host.Field = Fields.MarketSearch;
+        driver.Tick();
+        Fcitx.RaiseCommit("検索");
+
+        driver.Tick();
+
+        Assert.Equal([Fields.MarketSearch], host.WrittenTo);
+        Assert.Equal(["検索"], host.Written);
+    }
+
+    [Fact]
+    public void Moving_to_another_field_mid_composition_never_writes_the_commit_into_the_new_field()
+    {
+        host.Session!.Forwarding = true;
+        host.Field = Fields.MarketSearch;
+        driver.Tick();
+        Fcitx.Compose("か");
+        Fcitx.RaiseCommit("かき");
+
+        host.Field = Fields.MacroName;
+        driver.Tick();
+
+        Assert.Empty(host.Written);
+        Assert.Equal(Fields.MacroName, host.Session.FocusedField);
+        Assert.Contains("Reset", Fcitx.Calls);
+    }
+
+    [Fact]
+    public void A_commit_that_arrives_after_the_move_is_dropped_too()
+    {
+        host.Field = Fields.MarketSearch;
+        driver.Tick();
+        host.Field = null;
+        driver.Tick();
+
+        Fcitx.RaiseCommit("遅い");
+        driver.Tick();
+
+        Assert.Empty(host.Written);
+    }
+
+    [Fact]
+    public void Keys_in_another_text_field_reach_the_gate_with_that_field()
+    {
+        host.Session!.Forwarding = true;
+        host.Field = Fields.MarketSearch;
+        Fcitx.Handled = true;
+
+        var (decision, focus) = driver.OnKey(Down(0x4A, ScJ));
+
+        Assert.Equal((GateVerdict.Swallow, KeyboardRule.Provisional), (decision.Verdict, decision.Rule));
+        Assert.Equal(Fields.MarketSearch, focus.Field);
+        Assert.Equal(Fields.MarketSearch, host.Session.FocusedField);
+    }
+
+    [Fact]
+    public void A_field_with_the_ime_flag_on_takes_keys_composes_and_receives_its_commit()
+    {
+        host.Session!.Forwarding = true;
+        host.Field = Fields.MarketSearch;
+        Fcitx.Handled = true;
+
+        driver.OnKey(Down(0x4A, ScJ));
+        var (typed, _) = driver.OnKey(Char('j', ScJ));
+        Fcitx.Compose("じ");
+        Fcitx.RaiseCommit("じ");
+        driver.Tick();
+
+        Assert.Equal((GateVerdict.Swallow, KeyboardRule.Answered), (typed.Verdict, typed.Rule));
+        Assert.Single(Fcitx.Asked);
+        Assert.Equal([Fields.MarketSearch], host.WrittenTo);
+        Assert.Equal(["じ"], host.Written);
+    }
+
+    [Fact]
+    public void A_commit_arriving_while_another_field_is_focused_is_not_written_to_it()
+    {
+        host.Field = Fields.MarketSearch;
+        driver.Tick();
+        var pending = new TaskCompletionSource();
+        Fcitx.FocusInReply = pending;
+
+        host.Field = Fields.MacroName;
+        driver.Tick();
+        Fcitx.RaiseCommit("検索語");
+        driver.Tick();
+
+        Assert.Empty(host.Written);
+    }
+
+    [Fact]
+    public void A_commit_from_another_field_arriving_while_the_chat_box_is_focused_is_not_written_to_it()
+    {
+        host.Field = Fields.MarketSearch;
+        driver.Tick();
+        Fcitx.FocusInReply = new TaskCompletionSource();
+
+        host.Field = Fields.ChatBox;
+        driver.Tick();
+        Fcitx.RaiseCommit("検索語");
+        driver.Tick();
+
+        Assert.Empty(host.Written);
     }
 }

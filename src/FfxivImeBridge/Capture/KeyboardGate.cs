@@ -29,14 +29,14 @@ internal sealed class KeyboardGate
 
     private static ForwardingSession? Acting(ForwardingSession? session) => session is { GateActive: true } ? session : null;
 
-    public GateDecision.Keyboard Decide(ForwardingSession? session, ToggleKey toggleKey, KeyMessage message, bool chatBoxFocused)
+    public GateDecision.Keyboard Decide(ForwardingSession? session, ToggleKey toggleKey, KeyMessage message, TextFieldId? field)
     {
         var modifiers = keyState.Read();
         return message.Match(
             notKeyboard: _ => new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.NotKeyboard),
-            keyDown: down => DecidePress(session, toggleKey, down, modifiers, chatBoxFocused),
+            keyDown: down => DecidePress(session, toggleKey, down, modifiers, field),
             keyUp: up => DecideRelease(up, modifiers),
-            character: character => DecideChar(session, character, modifiers),
+            character: character => DecideChar(session, character, modifiers, field),
             surrogateHalf: _ => DecideSurrogateHalf(),
             deadChar: _ => DecideDeadChar()
         );
@@ -47,7 +47,7 @@ internal sealed class KeyboardGate
         ToggleKey toggleKey,
         KeyMessage.Key.Down message,
         Modifiers modifiers,
-        bool chatBoxFocused
+        TextFieldId? field
     )
     {
         var vk = message.VirtualKey;
@@ -67,19 +67,19 @@ internal sealed class KeyboardGate
         if (held.IsToggled && message.IsRepeat)
             return new GateDecision.Keyboard.Unasked(GateVerdict.Swallow, KeyboardRule.FollowsPress, keyClass);
 
-        if (chatBoxFocused && toggleKey.Matches(modifiers.For(message), message.Set1ScanCode))
+        if (field is not null && toggleKey.Matches(modifiers.For(message), message.Set1ScanCode))
         {
             presses[vk.Value] = new Press.Toggled();
             return new GateDecision.Keyboard.Unasked(GateVerdict.Swallow, KeyboardRule.Toggle, keyClass);
         }
 
-        if (!chatBoxFocused || Acting(acting) is not { } session)
+        if (field is null || Acting(acting) is not { } session)
         {
             presses[vk.Value] = new Press.Untouched();
             return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive, keyClass);
         }
 
-        if (vk.Value is VirtualKey.Code.Return or VirtualKey.Code.Escape)
+        if (field.IsChatBox && vk.Value is VirtualKey.Code.Return or VirtualKey.Code.Escape)
             bypass = false;
 
         switch (keyClass)
@@ -121,7 +121,7 @@ internal sealed class KeyboardGate
         return new GateDecision.Keyboard.Unasked(press.Verdict, Following(press), KeyTranslation.Classify(message, modifiers));
     }
 
-    private GateDecision.Keyboard DecideChar(ForwardingSession? acting, KeyMessage.Char message, Modifiers modifiers)
+    private GateDecision.Keyboard DecideChar(ForwardingSession? acting, KeyMessage.Char message, Modifiers modifiers, TextFieldId? field)
     {
         if (charsBelongTo is not { } vk)
             return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive);
@@ -136,7 +136,7 @@ internal sealed class KeyboardGate
             return new GateDecision.Keyboard.Unasked(GateVerdict.Swallow, KeyboardRule.FollowsPress, KeyClass.Printing);
         }
 
-        if (Bypasses(message, session))
+        if (field is { IsChatBox: true } && Bypasses(message, session))
         {
             presses[vk.Value] = new Press.Decided(GateVerdict.Pass);
             return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Bypass, KeyClass.Printing);

@@ -44,10 +44,11 @@ public sealed class KeyboardGateTests
     private void Activate()
     {
         session.Forwarding = true;
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
     }
 
-    private GateDecision.Keyboard Decide(KeyMessage message, bool chatBoxFocused) => gate.Decide(current, toggleKey, message, chatBoxFocused);
+    private GateDecision.Keyboard Decide(KeyMessage message, bool chatBoxFocused) =>
+        gate.Decide(current, toggleKey, message, chatBoxFocused ? Fields.ChatBox : null);
 
     private GateVerdict Verdict(KeyMessage message, bool chatBoxFocused = true) => Decide(message, chatBoxFocused).Verdict;
 
@@ -232,10 +233,10 @@ public sealed class KeyboardGateTests
         var gateAlone = new KeyboardGate(keyState, () => false);
         keyState.Modifiers = new Modifiers { Alt = true };
 
-        var alone = gateAlone.Decide(null, ToggleKey.Default, SysDown(VkOem5, ScSection), chatBoxFocused: true);
+        var alone = gateAlone.Decide(null, ToggleKey.Default, SysDown(VkOem5, ScSection), Fields.ChatBox);
         Assert.Equal((GateVerdict.Swallow, KeyboardRule.Toggle), (alone.Verdict, alone.Rule));
-        Assert.Equal(GateVerdict.Swallow, gateAlone.Decide(null, ToggleKey.Default, SysChar('§', ScSection), chatBoxFocused: true).Verdict);
-        Assert.Equal(GateVerdict.Swallow, gateAlone.Decide(null, ToggleKey.Default, SysUp(VkOem5, ScSection), chatBoxFocused: true).Verdict);
+        Assert.Equal(GateVerdict.Swallow, gateAlone.Decide(null, ToggleKey.Default, SysChar('§', ScSection), Fields.ChatBox).Verdict);
+        Assert.Equal(GateVerdict.Swallow, gateAlone.Decide(null, ToggleKey.Default, SysUp(VkOem5, ScSection), Fields.ChatBox).Verdict);
 
         Activate();
         Fcitx.Handled = false;
@@ -666,7 +667,7 @@ public sealed class KeyboardGateTests
     [Fact]
     public void Passes_everything_while_forwarding_is_off()
     {
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
 
         Assert.Equal(GateVerdict.Pass, Verdict(Down(VkK, ScK)));
         Assert.Equal(GateVerdict.Pass, Verdict(Char('k', ScK)));
@@ -679,7 +680,7 @@ public sealed class KeyboardGateTests
     public void Passes_everything_when_the_chat_box_is_not_focused()
     {
         Activate();
-        session.ObserveFocus(chatBoxFocused: false);
+        session.ObserveFocus(null);
 
         Assert.Equal(GateVerdict.Pass, Verdict(Down(VkK, ScK), chatBoxFocused: false));
         Assert.Equal(GateVerdict.Pass, Verdict(Char('k', ScK), chatBoxFocused: false));
@@ -812,7 +813,7 @@ public sealed class KeyboardGateTests
 
         var next = Open();
         next.Forwarding = true;
-        next.ObserveFocus(chatBoxFocused: true);
+        next.ObserveFocus(Fields.ChatBox);
         current = next;
         Assert.Equal(GateVerdict.Swallow, Verdict(Up(VkK, ScK)));
 
@@ -829,5 +830,76 @@ public sealed class KeyboardGateTests
         Assert.Equal(GateVerdict.Pass, Verdict(Char('k', ScK)));
         keyState.Modifiers = new Modifiers { Alt = true };
         Assert.Equal(KeyboardRule.Toggle, Rule(SysDown(VkOem5, ScSection)));
+    }
+
+    private GateDecision.Keyboard TypeIn(TextFieldId? field, char c, int vk, int sc)
+    {
+        gate.Decide(current, toggleKey, Down(vk, sc), field);
+        var decision = gate.Decide(current, toggleKey, Char(c, sc), field);
+        gate.Decide(current, toggleKey, Up(vk, sc), field);
+        return decision;
+    }
+
+    [Fact]
+    public void A_key_in_another_text_field_is_asked_and_swallowed_like_in_the_chat_box()
+    {
+        Activate();
+        Fcitx.Handled = true;
+
+        var decision = TypeIn(Fields.MarketSearch, 'k', VkK, ScK);
+
+        Assert.Equal((GateVerdict.Swallow, KeyboardRule.Answered), (decision.Verdict, decision.Rule));
+        Assert.Single(Fcitx.Asked);
+    }
+
+    [Fact]
+    public void A_slash_into_an_empty_field_that_is_not_the_chat_box_goes_to_fcitx5_instead_of_bypassing()
+    {
+        Activate();
+        Fcitx.Handled = true;
+        chatBoxEmpty = true;
+
+        var slash = TypeIn(Fields.MarketSearch, '/', VkOem2, ScSlash);
+
+        Assert.Equal((GateVerdict.Swallow, KeyboardRule.Answered), (slash.Verdict, slash.Rule));
+        Assert.Single(Fcitx.Asked);
+    }
+
+    [Fact]
+    public void A_slash_command_half_typed_in_the_chat_box_survives_typing_in_another_field()
+    {
+        Activate();
+        Fcitx.Handled = true;
+        chatBoxEmpty = true;
+        Assert.Equal(KeyboardRule.Bypass, TypeIn(Fields.ChatBox, '/', VkOem2, ScSlash).Rule);
+        chatBoxEmpty = false;
+
+        var elsewhere = TypeIn(Fields.MarketSearch, 'e', 0x45, 0x12);
+        var back = TypeIn(Fields.ChatBox, 'c', 0x43, 0x2E);
+
+        Assert.Equal(KeyboardRule.Answered, elsewhere.Rule);
+        Assert.Equal(KeyboardRule.Bypass, back.Rule);
+    }
+
+    [Fact]
+    public void With_no_text_field_focused_every_key_passes_untouched()
+    {
+        Activate();
+        Fcitx.Handled = true;
+
+        var decision = TypeIn(null, 'k', VkK, ScK);
+
+        Assert.Equal((GateVerdict.Pass, KeyboardRule.Inactive), (decision.Verdict, decision.Rule));
+        Assert.Empty(Fcitx.Asked);
+    }
+
+    [Fact]
+    public void The_toggle_key_acts_in_any_text_field()
+    {
+        keyState.Modifiers = new Modifiers { Alt = true };
+
+        var decision = gate.Decide(current, toggleKey, SysDown(VkOem5, ScSection), Fields.MacroName);
+
+        Assert.Equal(KeyboardRule.Toggle, decision.Rule);
     }
 }
