@@ -291,7 +291,7 @@ public sealed class MultiLineSpliceTests
     {
         var text = "ab\u0002c\u0003\r" + new string('a', 180);
 
-        var plan = Splice.Plan(Utf8(text), cursorIndex: 3, "x", Macro, cursorByte: 6);
+        var plan = Splice.Plan(Utf8(text), cursorIndex: 3, "x", Macro, cursorByte: 5);
 
         Assert.IsAssignableFrom<SplicePlan.Placed>(plan);
     }
