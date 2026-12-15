@@ -206,6 +206,8 @@ public sealed class MultiLineSpliceTests
 {
     private static readonly ChatBoxLimits Macro = new(MaxChars: 0, MaxBytes: 180, MaxLines: 15, MultiLine: true);
 
+    private const string Phrase = "\u0002\u002E\u0003\u0032\u0041\u0003";
+
     private static byte[] Utf8(string s) => Encoding.UTF8.GetBytes(s);
 
     private static string Text(SplicePlan plan) => Encoding.UTF8.GetString(Assert.IsAssignableFrom<SplicePlan.Placed>(plan).Text);
@@ -269,9 +271,9 @@ public sealed class MultiLineSpliceTests
     [Fact]
     public void A_phrase_on_the_cursor_line_counts_its_bytes_in_that_lines_limit()
     {
-        var line = "\u0002ab\u0003" + new string('a', 175);
+        var line = Phrase + new string('a', 173);
 
-        var plan = Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8(line), cursorIndex: 177, "bc", Macro, cursorByte: line.Length));
+        var plan = Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8(line), cursorIndex: 177, "bc", Macro, cursorByte: Utf8(line).Length));
 
         Assert.Equal(1, plan.BytesOver);
     }
@@ -279,9 +281,9 @@ public sealed class MultiLineSpliceTests
     [Fact]
     public void A_phrase_on_an_earlier_line_does_not_count_the_bytes_of_the_cursor_line_it_is_not_on()
     {
-        var text = "\u0002" + new string('a', 170) + "\u0003\rb";
+        var text = Phrase + new string('a', 170) + "\rb";
 
-        var plan = Splice.Plan(Utf8(text), cursorIndex: 3, "いう", Macro, cursorByte: text.Length);
+        var plan = Splice.Plan(Utf8(text), cursorIndex: 3, "いう", Macro, cursorByte: Utf8(text).Length);
 
         Assert.IsAssignableFrom<SplicePlan.Placed>(plan);
     }
@@ -289,9 +291,9 @@ public sealed class MultiLineSpliceTests
     [Fact]
     public void A_commit_in_a_text_with_a_phrase_is_checked_at_the_modules_cursor_not_at_the_end_of_the_text()
     {
-        var text = "ab\u0002c\u0003\r" + new string('a', 180);
+        var text = "ab" + Phrase + "\r" + new string('a', 180);
 
-        var plan = Splice.Plan(Utf8(text), cursorIndex: 3, "x", Macro, cursorByte: 5);
+        var plan = Splice.Plan(Utf8(text), cursorIndex: 3, "x", Macro, cursorByte: 8);
 
         Assert.IsAssignableFrom<SplicePlan.Placed>(plan);
     }
@@ -300,10 +302,10 @@ public sealed class MultiLineSpliceTests
     public void A_break_byte_inside_a_phrase_is_not_a_line_in_the_line_limit()
     {
         var limits = Macro with { MaxLines = 2 };
-        var text = "a\u0002x\ry\u0003\rb";
+        var text = "a\u0002\u002E\u0003\u0032\r\u0003\rb";
 
-        Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8(text), cursorIndex: 5, "\r", limits, cursorByte: text.Length));
-        Assert.IsAssignableFrom<SplicePlan.Placed>(Splice.Plan(Utf8("a\u0002x\ry\u0003"), cursorIndex: 3, "\r", limits, cursorByte: 6));
+        Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8(text), cursorIndex: 5, "\r", limits, cursorByte: Utf8(text).Length));
+        Assert.IsAssignableFrom<SplicePlan.Placed>(Splice.Plan(Utf8("a\u0002\u002E\u0003\u0032\r\u0003"), cursorIndex: 3, "\r", limits, cursorByte: 7));
     }
 
     [Fact]
@@ -422,7 +424,7 @@ public sealed class TextLinesTests
     [Fact]
     public void The_cursor_in_a_text_with_a_phrase_is_placed_by_its_byte_offset_and_a_break_inside_the_phrase_is_no_line()
     {
-        var text = Utf8("a\u0002x\ry\u0003\rbc");
+        var text = Utf8("a\u0002\u002E\u0003\u0032\r\u0003\rbc");
 
         var at = TextLines.Locate(text, new CodePointIndex(4), new ByteOffset(text.Length - 1));
 

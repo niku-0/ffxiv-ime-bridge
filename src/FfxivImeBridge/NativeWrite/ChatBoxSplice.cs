@@ -199,7 +199,7 @@ internal static class ChatBoxSplice
     }
 
     /// <summary>
-    /// The game subtracts the line before and the line after the cursor from each inserted line's limit: one byte less on an inserted line that another follows, and on the last inserted line when more lines follow it.
+    /// The game subtracts the neighbouring lines from the inserted lines' limit: one byte less on an inserted line that another follows when text follows the cursor, and on the last inserted line when more lines follow it.
     /// </summary>
     private static int LineBytesOver(ReadOnlySpan<byte> spliced, int insertStart, int insertEnd, int maxBytes)
     {
