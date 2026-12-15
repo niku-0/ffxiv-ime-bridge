@@ -3,7 +3,7 @@
     "Author": "niku-0",
     "Name": "FFXIV IME Bridge",
     "InternalName": "FfxivImeBridge",
-    "AssemblyVersion": "0.1.2.0",
+    "AssemblyVersion": "0.1.3.0",
     "Description": "Lets you type Japanese in the FFXIV chat box on Linux. Instead of going through Wine's IME support, the plugin talks to fcitx5 directly and shows what you are composing, candidate list included, right in the chat box.\n\nRequires fcitx5 with a Japanese input method such as Mozc. On Windows the plugin does nothing.\n\nType /imebridge to open the settings.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/niku-0/ffxiv-ime-bridge",
@@ -24,9 +24,9 @@
     ],
     "IconUrl": "https://raw.githubusercontent.com/niku-0/ffxiv-ime-bridge/main/src/FfxivImeBridge/images/icon.png",
     "Punchline": "Type Japanese in the chat box on Linux, using fcitx5.",
-    "Changelog": "- The Indicator, Preedit and Candidates show while you type in the Chat Box during cutscenes and gpose. Before, only the finished text appeared after Enter.",
+    "Changelog": "- Text you type into a Chat Box holding an auto-translate entry stays in the box. Before, the committed text came out partial and vanished on the next arrow key, and Enter sent only the entry.\n- The cursor is drawn after the text you type into a Chat Box holding an auto-translate entry.",
     "AcceptsFeedback": false,
-    "DownloadLinkInstall": "https://github.com/niku-0/ffxiv-ime-bridge/releases/download/v0.1.2/FfxivImeBridge.zip",
-    "DownloadLinkUpdate": "https://github.com/niku-0/ffxiv-ime-bridge/releases/download/v0.1.2/FfxivImeBridge.zip"
+    "DownloadLinkInstall": "https://github.com/niku-0/ffxiv-ime-bridge/releases/download/v0.1.3/FfxivImeBridge.zip",
+    "DownloadLinkUpdate": "https://github.com/niku-0/ffxiv-ime-bridge/releases/download/v0.1.3/FfxivImeBridge.zip"
   }
 ]
