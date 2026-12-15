@@ -3,22 +3,28 @@ using FfxivImeBridge.Session;
 
 namespace FfxivImeBridge.Capture;
 
+/// <param name="AtStart">A slash typed here is a game command: an empty Chat Box, or the start of a macro line.</param>
+/// <param name="Line">The line the Cursor is on, so that a command word ends when the Cursor moves to another.</param>
+internal readonly record struct CommandPlace(bool AtStart, int Line);
+
 internal sealed class KeyboardGate
 {
     /// <summary>PC set-1 scancode of the key left of 1, whatever the layout prints on it.</summary>
     public const int DefaultToggleScanCode = 0x29;
 
     private readonly IKeyStateReader keyState;
-    private readonly Func<TextFieldId, bool> startsCommand;
+    private readonly Func<TextFieldId, CommandPlace> commandPlace;
+    private TextFieldId? bypassField;
+    private int bypassLine;
     private readonly Press[] presses = Enumerable.Repeat(Press.Idle, 256).ToArray();
     private VirtualKey? charsBelongTo;
     private bool bypass;
     private Action<ToggleKey?>? capture;
 
-    public KeyboardGate(IKeyStateReader keyState, Func<TextFieldId, bool> startsCommand)
+    public KeyboardGate(IKeyStateReader keyState, Func<TextFieldId, CommandPlace> commandPlace)
     {
         this.keyState = keyState;
-        this.startsCommand = startsCommand;
+        this.commandPlace = commandPlace;
     }
 
     public bool Capturing => capture is not null;
@@ -172,14 +178,14 @@ internal sealed class KeyboardGate
 
     private bool Bypasses(KeyMessage.Char character, ForwardingSession session, TextFieldId field)
     {
-        var empty = startsCommand(field);
-        if (bypass && empty)
+        var place = commandPlace(field);
+        if (bypass && (place.AtStart || field != bypassField || place.Line != bypassLine))
             bypass = false;
         if (!bypass)
         {
-            if (character.CodePoint != '/' || !empty || session.IsComposing)
+            if (character.CodePoint != '/' || !place.AtStart || session.IsComposing)
                 return false;
-            bypass = true;
+            (bypass, bypassField, bypassLine) = (true, field, place.Line);
             return true;
         }
         if (character.CodePoint == ' ')

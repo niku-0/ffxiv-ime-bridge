@@ -3,12 +3,14 @@ using System.Numerics;
 
 namespace FfxivImeBridge.Rendering;
 
-/// <param name="TextTop">Top of the text line the Cursor is on; in a multi-line field that is the Cursor's own line, not the first.</param>
 internal readonly record struct CursorAnchor(float X, float Y, float TextTop)
 {
-    public static CursorAnchor OfCursorNode(float x, float y, float textNodeTop, bool multiLine) => new(x, y, multiLine ? y : textNodeTop);
+    /// <summary>
+    /// The cursor marker sits about 2 px above the text it marks (measured in the Chat Box), so a multi-line field's text line is the whole number of line pitches below the text node that is nearest the marker.
+    /// </summary>
+    public static CursorAnchor OfCursorNode(float x, float y, float textNodeTop, bool multiLine, float linePitch) =>
+        new(x, y, multiLine && linePitch > 0 ? textNodeTop + MathF.Round((y - textNodeTop) / linePitch) * linePitch : textNodeTop);
 
-    /// <summary>Without a cursor node: the line is counted in breaks and each row is one line pitch below the last.</summary>
     public static CursorAnchor OfMeasuredText(float nodeX, float nodeTop, float widthInLine, int line, float linePitch) =>
         new(nodeX + widthInLine, nodeTop + line * linePitch, nodeTop + line * linePitch);
 

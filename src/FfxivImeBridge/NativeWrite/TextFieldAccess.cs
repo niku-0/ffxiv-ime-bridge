@@ -27,20 +27,17 @@ internal static unsafe class TextFieldAccess
         return addon == null ? null : addon->TextInput;
     }
 
-    /// <summary>
-    /// Where a leading slash is a game command: an empty Chat Box, or the start of a line of the macro text.
-    /// </summary>
-    public static bool StartsCommand(IGameGui gui, TextFieldId field)
+    public static CommandPlace CommandPlaceOf(IGameGui gui, TextFieldId field)
     {
         if (field.IsChatBox)
         {
             var chat = FindChatBox(gui);
-            return chat != null && chat->RawString.AsSpan().IsEmpty;
+            return new CommandPlace(chat != null && chat->RawString.AsSpan().IsEmpty, 0);
         }
-        if (!field.IsMacroText)
-            return false;
-        var input = TextFieldFocus.Resolve(field);
-        return input != null && TextLines.CursorAtLineStart(input->RawString.AsSpan(), CursorIndexOf(input));
+        var input = field.IsMacroText ? TextFieldFocus.Resolve(field) : null;
+        if (input == null || TextLines.Locate(input->RawString.AsSpan(), CursorIndexOf(input)) is not { } at)
+            return new CommandPlace(false, -1);
+        return new CommandPlace(at.LineStart == at.Cursor, at.Line);
     }
 
     public static ScreenBox? TextNodeBox(IGameGui gui, TextFieldId field)
@@ -94,13 +91,15 @@ internal static unsafe class TextFieldAccess
         var text = input->AtkTextNode;
         var cursorNode = input->CursorContainer;
         var multiLine = input->ComponentTextData.Flags2.HasFlag(TextInputFlags2.MultiLine);
+        var pitch = text == null ? 0f : (text->FontSize + text->LineSpacing) * AccumulatedScaleY(&text->AtkResNode);
         if (cursorNode != null)
         {
             return Rendering.CursorAnchor.OfCursorNode(
                 cursorNode->ScreenX,
                 cursorNode->ScreenY,
                 text == null ? cursorNode->ScreenY : text->AtkResNode.ScreenY,
-                multiLine
+                multiLine,
+                pitch
             );
         }
 
@@ -111,7 +110,6 @@ internal static unsafe class TextFieldAccess
         var at = TextLines.Locate(raw, CursorIndexOf(input));
         var lineStart = at?.LineStart.Value ?? 0;
         var cursor = at?.Cursor.Value ?? raw.Length;
-        var pitch = (text->FontSize + text->LineSpacing) * AccumulatedScaleY(node);
         return Rendering.CursorAnchor.OfMeasuredText(node->ScreenX, node->ScreenY, MeasureWidth(text, raw[lineStart..cursor]), at?.Line ?? 0, pitch);
     }
 
@@ -142,7 +140,8 @@ internal static unsafe class TextFieldAccess
                 data.MaxByte,
                 input->GetInputMaxLength(),
                 data.MaxLine,
-                data.Flags2.HasFlag(TextInputFlags2.MultiLine)
+                data.Flags2.HasFlag(TextInputFlags2.MultiLine),
+                IntValue(input->HandlerValues.MaxLine)
             )
         );
     }

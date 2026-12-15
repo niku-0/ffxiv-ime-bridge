@@ -204,7 +204,7 @@ public sealed class CursorIndexTests
 
 public sealed class MultiLineSpliceTests
 {
-    private static readonly ChatBoxLimits Macro = new(MaxChars: 180, MaxBytes: 0, MaxLines: 3, MultiLine: true);
+    private static readonly ChatBoxLimits Macro = new(MaxChars: 0, MaxBytes: 180, MaxLines: 15, MultiLine: true);
 
     private static byte[] Utf8(string s) => Encoding.UTF8.GetBytes(s);
 
@@ -213,53 +213,104 @@ public sealed class MultiLineSpliceTests
     [Fact]
     public void A_commit_on_a_later_line_leaves_the_breaks_before_and_after_it_alone()
     {
-        var plan = Splice.Plan(Utf8("one\ntwo\nthree"), cursorIndex: 6, "こんにちは", Macro);
+        var plan = Splice.Plan(Utf8("one\rtwo\rthree"), cursorIndex: 6, "こんにちは", Macro);
 
-        Assert.Equal("one\ntwこんにちはo\nthree", Text(plan));
+        Assert.Equal("one\rtwこんにちはo\rthree", Text(plan));
         Assert.Equal(11, Assert.IsAssignableFrom<SplicePlan.Placed>(plan).CursorIndexAfter.Value);
     }
 
     [Fact]
     public void A_commit_at_the_end_of_a_line_and_at_the_start_of_the_next_keeps_the_break_between()
     {
-        var endOfFirst = Splice.Plan(Utf8("ab\ncd"), cursorIndex: 2, "X", Macro);
-        var startOfSecond = Splice.Plan(Utf8("ab\ncd"), cursorIndex: 3, "X", Macro);
+        var endOfFirst = Splice.Plan(Utf8("ab\rcd"), cursorIndex: 2, "X", Macro);
+        var startOfSecond = Splice.Plan(Utf8("ab\rcd"), cursorIndex: 3, "X", Macro);
 
-        Assert.Equal("abX\ncd", Text(endOfFirst));
-        Assert.Equal("ab\nXcd", Text(startOfSecond));
+        Assert.Equal("abX\rcd", Text(endOfFirst));
+        Assert.Equal("ab\rXcd", Text(startOfSecond));
+    }
+
+    [Fact]
+    public void A_macro_of_many_lines_totalling_over_the_byte_limit_still_takes_a_commit_because_the_limit_is_per_line()
+    {
+        var lines = string.Join("\r", Enumerable.Repeat(new string('あ', 30), 5));
+
+        var plan = Splice.Plan(Utf8(lines), cursorIndex: 0, "い", Macro with { MaxBytes = 94 });
+
+        Assert.StartsWith("い" + new string('あ', 30), Text(plan));
+    }
+
+    [Fact]
+    public void A_commit_that_pushes_its_line_past_the_byte_limit_is_refused_whole_and_says_per_line()
+    {
+        var plan = Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8(new string('あ', 60)), cursorIndex: 60, "い", Macro));
+
+        Assert.Equal(3, plan.BytesOver);
+        Assert.Equal("3 bytes (about 1 character) over the limit of 180 bytes a line", Overflow.Describe(plan, Macro));
+    }
+
+    [Fact]
+    public void The_last_inserted_line_may_be_one_byte_shorter_when_more_lines_follow_it()
+    {
+        var full = new string('a', 179);
+
+        Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8(full + "\rnext"), cursorIndex: 179, "b", Macro));
+        Assert.IsAssignableFrom<SplicePlan.Placed>(Splice.Plan(Utf8(full), cursorIndex: 179, "b", Macro));
     }
 
     [Fact]
     public void A_commit_into_a_text_already_at_the_line_limit_is_kept_when_it_adds_no_line()
     {
-        var plan = Splice.Plan(Utf8("a\nb\nc"), cursorIndex: 5, "あ", Macro);
+        var limits = Macro with { MaxLines = 3 };
 
-        Assert.Equal("a\nb\ncあ", Text(plan));
+        var plan = Splice.Plan(Utf8("a\rb\rc"), cursorIndex: 5, "あ", limits);
+
+        Assert.Equal("a\rb\rcあ", Text(plan));
     }
 
     [Fact]
     public void A_commit_that_adds_a_line_past_the_limit_is_refused_whole_and_names_the_lines_over()
     {
-        var plan = Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8("a\nb\nc"), cursorIndex: 5, "あ\nい\nう", Macro));
+        var limits = Macro with { MaxLines = 3 };
+
+        var plan = Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8("a\rb\rc"), cursorIndex: 5, "あ\nい\nう", limits));
 
         Assert.Equal(2, plan.LinesOver);
-        Assert.Equal(0, plan.CharsOver);
-        Assert.Equal("2 lines over the limit of 3 lines", Overflow.Describe(plan, Macro));
+        Assert.Equal("2 lines over the limit of 3 lines", Overflow.Describe(plan, limits));
     }
 
     [Fact]
-    public void A_commit_with_line_breaks_inside_the_limit_keeps_them()
+    public void A_committed_line_break_is_written_as_the_games_carriage_return()
     {
-        var plan = Splice.Plan(Utf8("a"), cursorIndex: 1, "あ\r\nい\rう", Macro);
+        var plan = Splice.Plan(Utf8("a"), cursorIndex: 1, "あ\r\nい\nう", Macro);
 
-        Assert.Equal("aあ\nい\nう", Text(plan));
+        Assert.Equal("aあ\rい\rう", Text(plan));
+    }
+
+    [Fact]
+    public void Existing_line_feeds_count_as_lines_and_a_crlf_pair_as_one()
+    {
+        var limits = Macro with { MaxLines = 3 };
+
+        Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8("a\nb\r\nc"), cursorIndex: 6, "\r", limits));
+        Assert.IsAssignableFrom<SplicePlan.Placed>(Splice.Plan(Utf8("a\r\nb"), cursorIndex: 4, "\r", limits));
+    }
+
+    [Fact]
+    public void A_multi_line_field_without_a_line_limit_keeps_only_text_and_checks_bytes_over_the_whole_text()
+    {
+        var noLines = new ChatBoxLimits(MaxChars: 0, MaxBytes: 6, MaxLines: 0, MultiLine: true);
+
+        var plan = Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8("ab"), cursorIndex: 2, "あ\nい", noLines));
+
+        Assert.Equal(2, plan.BytesOver);
+        Assert.Equal("abあい", Text(Splice.Plan(Utf8("ab"), cursorIndex: 2, "あ\nい", noLines with { MaxBytes = 0 })));
     }
 
     [Fact]
     public void Lines_and_characters_over_are_both_stated()
     {
-        var limits = Macro with { MaxChars = 5 };
-        var plan = Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8("a\nb\nc"), cursorIndex: 5, "\nあ\nい", limits));
+        var limits = new ChatBoxLimits(MaxChars: 5, MaxBytes: 0, MaxLines: 3, MultiLine: true);
+        var plan = Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8("a\rb\rc"), cursorIndex: 5, "\rあ\rい", limits));
 
         Assert.Equal("4 characters over the limit of 5 characters, 2 lines over the limit of 3 lines", Overflow.Describe(plan, limits));
     }
@@ -275,28 +326,35 @@ public sealed class MultiLineSpliceTests
     }
 
     [Fact]
-    public void The_line_limit_is_read_only_for_a_multi_line_field()
+    public void Limits_come_from_the_handler_before_the_layout_and_a_multi_line_field_with_lines_has_no_stand_in_character_limit()
     {
-        Assert.Equal(new ChatBoxLimits(180, 0, MaxLines: 15, MultiLine: true), ChatBoxLimits.Of(null, null, 180, 0, 0, maxLine: 15, multiLine: true));
-        Assert.Equal(new ChatBoxLimits(30, 0), ChatBoxLimits.Of(null, null, 30, 0, 0, maxLine: 1, multiLine: false));
+        Assert.Equal(new ChatBoxLimits(0, 180, 15, true), ChatBoxLimits.Of(null, null, 0, 180, inputMaxLength: 180, maxLine: 15, multiLine: true));
+        Assert.Equal(new ChatBoxLimits(0, 180, 4, true), ChatBoxLimits.Of(null, null, 0, 180, 180, maxLine: 15, multiLine: true, handlerMaxLine: 4));
+        Assert.Equal(new ChatBoxLimits(0, 180, 4, true), ChatBoxLimits.Of(null, null, 0, 180, 180, maxLine: 0, multiLine: true, handlerMaxLine: 4));
+        Assert.Equal(new ChatBoxLimits(30, 0), ChatBoxLimits.Of(null, null, 30, 0, 0, maxLine: 1, multiLine: false, handlerMaxLine: 9));
+        Assert.Equal(new ChatBoxLimits(40, 0, 0, true), ChatBoxLimits.Of(null, null, 0, 0, 40, maxLine: 0, multiLine: true));
     }
 }
 
 public sealed class TextLinesTests
 {
+    private static bool AtLineStart(ReadOnlySpan<byte> text, CodePointIndex? cursor) => TextLines.Locate(text, cursor) is { } at && at.LineStart == at.Cursor;
+
     private static byte[] Utf8(string s) => Encoding.UTF8.GetBytes(s);
 
     [Fact]
     public void Counts_a_line_per_break_plus_one()
     {
         Assert.Equal(1, TextLines.Count([]));
+        Assert.Equal(3, TextLines.Count(Utf8("a\rb\r")));
         Assert.Equal(3, TextLines.Count(Utf8("a\nb\n")));
+        Assert.Equal(3, TextLines.Count(Utf8("a\r\nb\r\n")));
     }
 
     [Fact]
     public void Locates_the_cursor_on_a_later_line_by_code_points_not_bytes()
     {
-        var at = TextLines.Locate(Utf8("あい\nうえお\nか"), new CodePointIndex(5));
+        var at = TextLines.Locate(Utf8("あい\rうえお\rか"), new CodePointIndex(5));
 
         Assert.Equal(new LinePosition(1, new ByteOffset(7), new ByteOffset(13)), at);
     }
@@ -304,18 +362,25 @@ public sealed class TextLinesTests
     [Fact]
     public void A_cursor_after_a_break_is_at_a_line_start_and_one_before_it_is_not()
     {
-        var text = Utf8("ab\ncd");
+        var text = Utf8("ab\rcd");
 
-        Assert.True(TextLines.CursorAtLineStart(text, new CodePointIndex(0)));
-        Assert.False(TextLines.CursorAtLineStart(text, new CodePointIndex(2)));
-        Assert.True(TextLines.CursorAtLineStart(text, new CodePointIndex(3)));
-        Assert.False(TextLines.CursorAtLineStart(text, new CodePointIndex(4)));
+        Assert.True(AtLineStart(text, new CodePointIndex(0)));
+        Assert.False(AtLineStart(text, new CodePointIndex(2)));
+        Assert.True(AtLineStart(text, new CodePointIndex(3)));
+        Assert.False(AtLineStart(text, new CodePointIndex(4)));
+    }
+
+    [Fact]
+    public void A_line_feed_ends_a_line_for_the_cursor_too()
+    {
+        Assert.True(AtLineStart(Utf8("ab\ncd"), new CodePointIndex(3)));
+        Assert.Equal(1, TextLines.Locate(Utf8("ab\r\ncd"), new CodePointIndex(4))?.Line);
     }
 
     [Fact]
     public void An_unknown_cursor_is_never_a_line_start()
     {
-        Assert.False(TextLines.CursorAtLineStart(Utf8("ab"), null));
-        Assert.False(TextLines.CursorAtLineStart(Utf8("ab"), new CodePointIndex(9)));
+        Assert.False(AtLineStart(Utf8("ab"), null));
+        Assert.False(AtLineStart(Utf8("ab"), new CodePointIndex(9)));
     }
 }

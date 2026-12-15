@@ -36,7 +36,7 @@ internal static class Strings
         "This plugin only works on Linux, where it connects to the fcitx5 input method. On Windows it stays loaded but does nothing.";
     public const string ForwardingLabel = "Forwarding";
     public const string ForwardingHelp =
-        "While on, your typing in the chat box and in the game's one-line text fields goes to fcitx5, so you can compose Japanese there.\nIt is one switch for all of them: turn it off to type plain letters, in a search box for instance.";
+        "While on, your typing in the chat box and in the game's other text fields goes to fcitx5, so you can compose Japanese there.\nIt is one switch for all of them: turn it off to type plain letters, in a search box for instance.";
     public const string ForwardingInert = "(can't reach fcitx5 — check it is running, then press Reconnect)";
     public const string ForwardingConnecting = "(connecting to fcitx5…)";
     public const string ForwardingConnectionLost = "(lost the connection to fcitx5 — press Reconnect)";

@@ -446,26 +446,29 @@ public sealed class CompositionLayoutTests
 
 public sealed class CursorLineAnchorTests
 {
+    private const float Pitch = 21f;
     private static readonly TextMetrics Metrics = new(20f, 16f, ChatAscent: 16f, text => text.Length * 10f);
 
-    [Fact]
-    public void In_a_multi_line_field_the_preedit_sits_on_the_line_the_cursor_marker_is_on()
+    private static Rect PreeditBox(CursorAnchor anchor)
     {
-        var firstLine = CursorAnchor.OfCursorNode(x: 100, y: 120, textNodeTop: 122, multiLine: true);
-        var thirdLine = CursorAnchor.OfCursorNode(x: 160, y: 164, textNodeTop: 122, multiLine: true);
         var state = CompositionState.Idle with { Preedit = new Preedit([new TextSegment("あい", TextFormat.None)], 0) };
+        return Assert.IsType<CompositionPlan.Showing>(CompositionLayout.Plan(state, anchor, new(1000, 800), Metrics)).PreeditBox;
+    }
 
-        var first = Assert.IsType<CompositionPlan.Showing>(CompositionLayout.Plan(state, firstLine, new(1000, 800), Metrics));
-        var third = Assert.IsType<CompositionPlan.Showing>(CompositionLayout.Plan(state, thirdLine, new(1000, 800), Metrics));
+    [Fact]
+    public void In_a_multi_line_field_the_preedit_sits_on_the_text_line_of_the_cursor_even_with_the_marker_two_pixels_above_it()
+    {
+        var firstLine = CursorAnchor.OfCursorNode(x: 100, y: 120, textNodeTop: 122, multiLine: true, Pitch);
+        var thirdLine = CursorAnchor.OfCursorNode(x: 160, y: 162, textNodeTop: 122, multiLine: true, Pitch);
 
-        Assert.Equal(120, first.PreeditBox.Y);
-        Assert.Equal(new Rect(160, 164, 20, 20), third.PreeditBox);
+        Assert.Equal(122, PreeditBox(firstLine).Y);
+        Assert.Equal(new Rect(160, 164, 20, 20), PreeditBox(thirdLine));
     }
 
     [Fact]
     public void In_a_one_line_field_the_preedit_still_sits_on_the_text_node()
     {
-        var anchor = CursorAnchor.OfCursorNode(x: 100, y: 700, textNodeTop: 702, multiLine: false);
+        var anchor = CursorAnchor.OfCursorNode(x: 100, y: 700, textNodeTop: 702, multiLine: false, Pitch);
 
         Assert.Equal(702, anchor.TextTop);
     }
@@ -481,7 +484,7 @@ public sealed class CursorLineAnchorTests
     [Fact]
     public void The_indicator_and_the_preedit_share_one_glyph_top_on_the_cursor_line()
     {
-        var anchor = CursorAnchor.OfCursorNode(x: 100, y: 164, textNodeTop: 122, multiLine: true);
+        var anchor = CursorAnchor.OfCursorNode(x: 100, y: 162, textNodeTop: 122, multiLine: true, Pitch);
 
         Assert.Equal(164 + 13 - 16, anchor.GlyphTop(chatAscent: 13, ascent: 16));
     }

@@ -1,13 +1,27 @@
 namespace FfxivImeBridge.NativeWrite;
 
 /// <summary>
-/// The game stores a line break as <c>\n</c>; a field with no break is one line.
+/// The game writes a line break as a carriage return (0x0D) and its line finder also stops at a line feed, so either ends a line and a CR LF pair is one break.
 /// </summary>
 internal static class TextLines
 {
-    private const byte LineBreak = (byte)'\n';
+    private const byte CarriageReturn = 0x0D;
+    private const byte LineFeed = 0x0A;
 
-    public static int Count(ReadOnlySpan<byte> text) => 1 + text.Count(LineBreak);
+    public static int NextBreak(ReadOnlySpan<byte> text) => text.IndexOfAny(CarriageReturn, LineFeed);
+
+    public static int LineStart(ReadOnlySpan<byte> before) => before.LastIndexOfAny(CarriageReturn, LineFeed) + 1;
+
+    public static int Count(ReadOnlySpan<byte> text)
+    {
+        var lines = 1;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] == CarriageReturn || (text[i] == LineFeed && (i == 0 || text[i - 1] != CarriageReturn)))
+                lines++;
+        }
+        return lines;
+    }
 
     public static LinePosition? Locate(ReadOnlySpan<byte> text, CodePointIndex? cursor)
     {
@@ -15,11 +29,8 @@ internal static class TextLines
         if (at is not { } offset)
             return null;
         var before = text[..offset.Value];
-        var start = before.LastIndexOf(LineBreak) + 1;
-        return new LinePosition(before.Count(LineBreak), new ByteOffset(start), offset);
+        return new LinePosition(Count(before) - 1, new ByteOffset(LineStart(before)), offset);
     }
-
-    public static bool CursorAtLineStart(ReadOnlySpan<byte> text, CodePointIndex? cursor) => Locate(text, cursor) is { } at && at.LineStart == at.Cursor;
 }
 
 /// <param name="Line">Zero-based line of the Cursor, counted in line breaks, not in wrapped rows.</param>

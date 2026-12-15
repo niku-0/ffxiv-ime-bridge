@@ -2,7 +2,7 @@
   "Name": "FFXIV IME Bridge",
   "Author": "niku-0",
   "Punchline": "Type Japanese in the chat box and the game's text fields on Linux, using fcitx5.",
-  "Description": "Lets you type Japanese in the FFXIV chat box and in the game's one-line text fields, such as searches and macro names, on Linux. Instead of going through Wine's IME support, the plugin talks to fcitx5 directly and shows what you are composing, candidate list included, right in the field.\n\nRequires fcitx5 with a Japanese input method such as Mozc. On Windows the plugin does nothing.\n\nType /imebridge to open the settings.",
+  "Description": "Lets you type Japanese in the FFXIV chat box and in the game's other text fields, such as searches, macro names and letters, on Linux. Instead of going through Wine's IME support, the plugin talks to fcitx5 directly and shows what you are composing, candidate list included, right in the field.\n\nRequires fcitx5 with a Japanese input method such as Mozc. On Windows the plugin does nothing.\n\nType /imebridge to open the settings.",
   "ApplicableVersion": "any",
   "RepoUrl": "https://github.com/niku-0/ffxiv-ime-bridge",
   "IconUrl": "https://raw.githubusercontent.com/niku-0/ffxiv-ime-bridge/main/src/FfxivImeBridge/images/icon.png",

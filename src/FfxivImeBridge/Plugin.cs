@@ -54,7 +54,7 @@ public sealed class Plugin : IDalamudPlugin
         probe = new ProbeRunner(log, chat);
         writer = new NativeWriter(gui, log, chat);
         bridge = new Bridge(gui, log, chat, toast, probe, writer, config);
-        driver = new GameThreadDriver(bridge, new Win32KeyStateReader(), field => TextFieldAccess.StartsCommand(gui, field), () => overlay?.LastPlan);
+        driver = new GameThreadDriver(bridge, new Win32KeyStateReader(), field => TextFieldAccess.CommandPlaceOf(gui, field), () => overlay?.LastPlan);
         framework.Update += OnFrameworkUpdate;
         overlayFont = new OverlayFont(pluginInterface.UiBuilder, config, log);
         indicator = new Indicator(bridge, gui, config, overlayFont, textures, Path.Combine(pluginInterface.AssemblyLocation.DirectoryName!, "Assets"));

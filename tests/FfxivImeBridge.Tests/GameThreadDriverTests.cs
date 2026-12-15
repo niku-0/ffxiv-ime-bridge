@@ -30,7 +30,7 @@ public sealed class GameThreadDriverTests
     public GameThreadDriverTests()
     {
         host.Session = ForwardingSession.OpenAsync(fcitx, _ => { }, _ => { }, askTimeout: TimeSpan.FromMilliseconds(20)).GetAwaiter().GetResult();
-        driver = new GameThreadDriver(host, keyState, _ => false, () => Shown);
+        driver = new GameThreadDriver(host, keyState, _ => new CommandPlace(false, 0), () => Shown);
     }
 
     private FakeInputContext Fcitx => fcitx.Created[^1];

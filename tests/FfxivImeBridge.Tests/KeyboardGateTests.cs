@@ -29,12 +29,13 @@ public sealed class KeyboardGateTests
     private ForwardingSession? current;
     private ToggleKey toggleKey = ToggleKey.Default;
     private bool atCommandStart = false;
+    private int cursorLine = 0;
 
     public KeyboardGateTests()
     {
         session = Open();
         current = session;
-        gate = new KeyboardGate(keyState, _ => atCommandStart);
+        gate = new KeyboardGate(keyState, _ => new CommandPlace(atCommandStart, cursorLine));
     }
 
     private ForwardingSession Open() => ForwardingSession.OpenAsync(fcitx, chat.Add, _ => { }, askTimeout: ShortTimeout).GetAwaiter().GetResult();
@@ -230,7 +231,7 @@ public sealed class KeyboardGateTests
     [Fact]
     public void Alt_plus_the_toggle_key_reports_toggle_and_is_itself_swallowed_whether_the_gate_acts_or_not()
     {
-        var gateAlone = new KeyboardGate(keyState, _ => false);
+        var gateAlone = new KeyboardGate(keyState, _ => new CommandPlace(false, 0));
         keyState.Modifiers = new Modifiers { Alt = true };
 
         var alone = gateAlone.Decide(null, ToggleKey.Default, SysDown(VkOem5, ScSection), Fields.ChatBox);
@@ -953,7 +954,7 @@ public sealed class KeyboardGateTests
         Activate();
         Fcitx.Handled = true;
         atCommandStart = true;
-        TypeIn(Fields.MacroText, '/', VkOem2, ScSlash);
+        Assert.Equal(KeyboardRule.Bypass, TypeIn(Fields.MacroText, '/', VkOem2, ScSlash).Rule);
         atCommandStart = false;
 
         gate.Decide(current, toggleKey, Down(VkReturn, 0x1C), Fields.MacroText);
@@ -961,5 +962,35 @@ public sealed class KeyboardGateTests
         var next = TypeIn(Fields.MacroText, 'k', VkK, ScK);
 
         Assert.Equal(KeyboardRule.Answered, next.Rule);
+    }
+
+    [Fact]
+    public void A_half_typed_macro_command_ends_when_the_cursor_moves_to_another_macro_line()
+    {
+        Activate();
+        Fcitx.Handled = true;
+        atCommandStart = true;
+        Assert.Equal(KeyboardRule.Bypass, TypeIn(Fields.MacroText, '/', VkOem2, ScSlash).Rule);
+        atCommandStart = false;
+        Assert.Equal(KeyboardRule.Bypass, TypeIn(Fields.MacroText, 'e', 0x45, 0x12).Rule);
+
+        cursorLine = 3;
+        var elsewhere = TypeIn(Fields.MacroText, 'k', VkK, ScK);
+
+        Assert.Equal((GateVerdict.Swallow, KeyboardRule.Answered), (elsewhere.Verdict, elsewhere.Rule));
+    }
+
+    [Fact]
+    public void A_half_typed_macro_command_does_not_carry_into_the_chat_box()
+    {
+        Activate();
+        Fcitx.Handled = true;
+        atCommandStart = true;
+        Assert.Equal(KeyboardRule.Bypass, TypeIn(Fields.MacroText, '/', VkOem2, ScSlash).Rule);
+        atCommandStart = false;
+
+        var inChat = TypeIn(Fields.ChatBox, 'k', VkK, ScK);
+
+        Assert.Equal((GateVerdict.Swallow, KeyboardRule.Answered), (inChat.Verdict, inChat.Rule));
     }
 }

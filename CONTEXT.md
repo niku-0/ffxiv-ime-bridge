@@ -3,7 +3,7 @@
 **Text Field**: A focused text input of the game's own, one-line or multi-line, whose own IME flag is on, such as the market board search, a macro name or a letter; the plugin composes in it like in the Chat Box. Fields with the flag off and Keybound Brawler's input are not Text Fields.
 _Avoid_: input box, edit box, search box (one kind of Text Field)
 
-**Chat Box**: The game's own native chat text input, the Text Field that comes first and the only one where typed text may be logged and the slash rule applies.
+**Chat Box**: The game's own native chat text input, the Text Field that comes first and the only one where typed text may be logged; the slash rule applies here and at the start of a macro line.
 _Avoid_: chat window, chat log (the message history, not the input)
 
 **Input Context**: The per-client session with fcitx5, created over D-Bus, that owns focus, key processing and composition state for this plugin.

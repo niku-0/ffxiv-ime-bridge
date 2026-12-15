@@ -1,10 +1,10 @@
 # FFXIV IME Bridge
 
-Type Japanese in the Final Fantasy XIV chat box and its one-line text fields on Linux, using fcitx5.
+Type Japanese in the Final Fantasy XIV chat box and its other text fields on Linux, using fcitx5.
 
 A Dalamud plugin. It shows what you are composing, candidate list included,
 right in the game's own chat box, and places the finished text there for you
-to send with Enter. The game's one-line text fields, such as the market board
+to send with Enter. The game's other text fields, one-line and multi-line, such as the market board
 search or a macro name, work the same way.
 
 ![Composing ポテチを取り、たべる！ in the Party chat box, with Mozc's candidates above it](docs/images/chat-box.png)
@@ -63,7 +63,7 @@ disabled` instead, see [Troubleshooting](#troubleshooting).
 
 ## Use
 
-1. Click into the chat box, or into one of the game's one-line text fields.
+1. Click into the chat box, or into one of the game's other text fields.
 2. Press the **Toggle Key**: `Alt` + the key left of `1` by default (`Alt+§`
    on a Nordic layout, ``Alt+` `` on US). Chat says `IME Bridge: forwarding
    on` and the Indicator appears left of the channel name.
@@ -103,8 +103,8 @@ chord. It needs at least one of Ctrl, Alt or Shift.
 
 **Slash commands.** While the chat box is empty, a `/` and the command word
 after it go to the game untouched, so `/tell Name` and then Japanese work
-without toggling off. A `/` in the middle of text is ordinary text. This is
-the chat box only: in other fields a `/` is text.
+without toggling off. A `/` in the middle of text is ordinary text. The same
+holds at the start of a line of macro text; in any other field a `/` is text.
 
 **The Indicator**, shown while the chat box or another text field is focused and forwarding is on, left of the channel name in the chat box and just left of the text elsewhere:
 
