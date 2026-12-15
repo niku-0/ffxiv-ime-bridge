@@ -35,27 +35,30 @@ internal static class Strings
     public const string WindowsOnly =
         "This plugin only works on Linux, where it connects to the fcitx5 input method. On Windows it stays loaded but does nothing.";
     public const string ForwardingLabel = "Forwarding";
-    public const string ForwardingHelp = "While on, your typing in the chat box goes to fcitx5, so you can compose Japanese there.";
+    public const string ForwardingHelp =
+        "While on, your typing in the chat box and in the game's one-line text fields goes to fcitx5, so you can compose Japanese there.\nIt is one switch for all of them: turn it off to type plain letters, in a search box for instance.";
     public const string ForwardingInert = "(can't reach fcitx5 — check it is running, then press Reconnect)";
     public const string ForwardingConnecting = "(connecting to fcitx5…)";
     public const string ForwardingConnectionLost = "(lost the connection to fcitx5 — press Reconnect)";
     public const string Reconnect = "Reconnect";
     public const string Reconnecting = "Reconnecting…";
     public const string ReconnectHelp =
-        "Connects to fcitx5 again from scratch.\nThis also happens by itself when you click into the chat box while disconnected.";
+        "Connects to fcitx5 again from scratch.\nThis also happens by itself when you click into the chat box or another text field while disconnected.";
     public const string ToggleKeyHeading = "Toggle Key";
     public const string ToggleKeyHelp =
-        "Turns Forwarding on or off while the chat box is focused.\nThe key is recognised by where it sits on the keyboard, not by the character it types.";
+        "Turns Forwarding on or off while the chat box or another text field is focused.\nThe key is recognised by where it sits on the keyboard, not by the character it types.";
     public const string ToggleKeyUnbound = "unbound";
     public const string ToggleKeyNeedsModifier = "The shortcut needs at least one of Ctrl, Alt or Shift.";
     public const string PressAKey = "Press a key";
     public const string PressingAKey = "Press a key… (Escape cancels)";
     public const string FontSizeHeading = "Text size";
-    public const string FontSizeHelp = "Size of the text you are composing and the candidate list. \n\"Match chat box\" follows the chat box's font size.";
-    public const string FontSizeMatch = "Match chat box";
+    public const string FontSizeHelp =
+        "Size of the text you are composing and the candidate list. \n\"Match text field\" follows the font size of the field you are typing in.";
+    public const string FontSizeMatch = "Match text field";
     public const string FontSizeSlider = "px";
     public const string ShowIndicator = "Show Indicator";
-    public const string ShowIndicatorHelp = "Shows a small symbol for the active input method before the channel name while Forwarding is on.";
+    public const string ShowIndicatorHelp =
+        "Shows a small symbol for the active input method while Forwarding is on: before the channel name in the chat box, and left of the text in other text fields.";
     public const string IndicatorStyleLabel = "Plain symbol";
     public const string IndicatorStyleBadge = "Badge (like on Windows)";
     public const string StartupHeading = "When the plugin loads, Forwarding is:";
@@ -64,5 +67,5 @@ internal static class Strings
     public const string StartupAlwaysOn = "always on";
 
     public const string DebugTitle = "IME Bridge debug";
-    public const string DebugForwardingLabel = "Forwarding (the Toggle Key in the Chat Box flips it too)";
+    public const string DebugForwardingLabel = "Forwarding (the Toggle Key in a Text Field flips it too)";
 }

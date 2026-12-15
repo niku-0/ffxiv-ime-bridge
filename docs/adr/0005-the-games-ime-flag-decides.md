@@ -1,0 +1,30 @@
+---
+status: accepted
+---
+
+# The game's own IME flag decides which Text Fields the plugin takes
+
+## Decision
+
+A focused `AtkComponentTextInput` is a Text Field the plugin composes in when its
+own `EnableIME` flag is on and its `MultiLine` flag is off. The Chat Box counts
+whatever its flags read, as it always has. The Keybound Brawler window,
+`KTGInput`, never counts. A field the game marks IME-off, such as a character
+name or a share code, gets every key untouched, and so does a multi-line field
+until multi-line input is built.
+
+The flag is read from the focused field each time focus is read, because the
+game changes it at run time. There is no list of windows in the plugin.
+
+Forwarding stays one switch for every field: it is on or off for all of them.
+
+## Considered options
+
+- **A list of field names kept in the plugin.** It would miss every field a
+  later game patch adds, and go stale as windows are renamed. Rejected: the game
+  already states for each field whether an IME is allowed.
+- **Every text input.** Fields the game marks IME-off, such as character names,
+  would take Japanese the game itself refuses there. Rejected.
+- **Keybound Brawler's input, writing text without key presses.** Another
+  plugin's author reports that this got players removed for inactivity. Rejected:
+  `KTGInput` stays plain, whatever its flag says.

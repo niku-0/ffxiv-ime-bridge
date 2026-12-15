@@ -14,7 +14,7 @@ a key that times out is **swallowed**, not passed. Only presses of non-modifier
 keys are waited on. Modifier presses, releases and focus calls are sent
 fire-and-forget, since D-Bus keeps them in order on one connection. A release's
 verdict goes where its press finally went. Three consecutive timeouts, or fcitx5
-leaving the bus, put Forwarding into Degraded until the next Chat Box focus gain.
+leaving the bus, put Forwarding into Degraded until the next Text Field focus gain.
 The bus connection itself dying is a third Degraded cause, lifted only by a
 Reconnect, since nothing on a dead connection can be recreated on a focus gain.
 
@@ -25,7 +25,15 @@ signals go through the framework tick.
 On direct input the keydown of each printing key is swallowed provisionally and
 its character passed, and the Chat Box still inserts it. That was verified
 in-game on 2026-09-18
-(`v0.1.2:.scratch/ffxiv-ime-bridge/issues/07-gate-asks-fcitx5.md`).
+(`v0.1.2:.scratch/ffxiv-ime-bridge/issues/07-gate-asks-fcitx5.md`). The same
+rule now covers every Text Field the plugin admits, but the direct-input result
+was checked only in the Chat Box; other fields are for the in-game check to
+confirm.
+
+The Gate acts for one Text Field at a time, the focused one, and its verdicts
+carry that field's identity. Moving focus straight to another field cancels the
+Composition before the next key is asked, and a Commit that arrives after the
+move is dropped. Keys typed with no admitted field focused pass untouched.
 
 ## Considered options
 

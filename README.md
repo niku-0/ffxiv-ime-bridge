@@ -1,10 +1,11 @@
 # FFXIV IME Bridge
 
-Type Japanese in the Final Fantasy XIV chat box on Linux, using fcitx5.
+Type Japanese in the Final Fantasy XIV chat box and its one-line text fields on Linux, using fcitx5.
 
 A Dalamud plugin. It shows what you are composing, candidate list included,
 right in the game's own chat box, and places the finished text there for you
-to send with Enter.
+to send with Enter. The game's one-line text fields, such as the market board
+search or a macro name, work the same way.
 
 ![Composing ポテチを取り、たべる！ in the Party chat box, with Mozc's candidates above it](docs/images/chat-box.png)
 
@@ -16,9 +17,9 @@ but what you are composing and the candidates float in a corner of the
 screen, away from the chat box, instead of appearing where you type.
 
 This plugin does not go through Wine for this. It talks to fcitx5
-directly over D-Bus, sends it the keys you type into the chat box, draws the
+directly over D-Bus, sends it the keys you type into the chat box or a text field, draws the
 composition and candidates itself, and writes the committed text into the
-chat box. It never sends chat; Enter is still yours.
+field. It never sends chat and never presses Search or Save; Enter is still yours.
 
 ## Requirements
 
@@ -62,7 +63,7 @@ disabled` instead, see [Troubleshooting](#troubleshooting).
 
 ## Use
 
-1. Click into the chat box.
+1. Click into the chat box, or into one of the game's one-line text fields.
 2. Press the **Toggle Key**: `Alt` + the key left of `1` by default (`Alt+§`
    on a Nordic layout, ``Alt+` `` on US). Chat says `IME Bridge: forwarding
    on` and the Indicator appears left of the channel name.
@@ -74,15 +75,23 @@ disabled` instead, see [Troubleshooting](#troubleshooting).
    that key under fcitx5 Configuration → Global Options.
 4. Type. The composition appears at the cursor with Mozc's candidates.
    Space converts, the arrow keys and Space move through candidates, and a
-   click on a candidate picks it. Enter commits the text into the chat box.
-5. Press Enter again to send, as always.
+   click on a candidate picks it. Enter commits the text into the field.
+5. In the chat box, press Enter again to send, as always. In another field, use
+   the window's own button or key.
 
-Clicking out of the chat box or alt-tabbing away cancels a composition that
-is not committed yet. Text that would not fit the chat box's limit (500
-bytes, about 166 Japanese characters) is refused rather than cut off, and
-chat tells you by how much.
+**Which fields.** The game says for each text field whether an input method is
+allowed, and the plugin follows it: a field with that flag off, such as a
+character name, and Keybound Brawler's input stay plain, and so do multi-line
+fields such as letters and macro text for now. Forwarding is one
+switch for all of them, so turn it off with the Toggle Key when you want plain
+letters in a search box.
 
-**Toggle Key.** It only acts while the chat box is focused, and the game
+Clicking out of the field, clicking into another one or alt-tabbing away
+cancels a composition that is not committed yet. Text that would not fit the
+field's limit (the chat box's is 500 bytes, about 166 Japanese characters) is
+refused rather than cut off, and chat tells you by how much.
+
+**Toggle Key.** It only acts while the chat box or another text field is focused, and the game
 never sees it. It is matched by the key's position on the keyboard, not by
 the character it types, so the default names the same physical key on any
 layout. To rebind it, open the settings (the cog on the plugin's
@@ -91,14 +100,15 @@ chord. It needs at least one of Ctrl, Alt or Shift.
 
 **Slash commands.** While the chat box is empty, a `/` and the command word
 after it go to the game untouched, so `/tell Name` and then Japanese work
-without toggling off. A `/` in the middle of text is ordinary text.
+without toggling off. A `/` in the middle of text is ordinary text. This is
+the chat box only: in other fields a `/` is text.
 
-**The Indicator**, shown while the chat box is focused and forwarding is on:
+**The Indicator**, shown while the chat box or another text field is focused and forwarding is on, left of the channel name in the chat box and just left of the text elsewhere:
 
 | Glyph | Meaning |
 | --- | --- |
 | `あ` | Mozc in hiragana: your typing is composed as Japanese. |
-| `A` | Your keyboard layout, or Mozc on direct input: letters go into the chat box as typed. |
+| `A` | Your keyboard layout, or Mozc on direct input: letters go into the field as typed. |
 | `!` | Degraded: fcitx5 is gone or not answering, so keys go to the game untouched. See below. |
 
 Mozc's katakana shows `ア` (`ｱ` half-width), its half- and full-width
@@ -118,12 +128,12 @@ example `Ladder stopped at: input-method`, which means Mozc is missing from
 fcitx5's input method group. `/imebridge debug` opens the debug window, whose
 **Transport** tab lists every step with its details. Once fixed, run
 `/imebridge reconnect` (or **Reconnect** in the settings). Clicking into the
-chat box also reconnects by itself, at most every ten seconds.
+chat box or another text field also reconnects by itself, at most every ten seconds.
 
 **The Indicator shows `!`.** Forwarding is Degraded: fcitx5 quit, restarted or
 stopped answering, and your keys go to the game as if forwarding were off.
 Chat said which when it happened. Forwarding stays on underneath and comes
-back by itself once fcitx5 is running again and you click into the chat box.
+back by itself once fcitx5 is running again and you click into the chat box or another text field.
 After `lost the connection to fcitx5` it needs `/imebridge reconnect`.
 
 **Commands.** `/imebridge` (or `/ime`) opens the settings. `/imebridge toggle
@@ -152,8 +162,9 @@ one failing.
 ## AI assistance
 
 This plugin was developed with AI assistance, and every behavioural claim in
-this repository was verified in-game. The tickets that recorded those checks are at
-the tag `v0.1.2` under `.scratch/ffxiv-ime-bridge/issues/`.
+this repository was verified in-game, except the text fields other than the chat
+box, which have not been checked in the game yet. The tickets that recorded those
+checks are at the tag `v0.1.2` under `.scratch/ffxiv-ime-bridge/issues/`.
 
 Building from source: [`docs/dev-plugin.md`](docs/dev-plugin.md).
 

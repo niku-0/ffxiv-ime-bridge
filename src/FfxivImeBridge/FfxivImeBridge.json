@@ -1,13 +1,13 @@
 {
   "Name": "FFXIV IME Bridge",
   "Author": "niku-0",
-  "Punchline": "Type Japanese in the chat box on Linux, using fcitx5.",
-  "Description": "Lets you type Japanese in the FFXIV chat box on Linux. Instead of going through Wine's IME support, the plugin talks to fcitx5 directly and shows what you are composing, candidate list included, right in the chat box.\n\nRequires fcitx5 with a Japanese input method such as Mozc. On Windows the plugin does nothing.\n\nType /imebridge to open the settings.",
+  "Punchline": "Type Japanese in the chat box and the game's text fields on Linux, using fcitx5.",
+  "Description": "Lets you type Japanese in the FFXIV chat box and in the game's one-line text fields, such as searches and macro names, on Linux. Instead of going through Wine's IME support, the plugin talks to fcitx5 directly and shows what you are composing, candidate list included, right in the field.\n\nRequires fcitx5 with a Japanese input method such as Mozc. On Windows the plugin does nothing.\n\nType /imebridge to open the settings.",
   "ApplicableVersion": "any",
   "RepoUrl": "https://github.com/niku-0/ffxiv-ime-bridge",
   "IconUrl": "https://raw.githubusercontent.com/niku-0/ffxiv-ime-bridge/main/src/FfxivImeBridge/images/icon.png",
   "ImageUrls": ["https://raw.githubusercontent.com/niku-0/ffxiv-ime-bridge/main/src/FfxivImeBridge/images/image1.png"],
   "AcceptsFeedback": false,
-  "Tags": ["ime", "japanese", "linux", "fcitx5", "chat"],
+  "Tags": ["ime", "japanese", "linux", "fcitx5", "chat", "search"],
   "Changelog": "- Text you type into a Chat Box holding an auto-translate entry stays in the box. Before, the committed text came out partial and vanished on the next arrow key, and Enter sent only the entry.\n- The cursor is drawn after the text you type into a Chat Box holding an auto-translate entry."
 }

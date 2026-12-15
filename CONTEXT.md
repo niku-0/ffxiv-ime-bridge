@@ -1,6 +1,9 @@
 # FFXIV IME Bridge: terms
 
-**Chat Box**: The game's own native chat text input, the only text field in scope.
+**Text Field**: A focused one-line text input of the game's own whose own IME flag is on, such as the market board search or a macro name; the plugin composes in it like in the Chat Box. Multi-line fields, fields with the flag off and Keybound Brawler's input are not Text Fields yet.
+_Avoid_: input box, edit box, search box (one kind of Text Field)
+
+**Chat Box**: The game's own native chat text input, the Text Field that comes first and the only one where typed text may be logged and the slash rule applies.
 _Avoid_: chat window, chat log (the message history, not the input)
 
 **Input Context**: The per-client session with fcitx5, created over D-Bus, that owns focus, key processing and composition state for this plugin.
@@ -15,34 +18,34 @@ _Avoid_: composition string, pre-edit, buffer
 **Candidate**: One alternative conversion fcitx5 offers for the current Preedit segment.
 _Avoid_: suggestion, option, completion
 
-**Commit**: The final text fcitx5 hands over; the Preedit empties and the text becomes ordinary Chat Box content.
+**Commit**: The final text fcitx5 hands over; the Preedit empties and the text becomes ordinary Text Field content. A Commit that arrives after focus moved to another field is dropped.
 _Avoid_: confirm, accept, insert
 
-**Native Write**: Placing committed text into the Chat Box at the Cursor and leaving the Cursor after it; the plugin never sends it, the user's Enter does.
+**Native Write**: Placing committed text into the focused Text Field at the Cursor and leaving the Cursor after it, then telling the field's window its text changed; the plugin never sends it, the user's Enter does.
 _Avoid_: insert, paste, send, SetText
 
-**Cursor**: The Chat Box's insertion point, a character index and a point on screen; not the mouse pointer.
+**Cursor**: The Text Field's insertion point, a character index and a point on screen; not the mouse pointer.
 _Avoid_: caret, insertion point, text position
 
-**Forwarding**: The plugin state in which keys typed into the focused Chat Box go to the Input Context instead of the game; fcitx5's own active or inactive state keeps working inside it.
+**Forwarding**: The plugin state in which keys typed into the focused Text Field go to the Input Context instead of the game, one switch for every field; fcitx5's own active or inactive state keeps working inside it.
 _Avoid_: IME mode, Japanese mode, enabled
 
-**Degraded**: Forwarding with nothing behind it, because fcitx5 is gone or not answering; keys reach the game while the user's Forwarding choice is kept for when fcitx5 returns.
+**Degraded**: Forwarding with nothing behind it, because fcitx5 is gone or not answering; keys reach the game while the user's Forwarding choice is kept for when fcitx5 returns; it ends on the next Text Field focus.
 _Avoid_: disconnected, offline, paused, fallback mode
 
-**Inert**: The plugin with no session because the Transport Ladder failed; the Chat Box is vanilla, and only a Reconnect leaves this state.
+**Inert**: The plugin with no session because the Transport Ladder failed; every Text Field is vanilla, and only a Reconnect leaves this state.
 _Avoid_: disabled, dead, unavailable
 
 **Reconnect**: Tearing down what is left of the session and climbing the Transport Ladder again; the way out of Inert and of a dead bus connection.
 _Avoid_: retry, reload, restart
 
-**Toggle Key**: The modifier-and-key chord that flips Forwarding while the Chat Box has focus, matched by scancode so it names a physical key; swallowed from the game.
+**Toggle Key**: The modifier-and-key chord that flips Forwarding while a Text Field has focus, matched by scancode so it names a physical key; swallowed from the game.
 _Avoid_: hotkey, keybind, shortcut
 
-**Indicator**: The single-glyph badge beside the channel name that shows the input method while Forwarding is on; for Mozc it shows the mode from fcitx5's tray icon (あ hiragana, A direct input, 半 and 全 for half- and full-width alphanumerics, ア and ｱ for full- and half-width katakana), and A for a keyboard layout.
+**Indicator**: The single-glyph badge beside the channel name in the Chat Box, and just left of the text in any other Text Field, that shows the input method while Forwarding is on; for Mozc it shows the mode from fcitx5's tray icon (あ hiragana, A direct input, 半 and 全 for half- and full-width alphanumerics, ア and ｱ for full- and half-width katakana), and A for a keyboard layout.
 _Avoid_: status icon, mode label, overlay
 
-**Slash Bypass**: The rule that a leading `/` and the command word after it are never Forwarded into an empty Chat Box, so game commands stay typeable.
+**Slash Bypass**: The rule that a leading `/` and the command word after it are never Forwarded into an empty Chat Box, so game commands stay typeable. It applies in the Chat Box only.
 _Avoid_: command mode, literal mode
 
 **Gate**: The synchronous, per-keystroke verdict, made before the game sees the key, to swallow it or pass it through.
@@ -51,7 +54,7 @@ _Avoid_: filter, interceptor, key handler
 **Swallow**: Dropping an input event so the game never receives it; a key's release goes the way its press finally went, and each auto-repeat is decided afresh.
 _Avoid_: block, eat, drop, consume, intercept
 
-**Overflow**: Committed text that would push the Chat Box past the game's length limit; it is refused, never truncated, and the user is told by how much.
+**Overflow**: Committed text that would push a Text Field past the game's length limit; it is refused, never truncated, and the user is told by how much.
 _Avoid_: truncation, excess
 
 **Transport Ladder**: The ordered ways of reaching the session bus from inside Wine, tried top to bottom on load until one works; each way is a Rung.
