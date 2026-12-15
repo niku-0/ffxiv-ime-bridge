@@ -64,7 +64,6 @@ internal sealed class ForwardingSession : IAsyncDisposable
     private bool forwarding;
     private TextFieldId? focusedField;
     private TextFieldId? composingField;
-    private int focusGeneration;
     private int consecutiveTimeouts;
     private int trayIconReads;
 
@@ -224,24 +223,19 @@ internal sealed class ForwardingSession : IAsyncDisposable
         if (focusedField == field)
             return;
         var lost = focusedField is not null;
-        var generation = ++focusGeneration;
         focusedField = field;
         if (lost)
             OnFocusLost();
         if (field is null)
             return;
         var answered = OnFocusGained();
-        if (answered is null || field == composingField)
+        if (answered is null)
         {
             Volatile.Write(ref composingField, field);
             return;
         }
         answered.ContinueWith(
-            _ =>
-            {
-                if (generation == Volatile.Read(ref focusGeneration))
-                    Volatile.Write(ref composingField, field);
-            },
+            _ => Volatile.Write(ref composingField, field),
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default

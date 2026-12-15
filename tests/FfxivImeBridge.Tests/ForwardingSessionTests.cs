@@ -798,4 +798,38 @@ public sealed class ForwardingSessionTests
         session.ObserveFocus(Fields.ChatBox);
         Assert.True(session.GateActive);
     }
+
+    [Fact]
+    public void A_commit_from_a_field_left_before_fcitx5_answered_its_focus_is_not_written_to_the_chat_box_the_player_returned_to()
+    {
+        var (live, context, _) = OpenLogged();
+        live.ObserveFocus(Fields.ChatBox);
+        var searchAnswer = new TaskCompletionSource();
+        context.FocusInReply = searchAnswer;
+        live.ObserveFocus(Fields.MarketSearch);
+        var chatAnswer = new TaskCompletionSource();
+        context.FocusInReply = chatAnswer;
+        live.ObserveFocus(Fields.ChatBox);
+
+        searchAnswer.SetResult();
+        context.RaiseCommit("検索語");
+
+        Assert.False(live.TryTakeCommit(out _));
+    }
+
+    [Fact]
+    public void A_commit_from_a_field_left_before_fcitx5_answered_its_focus_is_not_written_to_the_chat_box_when_no_field_is_focused()
+    {
+        var (live, context, _) = OpenLogged();
+        live.ObserveFocus(Fields.ChatBox);
+        var searchAnswer = new TaskCompletionSource();
+        context.FocusInReply = searchAnswer;
+        live.ObserveFocus(Fields.MarketSearch);
+        live.ObserveFocus(null);
+
+        searchAnswer.SetResult();
+        context.RaiseCommit("検索語");
+
+        Assert.False(live.TryTakeCommit(out _));
+    }
 }
