@@ -61,7 +61,10 @@ internal sealed class Indicator(Bridge bridge, IGameGui gui, ConfigStore config,
         {
             using var pushed = font.PushFor(style);
             var size = pushed.Measure(glyph.Text);
-            var at = new Vector2(text.X - size.X - Gap, text.Y + (text.Height - size.Y) / 2);
+            var y = text.Y + (text.Height - size.Y) / 2;
+            if (style.MultiLine && TextFieldAccess.CursorAnchor(gui, field) is { } anchor)
+                y = anchor.GlyphTop(pushed.AscentAt(OverlayFontSize.ChatTextPx(style.FontSizePt, style.Scale)), pushed.Ascent);
+            var at = new Vector2(text.X - size.X - Gap, y);
             DrawOutlined(pushed, at, glyph.Text, warning ? Warning : style.PreeditInk ?? Ink, Shadow);
         }
     }

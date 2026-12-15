@@ -81,14 +81,17 @@ disabled` instead, see [Troubleshooting](#troubleshooting).
 
 **Which fields.** The game says for each text field whether an input method is
 allowed, and the plugin follows it: a field with that flag off, such as a
-character name, and Keybound Brawler's input stay plain, and so do multi-line
-fields such as letters and macro text for now. Forwarding is one
+character name, and Keybound Brawler's input stay plain. Multi-line fields such as
+letters, macro text and the search comment compose too, on the line the cursor
+is on. In macro text a slash at the start of a line passes through as plain text, as in
+an empty chat box. Forwarding is one
 switch for all of them, so turn it off with the Toggle Key when you want plain
 letters in a search box.
 
 Clicking out of the field, clicking into another one or alt-tabbing away
 cancels a composition that is not committed yet. Text that would not fit the
-field's limit (the chat box's is 500 bytes, about 166 Japanese characters) is
+field's limit (the chat box's is 500 bytes, about 166 Japanese characters; a
+multi-line field also has a line limit) is
 refused rather than cut off, and chat tells you by how much.
 
 **Toggle Key.** It only acts while the chat box or another text field is focused, and the game

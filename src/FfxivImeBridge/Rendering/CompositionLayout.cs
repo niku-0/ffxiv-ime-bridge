@@ -32,7 +32,7 @@ internal static class CompositionLayout
     private static Rect LayoutPreedit(Preedit preedit, CursorAnchor anchor, TextMetrics metrics, ImmutableArray<DrawOp>.Builder ops)
     {
         var lineHeight = metrics.LineHeight;
-        var top = anchor.TextTop + metrics.ChatAscent - metrics.Ascent;
+        var top = anchor.GlyphTop(metrics.ChatAscent, metrics.Ascent);
         var widths = preedit.Segments.Select(s => metrics.WidthOf(s.Text)).ToArray();
         var box = new Rect(anchor.X, top, widths.Sum(), lineHeight);
         ops.Add(new Fill(box, Paint.Background));

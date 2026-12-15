@@ -14,6 +14,8 @@ internal static class Overflow
             var about = (plan.BytesOver + BytesPerKana - 1) / BytesPerKana;
             parts.Add($"{Count(plan.BytesOver, "byte")} (about {Count(about, "character")}) over the limit of {limits.MaxBytes} bytes");
         }
+        if (plan.LinesOver > 0)
+            parts.Add($"{Count(plan.LinesOver, "line")} over the limit of {limits.MaxLines} lines");
         return string.Join(", ", parts);
     }
 

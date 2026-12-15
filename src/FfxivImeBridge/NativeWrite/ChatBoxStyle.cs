@@ -5,7 +5,15 @@ namespace FfxivImeBridge.NativeWrite;
 /// <summary>
 /// Colours are the game's ByteColor as one uint: R, G, B, A at offsets 0-3, so R is the low byte and A the high one (ImGui's layout).
 /// </summary>
-internal readonly record struct ChatBoxStyle(byte FontSizePt, byte FontType, float Scale, uint ImeColor, uint? HandlerImeColor, uint CandidateColor)
+internal readonly record struct ChatBoxStyle(
+    byte FontSizePt,
+    byte FontType,
+    float Scale,
+    uint ImeColor,
+    uint? HandlerImeColor,
+    uint CandidateColor,
+    bool MultiLine = false
+)
 {
     private const int MinAlpha = 0x80;
 

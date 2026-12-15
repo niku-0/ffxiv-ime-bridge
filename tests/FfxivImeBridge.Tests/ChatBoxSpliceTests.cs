@@ -201,3 +201,121 @@ public sealed class CursorIndexTests
         Assert.Equal(0, CursorIndex.CountCodePoints([]));
     }
 }
+
+public sealed class MultiLineSpliceTests
+{
+    private static readonly ChatBoxLimits Macro = new(MaxChars: 180, MaxBytes: 0, MaxLines: 3, MultiLine: true);
+
+    private static byte[] Utf8(string s) => Encoding.UTF8.GetBytes(s);
+
+    private static string Text(SplicePlan plan) => Encoding.UTF8.GetString(Assert.IsAssignableFrom<SplicePlan.Placed>(plan).Text);
+
+    [Fact]
+    public void A_commit_on_a_later_line_leaves_the_breaks_before_and_after_it_alone()
+    {
+        var plan = Splice.Plan(Utf8("one\ntwo\nthree"), cursorIndex: 6, "こんにちは", Macro);
+
+        Assert.Equal("one\ntwこんにちはo\nthree", Text(plan));
+        Assert.Equal(11, Assert.IsAssignableFrom<SplicePlan.Placed>(plan).CursorIndexAfter.Value);
+    }
+
+    [Fact]
+    public void A_commit_at_the_end_of_a_line_and_at_the_start_of_the_next_keeps_the_break_between()
+    {
+        var endOfFirst = Splice.Plan(Utf8("ab\ncd"), cursorIndex: 2, "X", Macro);
+        var startOfSecond = Splice.Plan(Utf8("ab\ncd"), cursorIndex: 3, "X", Macro);
+
+        Assert.Equal("abX\ncd", Text(endOfFirst));
+        Assert.Equal("ab\nXcd", Text(startOfSecond));
+    }
+
+    [Fact]
+    public void A_commit_into_a_text_already_at_the_line_limit_is_kept_when_it_adds_no_line()
+    {
+        var plan = Splice.Plan(Utf8("a\nb\nc"), cursorIndex: 5, "あ", Macro);
+
+        Assert.Equal("a\nb\ncあ", Text(plan));
+    }
+
+    [Fact]
+    public void A_commit_that_adds_a_line_past_the_limit_is_refused_whole_and_names_the_lines_over()
+    {
+        var plan = Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8("a\nb\nc"), cursorIndex: 5, "あ\nい\nう", Macro));
+
+        Assert.Equal(2, plan.LinesOver);
+        Assert.Equal(0, plan.CharsOver);
+        Assert.Equal("2 lines over the limit of 3 lines", Overflow.Describe(plan, Macro));
+    }
+
+    [Fact]
+    public void A_commit_with_line_breaks_inside_the_limit_keeps_them()
+    {
+        var plan = Splice.Plan(Utf8("a"), cursorIndex: 1, "あ\r\nい\rう", Macro);
+
+        Assert.Equal("aあ\nい\nう", Text(plan));
+    }
+
+    [Fact]
+    public void Lines_and_characters_over_are_both_stated()
+    {
+        var limits = Macro with { MaxChars = 5 };
+        var plan = Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8("a\nb\nc"), cursorIndex: 5, "\nあ\nい", limits));
+
+        Assert.Equal("4 characters over the limit of 5 characters, 2 lines over the limit of 3 lines", Overflow.Describe(plan, limits));
+    }
+
+    [Fact]
+    public void A_one_line_field_still_drops_a_committed_line_break_and_counts_no_lines()
+    {
+        var oneLine = new ChatBoxLimits(MaxChars: 0, MaxBytes: 0, MaxLines: 2, MultiLine: false);
+
+        var plan = Splice.Plan(Utf8("a"), cursorIndex: 1, "あ\nい", oneLine);
+
+        Assert.Equal("aあい", Text(plan));
+    }
+
+    [Fact]
+    public void The_line_limit_is_read_only_for_a_multi_line_field()
+    {
+        Assert.Equal(new ChatBoxLimits(180, 0, MaxLines: 15, MultiLine: true), ChatBoxLimits.Of(null, null, 180, 0, 0, maxLine: 15, multiLine: true));
+        Assert.Equal(new ChatBoxLimits(30, 0), ChatBoxLimits.Of(null, null, 30, 0, 0, maxLine: 1, multiLine: false));
+    }
+}
+
+public sealed class TextLinesTests
+{
+    private static byte[] Utf8(string s) => Encoding.UTF8.GetBytes(s);
+
+    [Fact]
+    public void Counts_a_line_per_break_plus_one()
+    {
+        Assert.Equal(1, TextLines.Count([]));
+        Assert.Equal(3, TextLines.Count(Utf8("a\nb\n")));
+    }
+
+    [Fact]
+    public void Locates_the_cursor_on_a_later_line_by_code_points_not_bytes()
+    {
+        var at = TextLines.Locate(Utf8("あい\nうえお\nか"), new CodePointIndex(5));
+
+        Assert.Equal(new LinePosition(1, new ByteOffset(7), new ByteOffset(13)), at);
+    }
+
+    [Fact]
+    public void A_cursor_after_a_break_is_at_a_line_start_and_one_before_it_is_not()
+    {
+        var text = Utf8("ab\ncd");
+
+        Assert.True(TextLines.CursorAtLineStart(text, new CodePointIndex(0)));
+        Assert.False(TextLines.CursorAtLineStart(text, new CodePointIndex(2)));
+        Assert.True(TextLines.CursorAtLineStart(text, new CodePointIndex(3)));
+        Assert.False(TextLines.CursorAtLineStart(text, new CodePointIndex(4)));
+    }
+
+    [Fact]
+    public void An_unknown_cursor_is_never_a_line_start()
+    {
+        Assert.False(TextLines.CursorAtLineStart(Utf8("ab"), null));
+        Assert.False(TextLines.CursorAtLineStart(Utf8("ab"), new CodePointIndex(9)));
+    }
+}

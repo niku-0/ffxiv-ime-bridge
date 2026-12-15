@@ -1,6 +1,6 @@
 # FFXIV IME Bridge: terms
 
-**Text Field**: A focused one-line text input of the game's own whose own IME flag is on, such as the market board search or a macro name; the plugin composes in it like in the Chat Box. Multi-line fields, fields with the flag off and Keybound Brawler's input are not Text Fields yet.
+**Text Field**: A focused text input of the game's own, one-line or multi-line, whose own IME flag is on, such as the market board search, a macro name or a letter; the plugin composes in it like in the Chat Box. Fields with the flag off and Keybound Brawler's input are not Text Fields.
 _Avoid_: input box, edit box, search box (one kind of Text Field)
 
 **Chat Box**: The game's own native chat text input, the Text Field that comes first and the only one where typed text may be logged and the slash rule applies.
@@ -24,7 +24,7 @@ _Avoid_: confirm, accept, insert
 **Native Write**: Placing committed text into the focused Text Field at the Cursor and leaving the Cursor after it, then, outside the Chat Box, telling the field's window its text changed; the plugin never sends it, the user's Enter does.
 _Avoid_: insert, paste, send, SetText
 
-**Cursor**: The Text Field's insertion point, a character index and a point on screen; not the mouse pointer.
+**Cursor**: The Text Field's insertion point, a character index and a point on screen, on the line that holds it in a multi-line field; not the mouse pointer.
 _Avoid_: caret, insertion point, text position
 
 **Forwarding**: The plugin state in which keys typed into the focused Text Field go to the Input Context instead of the game, one switch for every field; fcitx5's own active or inactive state keeps working inside it.
@@ -45,7 +45,7 @@ _Avoid_: hotkey, keybind, shortcut
 **Indicator**: The single-glyph badge beside the channel name in the Chat Box, and just left of the text in any other Text Field, that shows the input method while Forwarding is on; for Mozc it shows the mode from fcitx5's tray icon (あ hiragana, A direct input, 半 and 全 for half- and full-width alphanumerics, ア and ｱ for full- and half-width katakana), and A for a keyboard layout.
 _Avoid_: status icon, mode label, overlay
 
-**Slash Bypass**: The rule that a leading `/` and the command word after it are never Forwarded into an empty Chat Box, so game commands stay typeable. It applies in the Chat Box only.
+**Slash Bypass**: The rule that a leading `/` and the command word after it are never Forwarded into an empty Chat Box or at the start of a line of the Macro window's text, so game commands stay typeable. It applies nowhere else.
 _Avoid_: command mode, literal mode
 
 **Gate**: The synchronous, per-keystroke verdict, made before the game sees the key, to swallow it or pass it through.
@@ -54,7 +54,7 @@ _Avoid_: filter, interceptor, key handler
 **Swallow**: Dropping an input event so the game never receives it; a key's release goes the way its press finally went, and each auto-repeat is decided afresh.
 _Avoid_: block, eat, drop, consume, intercept
 
-**Overflow**: Committed text that would push a Text Field past the game's length limit; it is refused, never truncated, and the user is told by how much.
+**Overflow**: Committed text that would push a Text Field past the game's length limit; it is refused, never truncated, and the user is told by how much; in a multi-line field the game's line limit counts too.
 _Avoid_: truncation, excess
 
 **Transport Ladder**: The ordered ways of reaching the session bus from inside Wine, tried top to bottom on load until one works; each way is a Rung.

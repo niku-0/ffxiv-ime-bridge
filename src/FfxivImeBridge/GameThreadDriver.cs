@@ -20,9 +20,9 @@ internal interface IGameThreadHost
     void Write(TextFieldId field, UserText text);
 }
 
-internal sealed class GameThreadDriver(IGameThreadHost host, IKeyStateReader keyState, Func<bool> chatBoxEmpty, Func<CompositionPlan?> lastPlan)
+internal sealed class GameThreadDriver(IGameThreadHost host, IKeyStateReader keyState, Func<TextFieldId, bool> startsCommand, Func<CompositionPlan?> lastPlan)
 {
-    private readonly KeyboardGate keyboardGate = new(keyState, chatBoxEmpty);
+    private readonly KeyboardGate keyboardGate = new(keyState, startsCommand);
     private readonly MouseGate mouseGate = new(lastPlan);
 
     public bool CapturingToggleKey => keyboardGate.Capturing;

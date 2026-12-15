@@ -27,10 +27,20 @@ internal static unsafe class TextFieldAccess
         return addon == null ? null : addon->TextInput;
     }
 
-    public static bool ChatBoxIsEmpty(IGameGui gui)
+    /// <summary>
+    /// Where a leading slash is a game command: an empty Chat Box, or the start of a line of the macro text.
+    /// </summary>
+    public static bool StartsCommand(IGameGui gui, TextFieldId field)
     {
-        var input = FindChatBox(gui);
-        return input != null && input->RawString.AsSpan().IsEmpty;
+        if (field.IsChatBox)
+        {
+            var chat = FindChatBox(gui);
+            return chat != null && chat->RawString.AsSpan().IsEmpty;
+        }
+        if (!field.IsMacroText)
+            return false;
+        var input = TextFieldFocus.Resolve(field);
+        return input != null && TextLines.CursorAtLineStart(input->RawString.AsSpan(), CursorIndexOf(input));
     }
 
     public static ScreenBox? TextNodeBox(IGameGui gui, TextFieldId field)
@@ -70,7 +80,8 @@ internal static unsafe class TextFieldAccess
             Scale: text == null ? 1f : AccumulatedScaleY(&text->AtkResNode),
             ImeColor: input->ComponentTextData.IMEColor.RGBA,
             HandlerImeColor: IntValue(handlerColour) is { } v ? unchecked((uint)v) : null,
-            CandidateColor: input->ComponentTextData.CandidateColor.RGBA
+            CandidateColor: input->ComponentTextData.CandidateColor.RGBA,
+            MultiLine: input->ComponentTextData.Flags2.HasFlag(TextInputFlags2.MultiLine)
         );
     }
 
@@ -82,18 +93,26 @@ internal static unsafe class TextFieldAccess
 
         var text = input->AtkTextNode;
         var cursorNode = input->CursorContainer;
+        var multiLine = input->ComponentTextData.Flags2.HasFlag(TextInputFlags2.MultiLine);
         if (cursorNode != null)
         {
-            var textTop = text == null ? cursorNode->ScreenY : text->AtkResNode.ScreenY;
-            return new CursorAnchor(cursorNode->ScreenX, cursorNode->ScreenY, textTop);
+            return Rendering.CursorAnchor.OfCursorNode(
+                cursorNode->ScreenX,
+                cursorNode->ScreenY,
+                text == null ? cursorNode->ScreenY : text->AtkResNode.ScreenY,
+                multiLine
+            );
         }
 
         if (text == null)
             return null;
         var node = &text->AtkResNode;
         var raw = input->RawString.AsSpan();
-        var offset = (CursorIndexOf(input) is { } index ? CursorIndex.ToByteOffset(raw, index) : null)?.Value ?? raw.Length;
-        return new CursorAnchor(node->ScreenX + MeasureWidth(text, raw[..offset]), node->ScreenY, node->ScreenY);
+        var at = TextLines.Locate(raw, CursorIndexOf(input));
+        var lineStart = at?.LineStart.Value ?? 0;
+        var cursor = at?.Cursor.Value ?? raw.Length;
+        var pitch = (text->FontSize + text->LineSpacing) * AccumulatedScaleY(node);
+        return Rendering.CursorAnchor.OfMeasuredText(node->ScreenX, node->ScreenY, MeasureWidth(text, raw[lineStart..cursor]), at?.Line ?? 0, pitch);
     }
 
     private static CodePointIndex? CursorIndexOf(AtkComponentTextInput* input)
@@ -121,7 +140,9 @@ internal static unsafe class TextFieldAccess
                 IntValue(input->HandlerValues.MaxByte),
                 data.MaxChar,
                 data.MaxByte,
-                input->GetInputMaxLength()
+                input->GetInputMaxLength(),
+                data.MaxLine,
+                data.Flags2.HasFlag(TextInputFlags2.MultiLine)
             )
         );
     }

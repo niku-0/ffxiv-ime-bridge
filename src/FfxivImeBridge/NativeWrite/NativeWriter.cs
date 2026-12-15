@@ -97,7 +97,7 @@ internal abstract record WriteReport
                 + Environment.NewLine
                 + "plan: "
                 + plan.Match(
-                    overflow: o => $"overflow controlsDropped={o.ControlsDropped} charsOver={o.CharsOver} bytesOver={o.BytesOver}",
+                    overflow: o => $"overflow controlsDropped={o.ControlsDropped} charsOver={o.CharsOver} bytesOver={o.BytesOver} linesOver={o.LinesOver}",
                     atCursor: p =>
                         $"placement={nameof(SplicePlan.Placed.AtCursor)} cursorByteOffset={p.CursorByteOffset} cursorIndexAfter={p.CursorIndexAfter} controlsDropped={p.ControlsDropped}",
                     atGameCursor: p =>

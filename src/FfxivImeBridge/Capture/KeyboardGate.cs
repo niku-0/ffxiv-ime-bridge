@@ -9,16 +9,16 @@ internal sealed class KeyboardGate
     public const int DefaultToggleScanCode = 0x29;
 
     private readonly IKeyStateReader keyState;
-    private readonly Func<bool> chatBoxEmpty;
+    private readonly Func<TextFieldId, bool> startsCommand;
     private readonly Press[] presses = Enumerable.Repeat(Press.Idle, 256).ToArray();
     private VirtualKey? charsBelongTo;
     private bool bypass;
     private Action<ToggleKey?>? capture;
 
-    public KeyboardGate(IKeyStateReader keyState, Func<bool> chatBoxEmpty)
+    public KeyboardGate(IKeyStateReader keyState, Func<TextFieldId, bool> startsCommand)
     {
         this.keyState = keyState;
-        this.chatBoxEmpty = chatBoxEmpty;
+        this.startsCommand = startsCommand;
     }
 
     public bool Capturing => capture is not null;
@@ -79,7 +79,7 @@ internal sealed class KeyboardGate
             return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive, keyClass);
         }
 
-        if (field.IsChatBox && vk.Value is VirtualKey.Code.Return or VirtualKey.Code.Escape)
+        if (field.TakesCommands && vk.Value is VirtualKey.Code.Return or VirtualKey.Code.Escape)
             bypass = false;
 
         switch (keyClass)
@@ -136,7 +136,7 @@ internal sealed class KeyboardGate
             return new GateDecision.Keyboard.Unasked(GateVerdict.Swallow, KeyboardRule.FollowsPress, KeyClass.Printing);
         }
 
-        if (field is { IsChatBox: true } && Bypasses(message, session))
+        if (field is { TakesCommands: true } && Bypasses(message, session, field))
         {
             presses[vk.Value] = new Press.Decided(GateVerdict.Pass);
             return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Bypass, KeyClass.Printing);
@@ -170,9 +170,9 @@ internal sealed class KeyboardGate
 
     private static KeyboardRule Following(Press press, KeyboardRule rule = KeyboardRule.FollowsPress) => press.IsUntouched ? KeyboardRule.Inactive : rule;
 
-    private bool Bypasses(KeyMessage.Char character, ForwardingSession session)
+    private bool Bypasses(KeyMessage.Char character, ForwardingSession session, TextFieldId field)
     {
-        var empty = chatBoxEmpty();
+        var empty = startsCommand(field);
         if (bypass && empty)
             bypass = false;
         if (!bypass)

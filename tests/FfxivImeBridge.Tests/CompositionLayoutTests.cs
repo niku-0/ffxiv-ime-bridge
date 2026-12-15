@@ -443,3 +443,46 @@ public sealed class CompositionLayoutTests
         Assert.True(plan.Ops.IndexOf(panel) < plan.Ops.IndexOf(row));
     }
 }
+
+public sealed class CursorLineAnchorTests
+{
+    private static readonly TextMetrics Metrics = new(20f, 16f, ChatAscent: 16f, text => text.Length * 10f);
+
+    [Fact]
+    public void In_a_multi_line_field_the_preedit_sits_on_the_line_the_cursor_marker_is_on()
+    {
+        var firstLine = CursorAnchor.OfCursorNode(x: 100, y: 120, textNodeTop: 122, multiLine: true);
+        var thirdLine = CursorAnchor.OfCursorNode(x: 160, y: 164, textNodeTop: 122, multiLine: true);
+        var state = CompositionState.Idle with { Preedit = new Preedit([new TextSegment("あい", TextFormat.None)], 0) };
+
+        var first = Assert.IsType<CompositionPlan.Showing>(CompositionLayout.Plan(state, firstLine, new(1000, 800), Metrics));
+        var third = Assert.IsType<CompositionPlan.Showing>(CompositionLayout.Plan(state, thirdLine, new(1000, 800), Metrics));
+
+        Assert.Equal(120, first.PreeditBox.Y);
+        Assert.Equal(new Rect(160, 164, 20, 20), third.PreeditBox);
+    }
+
+    [Fact]
+    public void In_a_one_line_field_the_preedit_still_sits_on_the_text_node()
+    {
+        var anchor = CursorAnchor.OfCursorNode(x: 100, y: 700, textNodeTop: 702, multiLine: false);
+
+        Assert.Equal(702, anchor.TextTop);
+    }
+
+    [Fact]
+    public void Without_a_cursor_node_the_cursor_line_and_the_width_before_it_on_that_line_place_the_anchor()
+    {
+        var anchor = CursorAnchor.OfMeasuredText(nodeX: 50, nodeTop: 200, widthInLine: 30, line: 2, linePitch: 18);
+
+        Assert.Equal(new CursorAnchor(80, 236, 236), anchor);
+    }
+
+    [Fact]
+    public void The_indicator_and_the_preedit_share_one_glyph_top_on_the_cursor_line()
+    {
+        var anchor = CursorAnchor.OfCursorNode(x: 100, y: 164, textNodeTop: 122, multiLine: true);
+
+        Assert.Equal(164 + 13 - 16, anchor.GlyphTop(chatAscent: 13, ascent: 16));
+    }
+}

@@ -33,7 +33,7 @@ internal readonly record struct FocusSnapshot(
 
     public string OwnerLabel => OwnerAddon ?? (TextInputActive ? "?" : "-");
 
-    private bool Counts(string addon) => addon == TextFieldId.ChatLogAddon || (ImeEnabled && !MultiLine && addon != TextFieldId.KeyboundBrawlerAddon);
+    private bool Counts(string addon) => addon == TextFieldId.ChatLogAddon || (ImeEnabled && addon != TextFieldId.KeyboundBrawlerAddon);
 
     public override string ToString() =>
         $"textInputActive={TextInputActive} owner={OwnerLabel} uiHidden={UiHidden} windowActive={WindowActive} imeEnabled={ImeEnabled} multiLine={MultiLine} → field={Field?.ToString() ?? "none"}";

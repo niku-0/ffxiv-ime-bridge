@@ -7,14 +7,17 @@ status: accepted
 ## Decision
 
 A focused `AtkComponentTextInput` is a Text Field the plugin composes in when its
-own `EnableIME` flag is on and its `MultiLine` flag is off. The Chat Box counts
+own `EnableIME` flag is on, whether its `MultiLine` flag is on or off. The Chat Box counts
 whatever its flags read, as it always has. The Keybound Brawler window,
 `KTGInput`, never counts. A field the game marks IME-off, such as a character
-name or a share code, gets every key untouched, and so does a multi-line field
-until multi-line input is built.
+name or a share code, gets every key untouched.
 
 The flag is read from the focused field each time focus is read, because the
 game changes it at run time. There is no list of windows in the plugin.
+
+The slash rule applies where the game reads commands: an empty Chat Box, and
+the start of a line of the Macro window's text, component node 119. Everywhere
+else a slash goes to fcitx5 like any other key.
 
 Forwarding stays one switch for every field: it is on or off for all of them.
 

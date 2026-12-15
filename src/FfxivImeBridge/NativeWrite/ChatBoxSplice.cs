@@ -2,8 +2,8 @@ using System.Text;
 
 namespace FfxivImeBridge.NativeWrite;
 
-/// <summary>The game's length limits for a text input, as its ULD data states them. 0 = no limit on that axis.</summary>
-internal readonly record struct ChatBoxLimits(int MaxChars, int MaxBytes)
+/// <summary>The game's length limits for a text input, as its ULD data states them. 0 = no limit on that axis; lines are counted only in a multi-line field.</summary>
+internal readonly record struct ChatBoxLimits(int MaxChars, int MaxBytes, int MaxLines = 0, bool MultiLine = false)
 {
     /// <summary>
     /// The limits the splice checks: a non-zero handler value wins over the ULD
@@ -12,12 +12,22 @@ internal readonly record struct ChatBoxLimits(int MaxChars, int MaxBytes)
     /// truncate. In-game the Chat Box reads MaxByte=500 everywhere and
     /// MaxChar=0: its limit is 500 bytes.
     /// </summary>
-    public static ChatBoxLimits Of(int? handlerMaxChar, int? handlerMaxByte, uint maxChar, uint maxByte, uint inputMaxLength) =>
+    public static ChatBoxLimits Of(
+        int? handlerMaxChar,
+        int? handlerMaxByte,
+        uint maxChar,
+        uint maxByte,
+        uint inputMaxLength,
+        uint maxLine = 0,
+        bool multiLine = false
+    ) =>
         new(
             handlerMaxChar is > 0 and var chars ? chars
                 : maxChar > 0 ? (int)maxChar
                 : (int)inputMaxLength,
-            handlerMaxByte is > 0 and var bytes ? bytes : (int)maxByte
+            handlerMaxByte is > 0 and var bytes ? bytes : (int)maxByte,
+            multiLine ? (int)maxLine : 0,
+            multiLine
         );
 }
 
@@ -41,15 +51,17 @@ internal abstract record SplicePlan
 
     public sealed record Overflow : SplicePlan
     {
-        public Overflow(UserText committed, int controlsDropped, int charsOver, int bytesOver)
+        public Overflow(UserText committed, int controlsDropped, int charsOver, int bytesOver, int linesOver = 0)
             : base(committed, controlsDropped)
         {
             CharsOver = charsOver;
             BytesOver = bytesOver;
+            LinesOver = linesOver;
         }
 
         public int CharsOver { get; }
         public int BytesOver { get; }
+        public int LinesOver { get; }
 
         public override T Match<T>(
             Func<Overflow, T> overflow,
@@ -129,7 +141,7 @@ internal static class ChatBoxSplice
 
     public static SplicePlan Plan(ReadOnlySpan<byte> current, CodePointIndex? cursorIndex, UserText committed, ChatBoxLimits limits)
     {
-        var (text, controlsDropped) = WithoutControls(committed.Reveal());
+        var (text, controlsDropped) = WithoutControls(committed.Reveal(), limits.MultiLine);
         var kept = new UserText(text);
         var committedBytes = Encoding.UTF8.GetBytes(text);
         var committedCodePoints = CursorIndex.CountCodePoints(committedBytes);
@@ -137,18 +149,21 @@ internal static class ChatBoxSplice
         var charsOver = limits.MaxChars > 0 ? Math.Max(0, CursorIndex.CountCodePoints(current) + committedCodePoints - limits.MaxChars) : 0;
         var bytesOver = limits.MaxBytes > 0 ? Math.Max(0, current.Length + committedBytes.Length - limits.MaxBytes) : 0;
 
+        var linesAdded = committedBytes.AsSpan().Count((byte)'\n');
+        var linesOver = limits.MultiLine && limits.MaxLines > 0 && linesAdded > 0 ? Math.Max(0, TextLines.Count(current) + linesAdded - limits.MaxLines) : 0;
+
         if (current.Contains(PayloadStart))
         {
-            return charsOver > 0 || bytesOver > 0
-                ? new SplicePlan.Overflow(kept, controlsDropped, charsOver, bytesOver)
+            return charsOver > 0 || bytesOver > 0 || linesOver > 0
+                ? new SplicePlan.Overflow(kept, controlsDropped, charsOver, bytesOver, linesOver)
                 : new SplicePlan.Placed.AtGameCursor(current.ToArray(), (cursorIndex ?? default).Plus(committedCodePoints), kept, controlsDropped);
         }
 
         var at = cursorIndex is { } index ? CursorIndex.ToByteOffset(current, index) : null;
         var offset = at?.Value ?? current.Length;
 
-        if (charsOver > 0 || bytesOver > 0)
-            return new SplicePlan.Overflow(kept, controlsDropped, charsOver, bytesOver);
+        if (charsOver > 0 || bytesOver > 0 || linesOver > 0)
+            return new SplicePlan.Overflow(kept, controlsDropped, charsOver, bytesOver, linesOver);
 
         var spliced = new byte[current.Length + committedBytes.Length];
         current[..offset].CopyTo(spliced);
@@ -168,12 +183,16 @@ internal static class ChatBoxSplice
     /// <c>InsertText</c> sanitises as well, but the plan tells a buffer
     /// holding <c>0x02</c> by that byte and must not introduce one either. Controls
     /// are single UTF-16 units, so surrogate pairs pass through whole.
+    /// A multi-line field keeps a committed line break, as <c>\n</c>, so that
+    /// the line limit can refuse it.
     /// </summary>
-    private static (string Text, int Dropped) WithoutControls(string committed)
+    private static (string Text, int Dropped) WithoutControls(string committed, bool keepLineBreaks)
     {
-        var dropped = committed.Count(IsControl);
-        return dropped == 0 ? (committed, 0) : (string.Concat(committed.Where(c => !IsControl(c))), dropped);
+        if (keepLineBreaks)
+            committed = committed.Replace("\r\n", "\n").Replace('\r', '\n');
+        var dropped = committed.Count(c => IsDropped(c, keepLineBreaks));
+        return dropped == 0 ? (committed, 0) : (string.Concat(committed.Where(c => !IsDropped(c, keepLineBreaks))), dropped);
     }
 
-    private static bool IsControl(char c) => c < ' ' || c == '\u007F';
+    private static bool IsDropped(char c, bool keepLineBreaks) => (c < ' ' || c == '\u007F') && !(keepLineBreaks && c == '\n');
 }

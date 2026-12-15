@@ -64,9 +64,25 @@ public sealed class FocusSnapshotTests
     }
 
     [Fact]
-    public void A_multi_line_field_stays_plain_whatever_its_ime_flag_says()
+    public void A_multi_line_field_with_the_game_ime_flag_on_is_a_text_field()
     {
-        Assert.Null(In("LetterEditor", ime: true, multiLine: true).Field);
+        Assert.Equal(new TextFieldId("LetterEditor", 4, "29"), In("LetterEditor", ime: true, multiLine: true).Field);
+    }
+
+    [Fact]
+    public void A_multi_line_field_with_the_game_ime_flag_off_is_not_a_text_field()
+    {
+        Assert.Null(In("LetterEditor", ime: false, multiLine: true).Field);
+    }
+
+    [Fact]
+    public void The_macro_text_is_node_119_of_the_macro_window_and_the_macro_name_is_not()
+    {
+        Assert.True(Fields.MacroText.IsMacroText);
+        Assert.True(new TextFieldId("Macro", 9, "7/119").IsMacroText);
+        Assert.False(Fields.MacroName.IsMacroText);
+        Assert.False(new TextFieldId("Macro", 9, "7/1119").IsMacroText);
+        Assert.False(new TextFieldId("LetterEditor", 9, "119").IsMacroText);
     }
 
     [Fact]
