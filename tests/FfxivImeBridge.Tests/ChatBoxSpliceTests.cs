@@ -258,6 +258,55 @@ public sealed class MultiLineSpliceTests
     }
 
     [Fact]
+    public void A_full_inserted_line_before_a_break_is_refused_when_text_follows_the_cursor_and_kept_when_none_does()
+    {
+        var commit = new string('あ', 60) + "\rx";
+
+        Assert.Equal(1, Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8("z"), cursorIndex: 0, commit, Macro)).BytesOver);
+        Assert.Equal(new string('あ', 60) + "\rx", Text(Splice.Plan([], cursorIndex: 0, commit, Macro)));
+    }
+
+    [Fact]
+    public void A_phrase_on_the_cursor_line_counts_its_bytes_in_that_lines_limit()
+    {
+        var line = "\u0002ab\u0003" + new string('a', 175);
+
+        var plan = Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8(line), cursorIndex: 177, "bc", Macro, cursorByte: line.Length));
+
+        Assert.Equal(1, plan.BytesOver);
+    }
+
+    [Fact]
+    public void A_phrase_on_an_earlier_line_does_not_count_the_bytes_of_the_cursor_line_it_is_not_on()
+    {
+        var text = "\u0002" + new string('a', 170) + "\u0003\rb";
+
+        var plan = Splice.Plan(Utf8(text), cursorIndex: 3, "いう", Macro, cursorByte: text.Length);
+
+        Assert.IsAssignableFrom<SplicePlan.Placed>(plan);
+    }
+
+    [Fact]
+    public void A_commit_in_a_text_with_a_phrase_is_checked_at_the_modules_cursor_not_at_the_end_of_the_text()
+    {
+        var text = "ab\u0002c\u0003\r" + new string('a', 180);
+
+        var plan = Splice.Plan(Utf8(text), cursorIndex: 3, "x", Macro, cursorByte: 6);
+
+        Assert.IsAssignableFrom<SplicePlan.Placed>(plan);
+    }
+
+    [Fact]
+    public void A_break_byte_inside_a_phrase_is_not_a_line_in_the_line_limit()
+    {
+        var limits = Macro with { MaxLines = 2 };
+        var text = "a\u0002x\ry\u0003\rb";
+
+        Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8(text), cursorIndex: 5, "\r", limits, cursorByte: text.Length));
+        Assert.IsAssignableFrom<SplicePlan.Placed>(Splice.Plan(Utf8("a\u0002x\ry\u0003"), cursorIndex: 3, "\r", limits, cursorByte: 6));
+    }
+
+    [Fact]
     public void A_commit_into_a_text_already_at_the_line_limit_is_kept_when_it_adds_no_line()
     {
         var limits = Macro with { MaxLines = 3 };
@@ -368,6 +417,18 @@ public sealed class TextLinesTests
         Assert.False(AtLineStart(text, new CodePointIndex(2)));
         Assert.True(AtLineStart(text, new CodePointIndex(3)));
         Assert.False(AtLineStart(text, new CodePointIndex(4)));
+    }
+
+    [Fact]
+    public void The_cursor_in_a_text_with_a_phrase_is_placed_by_its_byte_offset_and_a_break_inside_the_phrase_is_no_line()
+    {
+        var text = Utf8("a\u0002x\ry\u0003\rbc");
+
+        var at = TextLines.Locate(text, new CodePointIndex(4), new ByteOffset(text.Length - 1));
+
+        Assert.Equal(1, at?.Line);
+        Assert.Equal(text.Length - 2, at?.LineStart.Value);
+        Assert.Equal(2, TextLines.Count(text));
     }
 
     [Fact]

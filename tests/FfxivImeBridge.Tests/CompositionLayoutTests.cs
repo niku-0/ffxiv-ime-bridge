@@ -446,7 +446,7 @@ public sealed class CompositionLayoutTests
 
 public sealed class CursorLineAnchorTests
 {
-    private const float Pitch = 21f;
+    private const float Pitch = 14f;
     private static readonly TextMetrics Metrics = new(20f, 16f, ChatAscent: 16f, text => text.Length * 10f);
 
     private static Rect PreeditBox(CursorAnchor anchor)
@@ -466,9 +466,17 @@ public sealed class CursorLineAnchorTests
     }
 
     [Fact]
+    public void The_line_pitch_is_the_games_line_spacing_not_the_font_size_added_to_it()
+    {
+        Assert.Equal(14, CursorAnchor.LinePitch(fontSize: 12, lineSpacing: 14, scale: 1));
+        Assert.Equal(21, CursorAnchor.LinePitch(fontSize: 12, lineSpacing: 14, scale: 1.5f));
+        Assert.Equal(12, CursorAnchor.LinePitch(fontSize: 12, lineSpacing: 0, scale: 1));
+    }
+
+    [Fact]
     public void In_a_one_line_field_the_preedit_still_sits_on_the_text_node()
     {
-        var anchor = CursorAnchor.OfCursorNode(x: 100, y: 700, textNodeTop: 702, multiLine: false, Pitch);
+        var anchor = CursorAnchor.OfCursorNode(x: 100, y: 744, textNodeTop: 702, multiLine: false, Pitch);
 
         Assert.Equal(702, anchor.TextTop);
     }

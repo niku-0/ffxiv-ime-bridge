@@ -149,7 +149,13 @@ internal static class ChatBoxSplice
 
     private const byte LineBreak = 0x0D;
 
-    public static SplicePlan Plan(ReadOnlySpan<byte> current, CodePointIndex? cursorIndex, UserText committed, ChatBoxLimits limits)
+    public static SplicePlan Plan(
+        ReadOnlySpan<byte> current,
+        CodePointIndex? cursorIndex,
+        UserText committed,
+        ChatBoxLimits limits,
+        ByteOffset? cursorByte = null
+    )
     {
         var (text, controlsDropped) = WithoutControls(committed.Reveal(), limits.PerLine);
         var kept = new UserText(text);
@@ -157,31 +163,33 @@ internal static class ChatBoxSplice
         var committedCodePoints = CursorIndex.CountCodePoints(committedBytes);
 
         var charsOver = limits.MaxChars > 0 ? Math.Max(0, CursorIndex.CountCodePoints(current) + committedCodePoints - limits.MaxChars) : 0;
-        var bytesOver = limits.MaxBytes > 0 && !limits.PerLine ? Math.Max(0, current.Length + committedBytes.Length - limits.MaxBytes) : 0;
 
         var linesAdded = committedBytes.AsSpan().Count(LineBreak);
         var linesOver = limits.PerLine && linesAdded > 0 ? Math.Max(0, TextLines.Count(current) + linesAdded - limits.MaxLines) : 0;
 
-        if (current.Contains(PayloadStart))
-        {
-            return charsOver > 0 || bytesOver > 0 || linesOver > 0
-                ? new SplicePlan.Overflow(kept, controlsDropped, charsOver, bytesOver, linesOver)
-                : new SplicePlan.Placed.AtGameCursor(current.ToArray(), (cursorIndex ?? default).Plus(committedCodePoints), kept, controlsDropped);
-        }
-
-        var at = cursorIndex is { } index ? CursorIndex.ToByteOffset(current, index) : null;
+        var hasPayload = current.Contains(PayloadStart);
+        var at =
+            hasPayload ? cursorByte
+            : cursorIndex is { } index ? CursorIndex.ToByteOffset(current, index)
+            : null;
         var offset = at?.Value ?? current.Length;
+        var perLine = limits.PerLine && limits.MaxBytes > 0 && (at != null || !hasPayload);
 
         var spliced = new byte[current.Length + committedBytes.Length];
         current[..offset].CopyTo(spliced);
         committedBytes.CopyTo(spliced, offset);
         current[offset..].CopyTo(spliced.AsSpan(offset + committedBytes.Length));
 
-        if (limits.PerLine && limits.MaxBytes > 0)
-            bytesOver = LineBytesOver(spliced, offset, offset + committedBytes.Length, limits.MaxBytes);
+        var bytesOver =
+            limits.MaxBytes <= 0 ? 0
+            : perLine ? LineBytesOver(spliced, offset, offset + committedBytes.Length, limits.MaxBytes)
+            : Math.Max(0, current.Length + committedBytes.Length - limits.MaxBytes);
 
         if (charsOver > 0 || bytesOver > 0 || linesOver > 0)
             return new SplicePlan.Overflow(kept, controlsDropped, charsOver, bytesOver, linesOver);
+
+        if (hasPayload)
+            return new SplicePlan.Placed.AtGameCursor(current.ToArray(), (cursorIndex ?? default).Plus(committedCodePoints), kept, controlsDropped);
 
         var after = new ByteOffset(offset + committedBytes.Length);
         var afterIndex = CursorIndex.FromByteOffset(spliced, after);
@@ -191,26 +199,21 @@ internal static class ChatBoxSplice
     }
 
     /// <summary>
-    /// The game subtracts only the line before and the line after the cursor, and allows one byte less on the last inserted line when more lines follow it.
+    /// The game subtracts the line before and the line after the cursor from each inserted line's limit: one byte less on an inserted line that another follows, and on the last inserted line when more lines follow it.
     /// </summary>
     private static int LineBytesOver(ReadOnlySpan<byte> spliced, int insertStart, int insertEnd, int maxBytes)
     {
-        var from = TextLines.LineStart(spliced[..insertStart]);
-        var tail = TextLines.NextBreak(spliced[insertEnd..]);
-        var to = tail < 0 ? spliced.Length : insertEnd + tail;
+        var lines = TextLines.Spans(spliced);
+        var first = lines.FindIndex(l => insertStart <= l.End);
+        var last = lines.FindIndex(l => insertEnd <= l.End);
+        var textFollows = insertEnd < spliced.Length;
         var over = 0;
-        var start = from;
-        while (true)
+        for (var i = first; i <= last; i++)
         {
-            var next = TextLines.NextBreak(spliced[start..to]);
-            var last = next < 0;
-            var end = last ? to : start + next;
-            var limit = last && to < spliced.Length ? maxBytes - 1 : maxBytes;
-            over = Math.Max(over, end - start - limit);
-            if (last)
-                return over;
-            start = end + 1;
+            var shortened = i < last ? textFollows : last < lines.Count - 1;
+            over = Math.Max(over, lines[i].End - lines[i].Start - (shortened ? maxBytes - 1 : maxBytes));
         }
+        return over;
     }
 
     /// <summary>

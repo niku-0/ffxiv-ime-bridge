@@ -3,8 +3,6 @@ using FfxivImeBridge.Session;
 
 namespace FfxivImeBridge.Capture;
 
-/// <param name="AtStart">A slash typed here is a game command: an empty Chat Box, or the start of a macro line.</param>
-/// <param name="Line">The line the Cursor is on, so that a command word ends when the Cursor moves to another.</param>
 internal readonly record struct CommandPlace(bool AtStart, int Line);
 
 internal sealed class KeyboardGate

@@ -13,7 +13,7 @@ internal sealed record ModuleStrings(string Before, string Selected, string Afte
         $"module strings: before=\"{Before}\" sel=\"{Selected}\" after=\"{After}\" input=\"{Input}\" evaluated=\"{Evaluated}\"";
 }
 
-internal sealed record ChatBoxText(byte[] RawText, CodePointIndex? CursorIndex, ChatBoxLimits Limits);
+internal sealed record ChatBoxText(byte[] RawText, CodePointIndex? CursorIndex, ChatBoxLimits Limits, ByteOffset? CursorByte = null);
 
 internal sealed record ChatBoxState(
     byte[] RawText,

@@ -14,6 +14,9 @@ internal readonly record struct CursorAnchor(float X, float Y, float TextTop)
     public static CursorAnchor OfMeasuredText(float nodeX, float nodeTop, float widthInLine, int line, float linePitch) =>
         new(nodeX + widthInLine, nodeTop + line * linePitch, nodeTop + line * linePitch);
 
+    /// <summary>The game's LineSpacing is the whole line height, and 0 means the font size.</summary>
+    public static float LinePitch(byte fontSize, byte lineSpacing, float scale) => (lineSpacing == 0 ? fontSize : lineSpacing) * scale;
+
     public float GlyphTop(float chatAscent, float ascent) => TextTop + chatAscent - ascent;
 }
 

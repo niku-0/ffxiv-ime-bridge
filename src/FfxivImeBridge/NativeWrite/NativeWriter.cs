@@ -168,7 +168,7 @@ internal sealed class NativeWriter
         var box = TextFieldAccess.ReadText(input);
         var handle = (nint)input; // a lambda cannot capture the pointer itself
         return ChatBoxSplice
-            .Plan(box.RawText, box.CursorIndex, text, box.Limits)
+            .Plan(box.RawText, box.CursorIndex, text, box.Limits, box.CursorByte)
             .Match(
                 overflow: overflow => new WriteReport.Refused(field, text, overflow, box.Limits),
                 atCursor: plan => InsertAtCursor((AtkComponentTextInput*)handle, field, text, plan, notifySelection: true),

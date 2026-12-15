@@ -35,7 +35,7 @@ internal static unsafe class TextFieldAccess
             return new CommandPlace(chat != null && chat->RawString.AsSpan().IsEmpty, 0);
         }
         var input = field.IsMacroText ? TextFieldFocus.Resolve(field) : null;
-        if (input == null || TextLines.Locate(input->RawString.AsSpan(), CursorIndexOf(input)) is not { } at)
+        if (input == null || TextLines.Locate(input->RawString.AsSpan(), CursorIndexOf(input), CursorByteOf(input)) is not { } at)
             return new CommandPlace(false, -1);
         return new CommandPlace(at.LineStart == at.Cursor, at.Line);
     }
@@ -91,7 +91,7 @@ internal static unsafe class TextFieldAccess
         var text = input->AtkTextNode;
         var cursorNode = input->CursorContainer;
         var multiLine = input->ComponentTextData.Flags2.HasFlag(TextInputFlags2.MultiLine);
-        var pitch = text == null ? 0f : (text->FontSize + text->LineSpacing) * AccumulatedScaleY(&text->AtkResNode);
+        var pitch = text == null ? 0f : Rendering.CursorAnchor.LinePitch(text->FontSize, text->LineSpacing, AccumulatedScaleY(&text->AtkResNode));
         if (cursorNode != null)
         {
             return Rendering.CursorAnchor.OfCursorNode(
@@ -107,10 +107,16 @@ internal static unsafe class TextFieldAccess
             return null;
         var node = &text->AtkResNode;
         var raw = input->RawString.AsSpan();
-        var at = TextLines.Locate(raw, CursorIndexOf(input));
+        var at = TextLines.Locate(raw, CursorIndexOf(input), CursorByteOf(input));
         var lineStart = at?.LineStart.Value ?? 0;
         var cursor = at?.Cursor.Value ?? raw.Length;
         return Rendering.CursorAnchor.OfMeasuredText(node->ScreenX, node->ScreenY, MeasureWidth(text, raw[lineStart..cursor]), at?.Line ?? 0, pitch);
+    }
+
+    private static ByteOffset? CursorByteOf(AtkComponentTextInput* input)
+    {
+        var module = Module();
+        return IsModuleTarget(module, input) ? new ByteOffset(module->RawTextBeforeSelection.Length) : null;
     }
 
     private static CodePointIndex? CursorIndexOf(AtkComponentTextInput* input)
@@ -142,7 +148,8 @@ internal static unsafe class TextFieldAccess
                 data.MaxLine,
                 data.Flags2.HasFlag(TextInputFlags2.MultiLine),
                 IntValue(input->HandlerValues.MaxLine)
-            )
+            ),
+            CursorByteOf(input)
         );
     }
 
