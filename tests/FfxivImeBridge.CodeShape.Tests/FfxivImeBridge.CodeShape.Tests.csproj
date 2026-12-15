@@ -16,8 +16,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/FfxivImeBridge/FfxivImeBridge.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/FfxivImeBridge/FfxivImeBridge.csproj" ReferenceOutputAssembly="false" OutputItemType="PluginAssembly" />
     <ProjectReference Include="../../src/FfxivImeBridge.Fcitx/FfxivImeBridge.Fcitx.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../tools/FfxivImeBridge.TransportProbe/FfxivImeBridge.TransportProbe.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
+
+  <Target Name="RecordPluginOutputFolder" AfterTargets="ResolveProjectReferences" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <AssemblyMetadata Include="PluginOutputFolder" Value="@(PluginAssembly->'%(RootDir)%(Directory)')" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -22,7 +22,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="CSharpier.MsBuild" Version="1.4.3" PrivateAssets="all" />
+    <!-- CSharpier.MsBuild also carries a lib/ DLL; PrivateAssets only hides it from dependents, so without IncludeAssets it ships in the plugin zip. -->
+    <PackageReference Include="CSharpier.MsBuild" Version="1.4.3" PrivateAssets="all" IncludeAssets="build" />
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="4.14.0" PrivateAssets="all" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)AreaDependencies.txt" />
