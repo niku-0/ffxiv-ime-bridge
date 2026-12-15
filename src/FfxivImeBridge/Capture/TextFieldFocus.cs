@@ -19,8 +19,6 @@ internal readonly record struct FocusSnapshot(
     bool MultiLine = false
 )
 {
-    public const string ChatLogAddon = TextFieldId.ChatLogAddon;
-
     /// <summary>
     /// The walk resolved for every field tried in-game
     /// (<c>v0.1.2:.scratch/ffxiv-ime-bridge/issues/03-keyboard-capture-no-double-input.md</c>),
