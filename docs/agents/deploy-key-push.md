@@ -15,9 +15,14 @@ thing that uses it.
 - Checks GitHub's host key against the ED25519 key pinned in the script, whose
   fingerprint is the one GitHub publishes. A different key is refused; nothing is learned
   on first use.
-- Pushes only to `git@github.com:niku-0/ffxiv-ime-bridge.git`. It refuses any refspec that
-  forces (`+`), deletes (`:`), starts with an option, or targets `main`, and it accepts no
-  other flag than `--dry-run`.
+- Pushes only to `git@github.com:niku-0/ffxiv-ime-bridge.git`, and only to one branch other
+  than `main` or to one tag. It refuses any refspec that forces (`+`), deletes (`:`) or
+  starts with an option, and it accepts no other flag than `--dry-run`.
+- Takes a refspec in two forms. `<source>:<destination>` needs the destination in full, as
+  `refs/heads/<branch>` or `refs/tags/<tag>`; a short one such as `side` or `heads/side` is
+  refused, because Git decides what it means from the refs on GitHub. A source alone, such
+  as `side`, `v1.2.3` or `HEAD`, is resolved to the local branch or tag it names and pushed
+  to the same full name, so `HEAD` with `main` checked out is refused.
 - Has two modes: `ls-remote` reads the repository's refs, and `push [--dry-run] <refspec>`
   pushes one ref.
 

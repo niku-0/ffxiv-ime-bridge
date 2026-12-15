@@ -12,6 +12,7 @@ die() {
 }
 
 [ -n "${DEPLOY_KEY:-}" ] || die "DEPLOY_KEY is not set; run this through infinitary-secrets-axi inject"
+export -n DEPLOY_KEY
 
 mode=${1:-}
 [ $# -gt 0 ] && shift
@@ -31,9 +32,16 @@ case $mode in
     case $refspec in
       ''|+*|-*|:*) die "refusing refspec '$refspec': only a plain refspec, never a forced or deleting one" ;;
     esac
-    destination=${refspec##*:}
+    if [[ $refspec != *:* ]]; then
+      ref=$(git rev-parse --verify --quiet --symbolic-full-name "$refspec" || true)
+      [ -n "$ref" ] || die "refusing refspec '$refspec': it names no local branch or tag"
+      refspec=$ref:$ref
+    fi
+    destination=${refspec#*:}
     case $destination in
-      ''|main|refs/heads/main) die "refusing to push to the default branch from this script" ;;
+      refs/heads/main) die "refusing to push to the default branch from this script" ;;
+      refs/heads/*|refs/tags/*) git check-ref-format "$destination" || die "refusing destination '$destination': not one valid ref name" ;;
+      *) die "refusing destination '$destination': spell it in full, as refs/heads/<branch> or refs/tags/<tag>" ;;
     esac
     ;;
   *)
@@ -54,8 +62,6 @@ trap on_signal INT TERM HUP
 printf '%s\n' "$host_key" > "$work/known_hosts"
 unset DEPLOY_KEY
 
-# The captain's SSH agent, ssh config and git config are never read: the key
-# is the only identity offered, and host keys come only from the pinned file.
 unset SSH_AUTH_SOCK
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_SSH_COMMAND="ssh -F /dev/null -i $work/key -o IdentitiesOnly=yes -o IdentityAgent=none -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$work/known_hosts -o GlobalKnownHostsFile=/dev/null"
