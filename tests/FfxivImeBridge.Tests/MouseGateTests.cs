@@ -44,7 +44,7 @@ public sealed class MouseGateTests
     private void Compose()
     {
         session.Forwarding = true;
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         Fcitx.Compose("か");
         session.TakeSnapshot();
     }
@@ -157,7 +157,7 @@ public sealed class MouseGateTests
         Assert.Equal(inert, Decide(Press(OnRow1)));
 
         session.Forwarding = true;
-        session.ObserveFocus(chatBoxFocused: true);
+        session.ObserveFocus(Fields.ChatBox);
         Assert.Equal(inert, Decide(Press(OnRow1)));
 
         Fcitx.Compose("か");
@@ -171,7 +171,7 @@ public sealed class MouseGateTests
         Assert.Equal(inert, Decide(Press(OnRow1)));
 
         current = session;
-        session.ObserveFocus(chatBoxFocused: false);
+        session.ObserveFocus(null);
         Assert.Equal(inert, Decide(Press(OnRow1)));
 
         Assert.Equal(["FocusIn", "Reset", "FocusOut"], Fcitx.Calls);

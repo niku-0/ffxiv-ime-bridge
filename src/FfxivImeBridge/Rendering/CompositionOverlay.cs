@@ -21,9 +21,9 @@ internal sealed class CompositionOverlay(GameThreadDriver driver, IGameGui gui, 
     {
         LastPlan = null;
         LastPreedit = null;
-        if (gui.GameUiHidden || driver.FrameComposition is not { } state)
+        if (gui.GameUiHidden || driver.FrameComposition is not { } state || driver.FocusedField is not { } field)
             return;
-        if (state.Preedit.IsEmpty || ChatBoxAccess.CursorAnchor(gui) is not { } anchor || ChatBoxAccess.Style(gui) is not { } style)
+        if (state.Preedit.IsEmpty || TextFieldAccess.CursorAnchor(gui, field) is not { } anchor || TextFieldAccess.Style(gui, field) is not { } style)
             return;
 
         using var pushed = font.PushFor(style);

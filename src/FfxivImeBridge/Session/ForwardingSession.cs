@@ -44,6 +44,8 @@ internal abstract record KeyAnswer
     }
 }
 
+internal sealed record FieldCommit(TextFieldId Field, UserText Text);
+
 internal sealed class ForwardingSession : IAsyncDisposable
 {
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMilliseconds(50);
@@ -54,13 +56,14 @@ internal sealed class ForwardingSession : IAsyncDisposable
     private readonly Action<string> chatLine;
     private readonly Action<string> log;
     private readonly MainThreadQueue queue = new();
-    private readonly ConcurrentQueue<UserText> commits = new();
+    private readonly ConcurrentQueue<FieldCommit> commits = new();
     private readonly CancellationTokenSource disposal = new();
     private readonly TimeSpan askTimeout;
     private SessionLink link;
     private bool fcitxOnBus = true;
     private bool forwarding;
-    private bool chatBoxFocused;
+    private TextFieldId? focusedField;
+    private TextFieldId? composingField;
     private int consecutiveTimeouts;
     private int trayIconReads;
 
@@ -122,14 +125,33 @@ internal sealed class ForwardingSession : IAsyncDisposable
 
     public void TakeSnapshot() => Composition = link.Attached?.Client.State ?? CompositionState.Idle;
 
-    public bool ChatBoxFocused => chatBoxFocused;
+    public TextFieldId? FocusedField => focusedField;
+
+    public bool FieldFocused => focusedField is not null;
 
     public IndicatorGlyph? IndicatorGlyph =>
         Degraded ? Session.IndicatorGlyph.Degraded
         : CurrentInputMethod is { } im ? Session.IndicatorGlyph.For(im, TrayIcon)
         : null;
 
-    public bool TryTakeCommit(out UserText text) => commits.TryDequeue(out text);
+    /// <summary>
+    /// A Commit is deliverable to the field whose Composition it came from, if that is still the focused field; the Chat Box is the one field the game lets us address without focus.
+    /// Anything else is dropped here, so a late Commit never lands in another field.
+    /// </summary>
+    public bool TryTakeCommit(out FieldCommit commit)
+    {
+        while (commits.TryDequeue(out var next))
+        {
+            if (next.Field.IsChatBox || next.Field == focusedField)
+            {
+                commit = next;
+                return true;
+            }
+            log("dropped a Commit that no longer belongs to the focused text field");
+        }
+        commit = null!;
+        return false;
+    }
 
     public KeyAnswer Ask(KeyEvent key)
     {
@@ -199,15 +221,20 @@ internal sealed class ForwardingSession : IAsyncDisposable
         }
     }
 
-    public void ObserveFocus(bool chatBoxFocused)
+    public void ObserveFocus(TextFieldId? field)
     {
-        if (this.chatBoxFocused == chatBoxFocused)
+        if (focusedField == field)
             return;
-        this.chatBoxFocused = chatBoxFocused;
-        if (chatBoxFocused)
-            OnFocusGained();
-        else
+        var lost = focusedField is not null;
+        if (field is not null && field != composingField)
+            Volatile.Write(ref composingField, null);
+        focusedField = field;
+        if (lost)
             OnFocusLost();
+        if (field is null)
+            return;
+        Volatile.Write(ref composingField, field);
+        OnFocusGained();
     }
 
     private void OnFocusGained()
@@ -243,7 +270,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
 
     private void ReadTrayIcon()
     {
-        if (!chatBoxFocused || NothingToTell)
+        if (focusedField is null || NothingToTell)
             return;
         var read = ++trayIconReads;
         factory
@@ -252,7 +279,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
                 t =>
                     queue.Post(() =>
                     {
-                        if (read == trayIconReads && chatBoxFocused)
+                        if (read == trayIconReads && focusedField is not null)
                             TrayIcon = t.Result;
                     }),
                 CancellationToken.None,
@@ -313,7 +340,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
         link = new SessionLink.Healthy(Attach(done.Result));
         log("input context recreated; forwarding degraded lifted");
         Forget(busLost.Context.Client.DisposeAsync());
-        if (chatBoxFocused)
+        if (focusedField is not null)
             FocusIn();
     }
 
@@ -321,10 +348,18 @@ internal sealed class ForwardingSession : IAsyncDisposable
     {
         CurrentInputMethod = null;
         TrayIcon = null;
-        var attached = new AttachedContext(next, info => queue.Post(() => CurrentInputMethod = info), text => commits.Enqueue(new UserText(text)));
+        var attached = new AttachedContext(next, info => queue.Post(() => CurrentInputMethod = info), text => Tag(new UserText(text)));
         next.InputMethodChanged += attached.OnInputMethodChanged;
         next.Committed += attached.OnCommitted;
         return attached;
+    }
+
+    private void Tag(UserText text)
+    {
+        if (Volatile.Read(ref composingField) is { } field)
+            commits.Enqueue(new FieldCommit(field, text));
+        else
+            log("dropped a Commit that arrived while no text field had focus");
     }
 
     private static void Detach(AttachedContext attached)
@@ -343,8 +378,7 @@ internal sealed class ForwardingSession : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         disposal.Cancel();
-        if (chatBoxFocused)
-            ObserveFocus(chatBoxFocused: false);
+        ObserveFocus(null);
         if (link.Attached is not { } old)
             return;
         var nothingToTell = NothingToTell;

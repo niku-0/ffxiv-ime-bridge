@@ -33,7 +33,7 @@ internal sealed class SessionLifecycle : IDisposable
     private OpenedSession? opened;
     internal Task? attempt;
     private DateTimeOffset? lastAttempt;
-    private bool chatBoxFocused;
+    private bool fieldFocused;
 
     public SessionLifecycle(ISessionSource source, Configuration config, Action<string> chatLine, Action<string> log, TimeProvider clock)
     {
@@ -54,12 +54,12 @@ internal sealed class SessionLifecycle : IDisposable
 
     public bool Reconnect() => Attempt(ReconnectTrigger.Manual);
 
-    public void ObserveFocus(bool chatBoxFocused)
+    public void ObserveFocus(bool fieldFocused)
     {
-        if (this.chatBoxFocused == chatBoxFocused)
+        if (this.fieldFocused == fieldFocused)
             return;
-        this.chatBoxFocused = chatBoxFocused;
-        if (!chatBoxFocused || !NeedsReconnect)
+        this.fieldFocused = fieldFocused;
+        if (!fieldFocused || !NeedsReconnect)
             return;
         if (lastAttempt is { } last && clock.GetUtcNow() - last < AutomaticInterval)
             return;

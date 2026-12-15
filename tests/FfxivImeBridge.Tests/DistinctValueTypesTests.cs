@@ -59,7 +59,7 @@ public class DistinctValueTypesTests
     public void A_write_report_never_prints_the_draft_in_its_log_summary()
     {
         var plan = Assert.IsAssignableFrom<SplicePlan.Placed>(Splice.Plan([], 0, "秘密", new ChatBoxLimits(0, 0)));
-        var report = new WriteReport.Written(new UserText("秘密"), plan);
+        var report = new WriteReport.Written(Fields.ChatBox, new UserText("秘密"), plan);
 
         Assert.DoesNotContain("秘密", report.Summary);
     }

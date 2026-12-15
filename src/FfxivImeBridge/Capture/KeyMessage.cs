@@ -253,24 +253,28 @@ internal abstract record KeyMessage
         ) => deadChar(this);
     }
 
+    private string Name =>
+        Message switch
+        {
+            WindowMessage.KeyDown => "KEYDOWN",
+            WindowMessage.KeyUp => "KEYUP",
+            WindowMessage.Char => "CHAR",
+            WindowMessage.DeadChar => "DEADCHAR",
+            WindowMessage.SysKeyDown => "SYSKEYDOWN",
+            WindowMessage.SysKeyUp => "SYSKEYUP",
+            WindowMessage.SysChar => "SYSCHAR",
+            WindowMessage.SysDeadChar => "SYSDEADCHAR",
+            WindowMessage.UniChar => "UNICHAR",
+            _ => $"WM_0x{Message:X4}",
+        };
+
+    /// <summary>The message's kind alone: its key and character say what the player typed.</summary>
+    public string Redacted() => Name;
+
     public sealed override string ToString()
     {
         var sb = new StringBuilder();
-        sb.Append(
-            Message switch
-            {
-                WindowMessage.KeyDown => "KEYDOWN",
-                WindowMessage.KeyUp => "KEYUP",
-                WindowMessage.Char => "CHAR",
-                WindowMessage.DeadChar => "DEADCHAR",
-                WindowMessage.SysKeyDown => "SYSKEYDOWN",
-                WindowMessage.SysKeyUp => "SYSKEYUP",
-                WindowMessage.SysChar => "SYSCHAR",
-                WindowMessage.SysDeadChar => "SYSDEADCHAR",
-                WindowMessage.UniChar => "UNICHAR",
-                _ => $"WM_0x{Message:X4}",
-            }
-        );
+        sb.Append(Name);
 
         var named = Match(
             notKeyboard: _ => false,

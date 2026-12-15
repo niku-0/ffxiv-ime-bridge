@@ -61,13 +61,13 @@ internal sealed class Bridge : IGameThreadHost, IDisposable
         }
     }
 
-    public FocusSnapshot ReadFocus() => ChatBoxFocus.Read(gui);
+    public FocusSnapshot ReadFocus() => TextFieldFocus.Read(gui);
 
     public ToggleKey ToggleKey => config.Current.ToggleKey;
 
-    public void ObserveFocus(bool chatBoxFocused) => lifecycle.ObserveFocus(chatBoxFocused);
+    public void ObserveFocus(TextFieldId? field) => lifecycle.ObserveFocus(field is not null);
 
-    public void Write(UserText text) => writer.Write(text);
+    public void Write(TextFieldId field, UserText text) => writer.Write(field, text);
 
     public void Dispose() => Dispose(SessionLifecycle.Grace);
 

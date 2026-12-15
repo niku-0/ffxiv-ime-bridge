@@ -37,7 +37,7 @@ internal sealed class MouseGate(Func<CompositionPlan?> lastPlan)
         [NotNullWhen(true)] out CompositionPlan? plan
     )
     {
-        session = candidate is { GateActive: true, ChatBoxFocused: true } active && !frame.Preedit.IsEmpty ? active : null;
+        session = candidate is { GateActive: true, FieldFocused: true } active && !frame.Preedit.IsEmpty ? active : null;
         plan = session is null ? null : lastPlan();
         return plan is not null;
     }

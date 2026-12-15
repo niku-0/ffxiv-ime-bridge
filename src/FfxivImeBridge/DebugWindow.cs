@@ -123,7 +123,7 @@ internal sealed class DebugWindow : Window
         ImGui.PopTextWrapPos();
 
         var focus = hook.ReadFocus();
-        ImGui.PushStyleColor(ImGuiCol.Text, focus.ChatBoxFocused ? Passed : Skipped);
+        ImGui.PushStyleColor(ImGuiCol.Text, focus.Field is not null ? Passed : Skipped);
         ImGui.TextUnformatted($"Focus: {focus}");
         ImGui.PopStyleColor();
 

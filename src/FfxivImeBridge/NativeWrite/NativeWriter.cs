@@ -6,14 +6,17 @@ namespace FfxivImeBridge.NativeWrite;
 
 internal abstract record WriteReport
 {
-    private WriteReport(UserText text, string detail)
+    private WriteReport(TextFieldId field, UserText text, string detail)
     {
         At = DateTime.Now;
+        Field = field;
         Text = text;
         Detail = detail;
     }
 
     public DateTime At { get; }
+
+    public TextFieldId Field { get; }
 
     public UserText Text { get; }
 
@@ -27,8 +30,8 @@ internal abstract record WriteReport
 
     public sealed record Written : WriteReport
     {
-        public Written(UserText text, SplicePlan.Placed plan)
-            : base(text, Where(plan)) => PlacedPlan = plan;
+        public Written(TextFieldId field, UserText text, SplicePlan.Placed plan)
+            : base(field, text, Where(plan)) => PlacedPlan = plan;
 
         public SplicePlan.Placed PlacedPlan { get; }
 
@@ -48,8 +51,8 @@ internal abstract record WriteReport
 
     public sealed record Refused : WriteReport
     {
-        public Refused(UserText text, SplicePlan.Overflow plan, ChatBoxLimits limits)
-            : base(text, Overflow.Describe(plan, limits)) => OverflowPlan = plan;
+        public Refused(TextFieldId field, UserText text, SplicePlan.Overflow plan, ChatBoxLimits limits)
+            : base(field, text, Overflow.Describe(plan, limits)) => OverflowPlan = plan;
 
         public SplicePlan.Overflow OverflowPlan { get; }
         public override string Outcome => nameof(Refused);
@@ -60,14 +63,16 @@ internal abstract record WriteReport
 
     public sealed record Failed : WriteReport
     {
-        public Failed(UserText text, string detail)
-            : base(text, detail) { }
+        public Failed(TextFieldId field, UserText text, string detail)
+            : base(field, text, detail) { }
 
         public override string Outcome => nameof(Failed);
         public override SplicePlan? Plan => null;
 
         public override T Match<T>(Func<Written, T> written, Func<Refused, T> refused, Func<Failed, T> failed) => failed(this);
     }
+
+    public string Shown => Field.IsChatBox ? Text.Reveal() : Text.ToString();
 
     public UserText Committed => Plan?.Committed ?? Text;
 
@@ -85,7 +90,7 @@ internal abstract record WriteReport
 
     public sealed override string ToString()
     {
-        var line = $"{At:HH:mm:ss.fff} \"{Text.Reveal()}\" {Outcome}: {Detail}";
+        var line = $"{At:HH:mm:ss.fff} \"{Shown}\" {Outcome}: {Detail}";
         return Plan is not { } plan
             ? line
             : line
@@ -124,59 +129,69 @@ internal sealed class NativeWriter
     {
         try
         {
-            var state = ChatBoxAccess.Read(gui);
+            var state = TextFieldAccess.ReadChatBox(gui);
             ReadError = null;
             return state;
         }
         catch (Exception ex)
         {
-            ReadError = ChatBoxAccess.Describe(ex);
+            ReadError = TextFieldAccess.Describe(ex);
             return null;
         }
     }
 
-    public void Write(UserText text)
+    public void Write(TextFieldId field, UserText text)
     {
         WriteReport report;
         try
         {
-            report = Run(text);
+            report = Run(field, text);
         }
         catch (Exception ex)
         {
             log.Error(ex, "Native Write: threw");
-            report = new WriteReport.Failed(text, "threw: " + ChatBoxAccess.Describe(ex));
+            report = new WriteReport.Failed(field, text, "threw: " + TextFieldAccess.Describe(ex));
         }
 
         Publish(report);
     }
 
-    private unsafe WriteReport Run(UserText text)
+    private unsafe WriteReport Run(TextFieldId field, UserText text)
     {
-        var input = ChatBoxAccess.Find(gui);
+        var input = TextFieldAccess.Find(gui, field);
         if (input == null)
-            return new WriteReport.Failed(text, "ChatLog addon or its text input not found");
+        {
+            var detail = field.IsChatBox ? "ChatLog addon or its text input not found" : $"{field} is not the focused text field any more";
+            return new WriteReport.Failed(field, text, detail);
+        }
 
-        var box = ChatBoxAccess.ReadText(input);
+        var box = TextFieldAccess.ReadText(input);
         var handle = (nint)input; // a lambda cannot capture the pointer itself
         return ChatBoxSplice
             .Plan(box.RawText, box.CursorIndex, text, box.Limits)
             .Match(
-                overflow: overflow => new WriteReport.Refused(text, overflow, box.Limits),
-                atCursor: plan => InsertAtCursor((AtkComponentTextInput*)handle, text, plan, notifySelection: true),
-                atGameCursor: plan => InsertAtCursor((AtkComponentTextInput*)handle, text, plan, notifySelection: false),
-                appendedAtEnd: plan => SetAppended((AtkComponentTextInput*)handle, text, plan)
+                overflow: overflow => new WriteReport.Refused(field, text, overflow, box.Limits),
+                atCursor: plan => InsertAtCursor((AtkComponentTextInput*)handle, field, text, plan, notifySelection: true),
+                atGameCursor: plan => InsertAtCursor((AtkComponentTextInput*)handle, field, text, plan, notifySelection: false),
+                appendedAtEnd: plan => SetAppended((AtkComponentTextInput*)handle, field, text, plan)
             );
     }
 
-    private static unsafe WriteReport SetAppended(AtkComponentTextInput* input, UserText text, SplicePlan.Placed.AppendedAtEnd plan)
+    private static unsafe WriteReport SetAppended(AtkComponentTextInput* input, TextFieldId field, UserText text, SplicePlan.Placed.AppendedAtEnd plan)
     {
-        ChatBoxAccess.SetText(input, plan.Text);
-        ChatBoxAccess.SetCursor(input, plan.CursorIndexAfter);
-        return new WriteReport.Written(text, plan);
+        TextFieldAccess.SetText(input, plan.Text);
+        TextFieldAccess.SetCursor(input, plan.CursorIndexAfter);
+        TellWindow(input, field);
+        return new WriteReport.Written(field, text, plan);
     }
 
-    private static unsafe WriteReport InsertAtCursor(AtkComponentTextInput* input, UserText text, SplicePlan.Placed plan, bool notifySelection)
+    private static unsafe WriteReport InsertAtCursor(
+        AtkComponentTextInput* input,
+        TextFieldId field,
+        UserText text,
+        SplicePlan.Placed plan,
+        bool notifySelection
+    )
     {
         var expected = plan.CursorIndexAfter;
         // The game's splice lands at the module's before/after split, which is
@@ -184,8 +199,8 @@ internal sealed class NativeWriter
         // CursorPos once done — so the cursor goes in first, so that
         // the rebuilt split is after the text; the cursor write alone moves the
         // index and leaves the split, and the drawn cursor, where the splice began.
-        ChatBoxAccess.SetCursor(input, expected);
-        ChatBoxAccess.InsertText(input, plan.Committed.Reveal());
+        TextFieldAccess.SetCursor(input, expected);
+        TextFieldAccess.InsertText(input, plan.Committed.Reveal());
         // In a box without payloads the notice is what draws the cursor at the
         // index; in one holding an auto-translate entry the cursor is drawn
         // after the text without it. It hands the component the raw text as
@@ -194,9 +209,16 @@ internal sealed class NativeWriter
         // and the box is rebuilt from the evaluated one on the next focus-in
         // (v0.1.2:.scratch/ffxiv-ime-bridge/issues/20-drawn-cursor-after-native-write.md).
         if (notifySelection)
-            ChatBoxAccess.NotifySelection(input, expected);
-        ChatBoxAccess.SetCursor(input, expected);
-        return new WriteReport.Written(text, plan);
+            TextFieldAccess.NotifySelection(input, expected);
+        TextFieldAccess.SetCursor(input, expected);
+        TellWindow(input, field);
+        return new WriteReport.Written(field, text, plan);
+    }
+
+    private static unsafe void TellWindow(AtkComponentTextInput* input, TextFieldId field)
+    {
+        if (!field.IsChatBox)
+            TextFieldAccess.NotifyTextChanged(input);
     }
 
     private void Publish(WriteReport report)
@@ -213,7 +235,7 @@ internal sealed class NativeWriter
             {
                 chat.Print(Strings.Overflow(refused.Detail));
                 log.Warning("Native Write: refused, {Detail}", refused.Detail);
-                log.Debug("Native Write: refused text: {Text}", refused.Text.Reveal());
+                log.Debug("Native Write: refused text: {Text}", refused.Shown);
                 return Unit.Value;
             },
             failed: failed =>
@@ -223,7 +245,7 @@ internal sealed class NativeWriter
                     failed.Detail,
                     Encoding.UTF8.GetByteCount(failed.Text.Reveal())
                 );
-                log.Debug("Native Write: lost text: {Text}", failed.Text.Reveal());
+                log.Debug("Native Write: lost text: {Text}", failed.Shown);
                 return Unit.Value;
             }
         );

@@ -50,28 +50,28 @@ public sealed class SessionLifecycleTests
         chat.Clear();
 
         clock.Advance(TimeSpan.FromSeconds(3));
-        lifecycle.ObserveFocus(chatBoxFocused: true);
+        lifecycle.ObserveFocus(fieldFocused: true);
         await Settle();
         Assert.Single(source.Attempts);
 
-        lifecycle.ObserveFocus(chatBoxFocused: false);
+        lifecycle.ObserveFocus(fieldFocused: false);
         clock.Advance(TimeSpan.FromSeconds(8));
-        lifecycle.ObserveFocus(chatBoxFocused: true);
+        lifecycle.ObserveFocus(fieldFocused: true);
         await Settle();
         Assert.Equal(2, source.Attempts.Count);
         Assert.True(source.Attempts[1].Silent);
         Assert.Empty(chat);
 
-        lifecycle.ObserveFocus(chatBoxFocused: false);
+        lifecycle.ObserveFocus(fieldFocused: false);
         clock.Advance(TimeSpan.FromSeconds(5));
-        lifecycle.ObserveFocus(chatBoxFocused: true);
+        lifecycle.ObserveFocus(fieldFocused: true);
         await Settle();
         Assert.Equal(2, source.Attempts.Count);
 
         source.Reachable = true;
-        lifecycle.ObserveFocus(chatBoxFocused: false);
+        lifecycle.ObserveFocus(fieldFocused: false);
         clock.Advance(TimeSpan.FromSeconds(6));
-        lifecycle.ObserveFocus(chatBoxFocused: true);
+        lifecycle.ObserveFocus(fieldFocused: true);
         await Settle();
         Assert.Equal(3, source.Attempts.Count);
         Assert.NotNull(lifecycle.Session);
@@ -88,7 +88,7 @@ public sealed class SessionLifecycleTests
         await Settle();
 
         clock.Advance(TimeSpan.FromMinutes(1));
-        lifecycle.ObserveFocus(chatBoxFocused: true);
+        lifecycle.ObserveFocus(fieldFocused: true);
         await Settle();
         Assert.Single(source.Attempts);
     }
@@ -110,7 +110,7 @@ public sealed class SessionLifecycleTests
         Assert.Equal(["IME Bridge: lost the connection to fcitx5, forwarding degraded"], chat);
 
         clock.Advance(TimeSpan.FromSeconds(11));
-        lifecycle.ObserveFocus(chatBoxFocused: true);
+        lifecycle.ObserveFocus(fieldFocused: true);
         await Settle();
         Assert.Equal(2, source.Attempts.Count);
         Assert.True(source.Attempts[1].Silent);
@@ -165,7 +165,7 @@ public sealed class SessionLifecycleTests
         Assert.False(lifecycle.Inert);
         Assert.False(lifecycle.Reconnect());
         clock.Advance(TimeSpan.FromSeconds(30));
-        lifecycle.ObserveFocus(chatBoxFocused: true);
+        lifecycle.ObserveFocus(fieldFocused: true);
         Assert.Equal(2, source.Attempts.Count);
 
         pending.SetResult(await source.Open(forwarding: false));
