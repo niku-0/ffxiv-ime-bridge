@@ -45,7 +45,7 @@ _Avoid_: hotkey, keybind, shortcut
 **Indicator**: The single-glyph badge beside the channel name in the Chat Box that shows the input method whenever Forwarding is on, whichever Text Field has focus or none; other Text Fields have none of their own; for Mozc it shows the mode from fcitx5's tray icon (あ hiragana, A direct input, 半 and 全 for half- and full-width alphanumerics, ア and ｱ for full- and half-width katakana), and A for a keyboard layout.
 _Avoid_: status icon, mode label, overlay
 
-**Slash Bypass**: The rule that a leading `/` and the command word after it are never Forwarded into an empty Chat Box or at the start of a line of the Macro window's text, so game commands stay typeable. It applies nowhere else.
+**Slash Bypass**: The rule that a leading `/` and the command word after it are never Forwarded into an empty Chat Box or at the start of a line of the Macro window's text, so game commands stay typeable; the Input Context is told only of each such key's release. It applies nowhere else.
 _Avoid_: command mode, literal mode
 
 **Gate**: The synchronous, per-keystroke verdict, made before the game sees the key, to swallow it or pass it through.

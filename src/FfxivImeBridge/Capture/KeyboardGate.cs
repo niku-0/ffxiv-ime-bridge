@@ -142,6 +142,9 @@ internal sealed class KeyboardGate
 
         if (field is { TakesCommands: true } && Bypasses(message, session, field))
         {
+            // fcitx5 reads a modifier pressed and released with no key event between as a tap and, by default, switches
+            // input method on a left Shift tap. A release types nothing.
+            session.Tell(KeyTranslation.FromChar(message, modifiers).AsRelease());
             presses[vk.Value] = new Press.Decided(GateVerdict.Pass);
             return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Bypass, KeyClass.Printing);
         }

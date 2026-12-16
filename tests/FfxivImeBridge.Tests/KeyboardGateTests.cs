@@ -543,6 +543,36 @@ public sealed class KeyboardGateTests
         Assert.Single(Fcitx.Asked);
     }
 
+    [Theory]
+    [InlineData("Shift up after the 7")]
+    [InlineData("Shift up before the 7")]
+    [InlineData("the space typed under the Shift")]
+    public void A_slash_typed_with_shift_is_never_a_lone_shift_tap_to_fcitx5(string order)
+    {
+        Activate();
+        atCommandStart = true;
+
+        Verdict(Down(VkShift, 0x2A));
+        keyState.Modifiers = new Modifiers { Shift = true };
+        Verdict(Down(0x37, 0x08));
+        Assert.Equal(KeyboardRule.Bypass, Rule(Char('/', 0x08)));
+        atCommandStart = false;
+        if (order == "the space typed under the Shift")
+        {
+            Verdict(Down(0x20, 0x39));
+            Verdict(Char(' ', 0x39));
+        }
+        if (order != "Shift up before the 7")
+            Verdict(Up(0x37, 0x08));
+        keyState.Modifiers = default;
+        Verdict(Up(VkShift, 0x2A));
+
+        Assert.Empty(Fcitx.Asked);
+        var down = Fcitx.Sent.FindIndex(k => k.KeySym == KeySym.ShiftL && !k.IsRelease);
+        var up = Fcitx.Sent.FindIndex(k => k.KeySym == KeySym.ShiftL && k.IsRelease);
+        Assert.True(up - down > 1, $"fcitx5 heard only: {string.Join(", ", Fcitx.Sent.Select(k => $"{k.KeySym.Value:X}{(k.IsRelease ? " up" : " down")}"))}");
+    }
+
     [Fact]
     public void A_slash_mid_text_is_asked_like_any_char()
     {
