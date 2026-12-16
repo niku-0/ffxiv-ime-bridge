@@ -30,7 +30,14 @@ internal static class KeyTranslation
     }
 
     public static KeyEvent FromChar(KeyMessage.Char message, Modifiers modifiers, uint? time = null) =>
-        new(KeySym.FromCodePoint((int)message.CodePoint), KeyCodeOf(message), modifiers.For(message).ToKeyState(), IsRelease: false, time ?? Timestamp());
+        FromCodePoint(message, message.CodePoint, modifiers, time);
+
+    public static KeyEvent FromDeadChar(KeyMessage.DeadChar message, Modifiers modifiers) => FromCodePoint(message, message.CodePoint, modifiers);
+
+    private static KeyEvent FromCodePoint(KeyMessage message, uint codePoint, Modifiers modifiers, uint? time = null) =>
+        new(KeySym.FromCodePoint((int)codePoint), KeyCodeOf(message), modifiers.For(message).ToKeyState(), IsRelease: false, time ?? Timestamp());
+
+    public static KeyEvent ReleaseOf(KeyMessage.Key.Down message, Modifiers modifiers) => Translate(message, modifiers).AsRelease();
 
     public static KeyEvent? FromKey(KeyMessage.Key message, Modifiers modifiers, uint? time = null) =>
         message.Match<KeyEvent?>(

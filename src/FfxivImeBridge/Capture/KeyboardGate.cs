@@ -38,12 +38,27 @@ internal sealed class KeyboardGate
         var modifiers = keyState.Read();
         return message.Match(
             notKeyboard: _ => new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.NotKeyboard),
-            keyDown: down => DecidePress(session, toggleKey, down, modifiers, field),
+            keyDown: down => DecideDown(session, toggleKey, down, modifiers, field),
             keyUp: up => DecideRelease(up, modifiers),
             character: character => DecideChar(session, character, modifiers, field),
             surrogateHalf: _ => DecideSurrogateHalf(),
-            deadChar: _ => DecideDeadChar()
+            deadChar: dead => DecideDeadChar(session, dead, modifiers)
         );
+    }
+
+    private GateDecision.Keyboard DecideDown(
+        ForwardingSession? acting,
+        ToggleKey toggleKey,
+        KeyMessage.Key.Down message,
+        Modifiers modifiers,
+        TextFieldId? field
+    )
+    {
+        var decision = DecidePress(acting, toggleKey, message, modifiers, field);
+        var unheard = decision.Rule is KeyboardRule.Skipped or KeyboardRule.Toggle or KeyboardRule.Captured;
+        if (unheard && modifiers.Shift && field is not null && Acting(acting) is { } session)
+            BreakModifierTap(session, KeyTranslation.ReleaseOf(message, modifiers));
+        return decision;
     }
 
     private GateDecision.Keyboard DecidePress(
@@ -142,9 +157,7 @@ internal sealed class KeyboardGate
 
         if (field is { TakesCommands: true } && Bypasses(message, session, field))
         {
-            // fcitx5 reads a modifier pressed and released with no key event between as a tap and, by default, switches
-            // input method on a left Shift tap. A release types nothing.
-            session.Tell(KeyTranslation.FromChar(message, modifiers).AsRelease());
+            BreakModifierTap(session, KeyTranslation.FromChar(message, modifiers));
             presses[vk.Value] = new Press.Decided(GateVerdict.Pass);
             return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Bypass, KeyClass.Printing);
         }
@@ -165,13 +178,17 @@ internal sealed class KeyboardGate
         return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, Following(press, KeyboardRule.SurrogateHalf), KeyClass.Printing);
     }
 
-    private GateDecision.Keyboard DecideDeadChar()
+    private GateDecision.Keyboard DecideDeadChar(ForwardingSession? acting, KeyMessage.DeadChar message, Modifiers modifiers)
     {
         if (charsBelongTo is not { } vk)
             return new GateDecision.Keyboard.Unasked(GateVerdict.Pass, KeyboardRule.Inactive);
         var press = presses[vk.Value];
         if (press.IsProvisional)
+        {
+            if (Acting(acting) is { } session)
+                BreakModifierTap(session, KeyTranslation.FromDeadChar(message, modifiers));
             presses[vk.Value] = new Press.Decided(GateVerdict.Swallow);
+        }
         return new GateDecision.Keyboard.Unasked(press.Verdict, press.IsProvisional ? KeyboardRule.DeadChar : Following(press));
     }
 
@@ -193,6 +210,10 @@ internal sealed class KeyboardGate
             bypass = false;
         return true;
     }
+
+    // fcitx5 reads a modifier pressed and released with no key event between as a tap and, by default, switches
+    // input method on a left Shift tap. A release types nothing.
+    private static void BreakModifierTap(ForwardingSession session, KeyEvent key) => session.Tell(key.AsRelease());
 
     private static GateDecision.Keyboard Ask(ForwardingSession session, KeyEvent key, KeyClass keyClass) =>
         session

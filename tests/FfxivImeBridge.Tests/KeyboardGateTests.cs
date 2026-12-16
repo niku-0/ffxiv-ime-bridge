@@ -567,10 +567,57 @@ public sealed class KeyboardGateTests
         keyState.Modifiers = default;
         Verdict(Up(VkShift, 0x2A));
 
+        AssertNoLoneShiftTap();
+    }
+
+    [Theory]
+    [InlineData("Home")]
+    [InlineData("an arrow")]
+    [InlineData("a dead key")]
+    [InlineData("a Toggle Key with Shift")]
+    [InlineData("a key captured as the Toggle Key")]
+    public void A_key_fcitx5_is_not_asked_about_under_shift_is_never_a_lone_shift_tap(string key)
+    {
+        Activate();
+
+        Verdict(Down(VkShift, 0x2A));
+        keyState.Modifiers = new Modifiers { Shift = true };
+        switch (key)
+        {
+            case "Home":
+                Assert.Equal(KeyboardRule.Skipped, Rule(Down(0x24, 0x47)));
+                break;
+            case "an arrow":
+                Assert.Equal(KeyboardRule.Skipped, Rule(Down(0x25, 0x4B)));
+                break;
+            case "a dead key":
+                Verdict(Down(0xBA, 0x1B));
+                Assert.Equal(KeyboardRule.DeadChar, Rule(KeyMessage.Of(WindowMessage.DeadChar, '^', LParam(0x1B))));
+                break;
+            case "a Toggle Key with Shift":
+                toggleKey = new ToggleKey(ChordModifiers.Shift, ScSection);
+                Assert.Equal(KeyboardRule.Toggle, Rule(Down(VkOem5, ScSection)));
+                break;
+            case "a key captured as the Toggle Key":
+                gate.BeginCapture(_ => { });
+                Assert.Equal(KeyboardRule.Captured, Rule(Down(VkK, ScK)));
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(key), key, null);
+        }
+        keyState.Modifiers = default;
+        Verdict(Up(VkShift, 0x2A));
+
+        AssertNoLoneShiftTap();
+    }
+
+    private void AssertNoLoneShiftTap()
+    {
         Assert.Empty(Fcitx.Asked);
         var down = Fcitx.Sent.FindIndex(k => k.KeySym == KeySym.ShiftL && !k.IsRelease);
         var up = Fcitx.Sent.FindIndex(k => k.KeySym == KeySym.ShiftL && k.IsRelease);
         Assert.True(up - down > 1, $"fcitx5 heard only: {string.Join(", ", Fcitx.Sent.Select(k => $"{k.KeySym.Value:X}{(k.IsRelease ? " up" : " down")}"))}");
+        Assert.All(Fcitx.Sent.GetRange(down + 1, up - down - 1), k => Assert.True(k.IsRelease));
     }
 
     [Fact]
