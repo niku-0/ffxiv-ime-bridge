@@ -199,7 +199,14 @@ internal static class ChatBoxSplice
     }
 
     /// <summary>
+    /// The text length a selection notice carries, in the unit the game's typing uses: characters for a component with a <c>MaxChar</c>, bytes otherwise.
+    /// The component counts the field's remaining bytes from it.
+    /// </summary>
+    public static int NoticeLength(ReadOnlySpan<byte> raw, uint maxChar) => maxChar > 0 ? CursorIndex.CountCodePoints(raw) : raw.Length;
+
+    /// <summary>
     /// The game subtracts the neighbouring lines from the inserted lines' limit: one byte less on an inserted line that another follows when text follows the cursor, and on the last inserted line when more lines follow it.
+    /// A commit that opens with a break on an exactly full line is one byte over too: the game inserts none of it.
     /// </summary>
     private static int LineBytesOver(ReadOnlySpan<byte> spliced, int insertStart, int insertEnd, int maxBytes)
     {
@@ -210,7 +217,7 @@ internal static class ChatBoxSplice
         var over = 0;
         for (var i = first; i <= last; i++)
         {
-            var shortened = i < last ? textFollows : last < lines.Count - 1;
+            var shortened = i < last ? textFollows || lines[i].End == insertStart : last < lines.Count - 1;
             over = Math.Max(over, lines[i].End - lines[i].Start - (shortened ? maxBytes - 1 : maxBytes));
         }
         return over;

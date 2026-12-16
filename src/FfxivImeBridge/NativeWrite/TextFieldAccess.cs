@@ -286,7 +286,7 @@ internal static unsafe class TextFieldAccess
             CharactersAdded = 0,
             SelectionStart = checked((ushort)index.Value),
             SelectionEnd = checked((ushort)index.Value),
-            StringLength = checked((ushort)CursorIndex.CountCodePoints(raw->AsSpan())),
+            StringLength = checked((ushort)ChatBoxSplice.NoticeLength(raw->AsSpan(), input->ComponentTextData.MaxChar)),
             String1 = raw,
             String2 = raw,
         };

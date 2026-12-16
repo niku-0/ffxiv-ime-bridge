@@ -200,6 +200,12 @@ public sealed class CursorIndexTests
         Assert.Equal(3, CursorIndex.CountCodePoints(Utf8("aあb")));
         Assert.Equal(0, CursorIndex.CountCodePoints([]));
     }
+
+    [Theory]
+    [InlineData(0u, 15)]
+    [InlineData(20u, 5)]
+    public void The_length_told_to_a_field_is_bytes_without_a_character_limit_and_characters_with_one(uint maxChar, int expected) =>
+        Assert.Equal(expected, ChatBoxSplice.NoticeLength(Utf8("こんにちは"), maxChar));
 }
 
 public sealed class MultiLineSpliceTests
@@ -266,6 +272,26 @@ public sealed class MultiLineSpliceTests
 
         Assert.Equal(1, Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8("z"), cursorIndex: 0, commit, Macro)).BytesOver);
         Assert.Equal(new string('あ', 60) + "\rx", Text(Splice.Plan([], cursorIndex: 0, commit, Macro)));
+    }
+
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    [InlineData("\rb")]
+    public void A_commit_starting_with_a_break_on_an_exactly_full_line_is_refused(string commit)
+    {
+        var full = new string('a', 180);
+
+        Assert.Equal(1, Assert.IsType<SplicePlan.Overflow>(Splice.Plan(Utf8(full), cursorIndex: 180, commit, Macro)).BytesOver);
+    }
+
+    [Fact]
+    public void A_commit_starting_with_a_break_is_kept_on_a_line_one_byte_short_of_full()
+    {
+        var line = new string('a', 179);
+
+        Assert.Equal(line + "\r", Text(Splice.Plan(Utf8(line), cursorIndex: 179, "\r", Macro)));
     }
 
     [Fact]
