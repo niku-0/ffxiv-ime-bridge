@@ -87,13 +87,13 @@ letters, macro text and the search comment compose too, on the line the cursor
 is on. In macro text a slash at the start of a line passes through as plain text, as in
 an empty chat box.
 
-Forwarding is one switch, and two checkboxes under it in the settings choose
-which text fields it reaches besides the chat box:
+Forwarding is one switch (**Forward typing to fcitx5** in the settings), and two
+checkboxes under it choose which text fields it reaches besides the chat box:
 
-- **Game and system text fields**: searches such as the market board and Crafting
+- **Game and system**: searches such as the market board and Crafting
   Log, the Support Desk, and share codes. The game searches in its own language,
   so this starts on only with a Japanese client.
-- **Player and social text fields**: text that people write, such as Party Finder,
+- **Player and social**: text that people write, such as Party Finder,
   letters, macros, Free Company messages, and your own names and notes. It starts
   on.
 
@@ -110,8 +110,9 @@ refused rather than cut off, and chat tells you by how much.
 never sees it. It is matched by the key's position on the keyboard, not by
 the character it types, so the default names the same physical key on any
 layout. To rebind it, open the settings (the cog on the plugin's
-`/xlplugins` entry, or `/imebridge`), press **Press a key** and then the new
-chord. It needs at least one of Ctrl, Alt or Shift.
+`/xlplugins` entry, or `/imebridge`), press the button beside **Toggle Key**
+that shows the current key, and then the new chord; Escape cancels. It needs at
+least one of Ctrl, Alt or Shift.
 
 **Slash commands.** While the chat box is empty, a `/` and the command word
 after it go to the game untouched, so `/tell Name` and then Japanese work
@@ -133,8 +134,8 @@ alphanumeric modes `半` and `全`, and any other fcitx5 input method shows its
 initial. The key left of `1` pressed on its own is Mozc's Hankaku/Zenkaku: it
 flips Mozc between hiragana and direct input. Mozc's mode is read from
 fcitx5's tray icon, so on a desktop without a tray the Indicator shows `あ` for
-Mozc in every mode. The settings window can hide the Indicator, or draw it as
-the Windows client's badge instead.
+Mozc in every mode. The settings window can hide the Indicator, or set its
+**Style** to **Badge**, like the Windows client's, instead of **Plain あ**.
 
 ## Troubleshooting
 
@@ -149,9 +150,11 @@ chat box or a ticked text field also reconnects by itself, at most every ten sec
 
 **The Indicator shows `!`.** Forwarding is Degraded: fcitx5 quit, restarted or
 stopped answering, and your keys go to the game as if forwarding were off.
-Chat said which when it happened. Forwarding stays on underneath and comes
-back by itself once fcitx5 is running again and you click into the chat box or a ticked text field.
-After `lost the connection to fcitx5` it needs `/imebridge reconnect`.
+Chat said which when it happened, and the settings show **Not answering** or
+**Connection lost**. Forwarding stays on underneath and comes back by itself once
+fcitx5 is running again and you click into the chat box or a ticked text field.
+After `lost the connection to fcitx5`, that click reconnects (at most every ten
+seconds), and so do `/imebridge reconnect` and **Reconnect** in the settings.
 
 **Commands.** `/imebridge` (or `/ime`) opens the settings. `/imebridge toggle
 [on|off]`, `indicator [on|off]`, `reconnect`, `probe` and `debug` do what
