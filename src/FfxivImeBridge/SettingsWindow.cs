@@ -81,6 +81,9 @@ internal sealed class SettingsWindow : Window
             ImGui.TextDisabled(note);
         }
         ImGui.TextDisabled(Strings.ForwardingHelp);
+        DrawFieldGroup(Strings.GameFieldsLabel, Strings.GameFieldsHelp, TextFieldGroup.Game, on => Current.GameFields = on);
+        DrawFieldGroup(Strings.PlayerFieldsLabel, Strings.PlayerFieldsHelp, TextFieldGroup.Player, on => Current.PlayerFields = on);
+        ImGui.TextDisabled(Strings.UntickedFieldsHelp);
 
         using (ImRaii.Disabled(bridge.Reconnecting))
         {
@@ -88,6 +91,20 @@ internal sealed class SettingsWindow : Window
                 bridge.Reconnect();
         }
         ImGui.TextDisabled(Strings.ReconnectHelp);
+    }
+
+    private void DrawFieldGroup(string label, string help, TextFieldGroup group, Action<bool> choose)
+    {
+        var on = bridge.Composes(group);
+        if (ImGui.Checkbox(label, ref on))
+        {
+            choose(on);
+            config.Save();
+        }
+        var underLabel = ImGui.GetFrameHeight() + ImGui.GetStyle().ItemInnerSpacing.X;
+        ImGui.Indent(underLabel);
+        ImGui.TextDisabled(help);
+        ImGui.Unindent(underLabel);
     }
 
     private void DrawToggleKey(KeyboardCapture hook)

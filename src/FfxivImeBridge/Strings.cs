@@ -36,17 +36,23 @@ internal static class Strings
         "This plugin only works on Linux, where it connects to the fcitx5 input method. On Windows it stays loaded but does nothing.";
     public const string ForwardingLabel = "Forwarding";
     public const string ForwardingHelp =
-        "While on, your typing in the chat box and in the game's other text fields goes to fcitx5, so you can compose Japanese there.\nIt is one switch for all of them: turn it off to type plain letters, in a search box for instance.";
+        "While on, your typing in the chat box goes to fcitx5, so you can compose Japanese there.\nThe text fields ticked here follow it too:";
+    public const string GameFieldsLabel = "Game and system text fields";
+    public const string GameFieldsHelp =
+        "Searches such as the market board and Crafting Log, the Support Desk, and share codes.\nThe game searches in its own language, so this starts on only with a Japanese client.";
+    public const string PlayerFieldsLabel = "Player and social text fields";
+    public const string PlayerFieldsHelp = "Text that people write: Party Finder, letters, macros, Free Company messages, and your own names and notes.";
+    public const string UntickedFieldsHelp = "Fields you leave unticked take plain letters, as if Forwarding were off.";
     public const string ForwardingInert = "(can't reach fcitx5 — check it is running, then press Reconnect)";
     public const string ForwardingConnecting = "(connecting to fcitx5…)";
     public const string ForwardingConnectionLost = "(lost the connection to fcitx5 — press Reconnect)";
     public const string Reconnect = "Reconnect";
     public const string Reconnecting = "Reconnecting…";
     public const string ReconnectHelp =
-        "Connects to fcitx5 again from scratch.\nThis also happens by itself when you click into the chat box or another text field while disconnected.";
+        "Connects to fcitx5 again from scratch.\nThis also happens by itself when you click into the chat box or a ticked text field while disconnected.";
     public const string ToggleKeyHeading = "Toggle Key";
     public const string ToggleKeyHelp =
-        "Turns Forwarding on or off while the chat box or another text field is focused.\nThe key is recognised by where it sits on the keyboard, not by the character it types.";
+        "Turns Forwarding on or off while the chat box or a ticked text field is focused.\nThe key is recognised by where it sits on the keyboard, not by the character it types.";
     public const string ToggleKeyUnbound = "unbound";
     public const string ToggleKeyNeedsModifier = "The shortcut needs at least one of Ctrl, Alt or Shift.";
     public const string PressAKey = "Press a key";
@@ -67,5 +73,5 @@ internal static class Strings
     public const string StartupAlwaysOn = "always on";
 
     public const string DebugTitle = "IME Bridge debug";
-    public const string DebugForwardingLabel = "Forwarding (the Toggle Key in a Text Field flips it too)";
+    public const string DebugForwardingLabel = "Forwarding (the Toggle Key in the Chat Box or a ticked text field flips it too)";
 }

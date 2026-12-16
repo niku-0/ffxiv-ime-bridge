@@ -1,3 +1,4 @@
+using Dalamud.Game;
 using Dalamud.Plugin.Services;
 using FfxivImeBridge.Capture;
 using FfxivImeBridge.Fcitx;
@@ -13,14 +14,25 @@ internal sealed class Bridge : IGameThreadHost, IDisposable
     private readonly IToastGui toast;
     private readonly NativeWriter writer;
     private readonly ConfigStore config;
+    private readonly ClientLanguage clientLanguage;
     private readonly SessionLifecycle lifecycle;
 
-    public Bridge(IGameGui gui, IPluginLog log, IChatGui chat, IToastGui toast, ProbeRunner probe, NativeWriter writer, ConfigStore config)
+    public Bridge(
+        IGameGui gui,
+        IPluginLog log,
+        IChatGui chat,
+        IToastGui toast,
+        ProbeRunner probe,
+        NativeWriter writer,
+        ConfigStore config,
+        ClientLanguage clientLanguage
+    )
     {
         this.gui = gui;
         this.toast = toast;
         this.writer = writer;
         this.config = config;
+        this.clientLanguage = clientLanguage;
         lifecycle = new SessionLifecycle(
             new LadderSessionSource(probe, chat, log),
             config.Current,
@@ -64,6 +76,8 @@ internal sealed class Bridge : IGameThreadHost, IDisposable
     public FocusSnapshot ReadFocus() => TextFieldFocus.Read(gui);
 
     public ToggleKey ToggleKey => config.Current.ToggleKey;
+
+    public bool Composes(TextFieldGroup group) => config.Current.Composes(group, clientLanguage);
 
     public void ObserveFocus(TextFieldId? field) => lifecycle.ObserveFocus(field is not null);
 

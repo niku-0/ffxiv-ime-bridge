@@ -1,3 +1,4 @@
+using Dalamud.Game;
 using FfxivImeBridge.Capture;
 using Newtonsoft.Json;
 using Xunit;
@@ -45,6 +46,8 @@ public sealed class ConfigurationTests
             IndicatorStyle = IndicatorStyle.Badge,
             Startup = StartupBehaviour.AlwaysOn,
             Forwarding = true,
+            GameFields = true,
+            PlayerFields = false,
         };
 
         var back = Load(Save(config))!;
@@ -56,6 +59,8 @@ public sealed class ConfigurationTests
         Assert.Equal(config.IndicatorStyle, back.IndicatorStyle);
         Assert.Equal(config.Startup, back.Startup);
         Assert.Equal(config.Forwarding, back.Forwarding);
+        Assert.Equal(config.GameFields, back.GameFields);
+        Assert.Equal(config.PlayerFields, back.PlayerFields);
     }
 
     [Fact]
@@ -110,5 +115,66 @@ public sealed class ConfigurationTests
         Assert.False(Initial(StartupBehaviour.AlwaysOff, saved: true));
         Assert.True(Initial(StartupBehaviour.AlwaysOn, saved: false));
         Assert.True(Initial(StartupBehaviour.AlwaysOn, saved: true));
+    }
+
+    // FFIB-59's plan: what each field setting starts as, and that a saved choice wins.
+    [Theory]
+    [InlineData(ClientLanguage.Japanese, true)]
+    [InlineData(ClientLanguage.English, false)]
+    [InlineData(ClientLanguage.German, false)]
+    [InlineData(ClientLanguage.French, false)]
+    public void With_no_saved_choice_game_fields_start_on_only_with_a_japanese_client_and_player_fields_everywhere(ClientLanguage language, bool game)
+    {
+        var config = new Configuration();
+
+        Assert.Equal(game, config.Composes(TextFieldGroup.Game, language));
+        Assert.True(config.Composes(TextFieldGroup.Player, language));
+        Assert.True(config.Composes(TextFieldGroup.ChatBox, language));
+    }
+
+    [Theory]
+    [InlineData(ClientLanguage.Japanese, false)]
+    [InlineData(ClientLanguage.English, true)]
+    [InlineData(ClientLanguage.German, true)]
+    [InlineData(ClientLanguage.French, true)]
+    public void A_saved_choice_wins_over_the_starting_value_on_every_client(ClientLanguage language, bool saved)
+    {
+        var config = Load(Save(new Configuration { GameFields = saved, PlayerFields = false }))!;
+
+        Assert.Equal(saved, config.Composes(TextFieldGroup.Game, language));
+        Assert.False(config.Composes(TextFieldGroup.Player, language));
+        Assert.True(config.Composes(TextFieldGroup.ChatBox, language));
+    }
+
+    [Fact]
+    public void A_file_saved_by_0_1_3_keeps_its_settings_and_has_no_saved_field_choice()
+    {
+        const string SavedBy013 = """
+            {
+              "$type": "FfxivImeBridge.Configuration, FfxivImeBridge",
+              "Version": 1,
+              "ToggleKey": {
+                "$type": "FfxivImeBridge.Capture.ToggleKey, FfxivImeBridge",
+                "Modifiers": "Ctrl, Shift",
+                "ScanCode": 36
+              },
+              "FontSizeOverride": 18.5,
+              "ShowIndicator": false,
+              "IndicatorStyle": "Badge",
+              "Startup": "AlwaysOn",
+              "Forwarding": true
+            }
+            """;
+
+        var back = Configuration.Upgrade(Load(SavedBy013));
+
+        Assert.Equal(new ToggleKey(ChordModifiers.Ctrl | ChordModifiers.Shift, 0x24), back.ToggleKey);
+        Assert.Equal(18.5f, back.FontSizeOverride);
+        Assert.False(back.ShowIndicator);
+        Assert.Equal(IndicatorStyle.Badge, back.IndicatorStyle);
+        Assert.Equal(StartupBehaviour.AlwaysOn, back.Startup);
+        Assert.True(back.Forwarding);
+        Assert.Null(back.GameFields);
+        Assert.True(back.PlayerFields);
     }
 }

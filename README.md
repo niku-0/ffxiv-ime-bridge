@@ -5,7 +5,7 @@ Type Japanese in the Final Fantasy XIV chat box and its other text fields on Lin
 A Dalamud plugin. It shows what you are composing, candidate list included,
 right in the game's own chat box, and places the finished text there for you
 to send with Enter. The game's other text fields, one-line and multi-line, such as the market board
-search or a macro name, work the same way.
+search or a macro name, work the same way, and two settings choose which of them do.
 
 ![Composing ポテチを取り、たべる！ in the Party chat box, with Mozc's candidates above it](docs/images/chat-box.png)
 
@@ -63,7 +63,8 @@ disabled` instead, see [Troubleshooting](#troubleshooting).
 
 ## Use
 
-1. Click into the chat box, or into one of the game's other text fields.
+1. Click into the chat box, or into one of the game's other text fields that
+   is ticked in the settings (see **Which fields**).
 2. Press the **Toggle Key**: `Alt` + the key left of `1` by default (`Alt+§`
    on a Nordic layout, ``Alt+` `` on US). Chat says `IME Bridge: forwarding
    on` and the Indicator appears left of the channel name.
@@ -84,9 +85,20 @@ allowed, and the plugin follows it: a field with that flag off, such as a
 character name, and Keybound Brawler's input stay plain. Multi-line fields such as
 letters, macro text and the search comment compose too, on the line the cursor
 is on. In macro text a slash at the start of a line passes through as plain text, as in
-an empty chat box. Forwarding is one
-switch for all of them, so turn it off with the Toggle Key when you want plain
-letters in a search box.
+an empty chat box.
+
+Forwarding is one switch, and two checkboxes under it in the settings choose
+which text fields it reaches besides the chat box:
+
+- **Game and system text fields**: searches such as the market board and Crafting
+  Log, the Support Desk, and share codes. The game searches in its own language,
+  so this starts on only with a Japanese client.
+- **Player and social text fields**: text that people write, such as Party Finder,
+  letters, macros, Free Company messages, and your own names and notes. It starts
+  on.
+
+A field whose box is unticked takes plain letters, as if Forwarding were off, and
+the Toggle Key does nothing there.
 
 Clicking out of the field, clicking into another one or alt-tabbing away
 cancels a composition that is not committed yet. Text that would not fit the
@@ -94,7 +106,7 @@ field's limit (the chat box's is 500 bytes, about 166 Japanese characters; a
 multi-line field also has a line limit) is
 refused rather than cut off, and chat tells you by how much.
 
-**Toggle Key.** It only acts while the chat box or another text field is focused, and the game
+**Toggle Key.** It only acts while the chat box or a ticked text field is focused, and the game
 never sees it. It is matched by the key's position on the keyboard, not by
 the character it types, so the default names the same physical key on any
 layout. To rebind it, open the settings (the cog on the plugin's
@@ -133,12 +145,12 @@ example `Ladder stopped at: input-method`, which means Mozc is missing from
 fcitx5's input method group. `/imebridge debug` opens the debug window, whose
 **Transport** tab lists every step with its details. Once fixed, run
 `/imebridge reconnect` (or **Reconnect** in the settings). Clicking into the
-chat box or another text field also reconnects by itself, at most every ten seconds.
+chat box or a ticked text field also reconnects by itself, at most every ten seconds.
 
 **The Indicator shows `!`.** Forwarding is Degraded: fcitx5 quit, restarted or
 stopped answering, and your keys go to the game as if forwarding were off.
 Chat said which when it happened. Forwarding stays on underneath and comes
-back by itself once fcitx5 is running again and you click into the chat box or another text field.
+back by itself once fcitx5 is running again and you click into the chat box or a ticked text field.
 After `lost the connection to fcitx5` it needs `/imebridge reconnect`.
 
 **Commands.** `/imebridge` (or `/ime`) opens the settings. `/imebridge toggle

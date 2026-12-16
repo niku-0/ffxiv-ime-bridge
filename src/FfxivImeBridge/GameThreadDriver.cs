@@ -13,6 +13,8 @@ internal interface IGameThreadHost
 
     FocusSnapshot ReadFocus();
 
+    bool Composes(TextFieldGroup group);
+
     void ObserveFocus(TextFieldId? field);
 
     void SetForwarding(bool? value);
@@ -46,8 +48,9 @@ internal sealed class GameThreadDriver(
     {
         var focus = host.ReadFocus();
         var session = host.Session;
-        session?.ObserveFocus(focus.Field);
-        var decision = keyboardGate.Decide(session, host.ToggleKey, message, focus.Field);
+        var field = Composable(focus);
+        session?.ObserveFocus(field);
+        var decision = keyboardGate.Decide(session, host.ToggleKey, message, field);
         if (decision.Match(unasked: _ => false, asked: _ => true, mouse: _ => false))
             Settle(session);
         if (decision.Rule == KeyboardRule.Toggle)
@@ -63,7 +66,7 @@ internal sealed class GameThreadDriver(
 
     public void Tick()
     {
-        var focused = host.ReadFocus().Field;
+        var focused = Composable(host.ReadFocus());
         host.ObserveFocus(focused);
         if (host.Session is not { } live)
             return;
@@ -71,6 +74,8 @@ internal sealed class GameThreadDriver(
         live.ObserveFocus(focused);
         Drain(live);
     }
+
+    private TextFieldId? Composable(FocusSnapshot focus) => focus.Group is { } group && host.Composes(group) ? focus.Field : null;
 
     private void Settle(ForwardingSession? session)
     {

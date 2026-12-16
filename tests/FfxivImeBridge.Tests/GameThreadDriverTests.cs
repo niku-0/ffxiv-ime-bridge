@@ -50,8 +50,22 @@ public sealed class GameThreadDriverTests
         public List<string> Written { get; } = new();
         public List<TextFieldId> WrittenTo { get; } = new();
 
+        public HashSet<TextFieldGroup> Off { get; } = new();
+
         public FocusSnapshot ReadFocus() =>
-            new(Field is not null, Field?.Addon, false, true, Field?.AddonInstance ?? 0, Field?.NodePath ?? "", ImeEnabled: Field is not null);
+            new(
+                Field is not null,
+                Field?.Addon,
+                false,
+                true,
+                Field?.AddonInstance ?? 0,
+                Field?.NodePath ?? "",
+                ImeEnabled: Field is not null,
+                MaxLine: Field == Fields.MarketSearch ? 1u : 0,
+                MaxByte: Field == Fields.MacroName ? 60u : 0
+            );
+
+        public bool Composes(TextFieldGroup group) => !Off.Contains(group);
 
         public void ObserveFocus(TextFieldId? field) => ObservedFocus.Add(field);
 
@@ -302,6 +316,75 @@ public sealed class GameThreadDriverTests
         Fcitx.RaiseCommit("検索語");
         driver.Tick();
 
+        Assert.Empty(host.Written);
+    }
+
+    // FFIB-59's plan: a field whose group is off acts as no field. The group each field belongs to is FocusSnapshotTests' fact.
+    public static TheoryData<bool> EitherGroup => new(true, false);
+
+    private static (TextFieldId Off, TextFieldId On, TextFieldGroup Group) OneGroupOff(bool game) =>
+        game ? (Fields.MarketSearch, Fields.MacroName, TextFieldGroup.Game) : (Fields.MacroName, Fields.MarketSearch, TextFieldGroup.Player);
+
+    [Theory]
+    [MemberData(nameof(EitherGroup))]
+    public void In_a_field_whose_group_is_off_a_key_and_the_toggle_key_pass_and_fcitx_is_never_focused_in(bool game)
+    {
+        var (off, _, group) = OneGroupOff(game);
+        host.Session!.Forwarding = true;
+        host.Off.Add(group);
+        host.Field = off;
+        Fcitx.Handled = true;
+
+        driver.Tick();
+        var (typed, focus) = driver.OnKey(Down(VkJ, ScJ));
+        var (character, _) = driver.OnKey(Char('j', ScJ));
+        keyState.Modifiers = new Modifiers { Alt = true };
+        var (toggle, _) = driver.OnKey(SysDown(VkOem5, ScSection));
+
+        Assert.Equal([GateVerdict.Pass, GateVerdict.Pass, GateVerdict.Pass], [typed.Verdict, character.Verdict, toggle.Verdict]);
+        Assert.Empty(host.Toggles);
+        Assert.Empty(Fcitx.Asked);
+        Assert.DoesNotContain("FocusIn", Fcitx.Calls);
+        Assert.Equal([null], host.ObservedFocus);
+        Assert.Equal(off, focus.Field);
+    }
+
+    [Theory]
+    [MemberData(nameof(EitherGroup))]
+    public void With_one_group_off_the_other_group_and_the_chat_box_still_compose(bool game)
+    {
+        var (_, on, group) = OneGroupOff(game);
+        host.Session!.Forwarding = true;
+        host.Off.Add(group);
+
+        foreach (var field in new[] { on, Fields.ChatBox })
+        {
+            host.Field = field;
+            driver.Tick();
+            Fcitx.RaiseCommit("字");
+            driver.Tick();
+        }
+
+        Assert.Equal([on, Fields.ChatBox], host.WrittenTo);
+    }
+
+    [Theory]
+    [MemberData(nameof(EitherGroup))]
+    public void Turning_a_group_off_mid_composition_cancels_it_and_drops_a_late_commit(bool game)
+    {
+        var (field, _, group) = OneGroupOff(game);
+        host.Session!.Forwarding = true;
+        host.Field = field;
+        driver.Tick();
+        Fcitx.Compose("か");
+
+        host.Off.Add(group);
+        driver.Tick();
+        Fcitx.RaiseCommit("遅い");
+        driver.Tick();
+
+        Assert.Contains("Reset", Fcitx.Calls);
+        Assert.Null(host.Session.FocusedField);
         Assert.Empty(host.Written);
     }
 }

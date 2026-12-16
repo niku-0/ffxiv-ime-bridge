@@ -15,7 +15,9 @@ internal readonly record struct FocusSnapshot(
     ushort OwnerInstance = 0,
     string OwnerNodePath = "",
     bool ImeEnabled = false,
-    bool MultiLine = false
+    bool MultiLine = false,
+    uint MaxLine = 0,
+    uint MaxByte = 0
 )
 {
     /// <summary>
@@ -31,12 +33,21 @@ internal readonly record struct FocusSnapshot(
 
     public bool ChatBoxFocused => Field is { IsChatBox: true };
 
+    public TextFieldGroup? Group =>
+        Field is not { } id ? null
+        : id.IsChatBox ? TextFieldGroup.ChatBox
+        : GameFacing ? TextFieldGroup.Game
+        : TextFieldGroup.Player;
+
+    // The game states no purpose for a field; only its searches are one line with no byte limit, and these windows are not (ADR-0006, docs/adr/0006-a-fields-limits-sort-it-into-a-group.md).
+    private bool GameFacing => (MaxLine == 1 && MaxByte == 0 && !MultiLine) || OwnerAddon is "SupportDesk" or "SupportDeskEdit" or "TofuImport";
+
     public string OwnerLabel => OwnerAddon ?? (TextInputActive ? "?" : "-");
 
     private bool Counts(string addon) => addon == TextFieldId.ChatLogAddon || (ImeEnabled && addon != TextFieldId.KeyboundBrawlerAddon);
 
     public override string ToString() =>
-        $"textInputActive={TextInputActive} owner={OwnerLabel} uiHidden={UiHidden} windowActive={WindowActive} imeEnabled={ImeEnabled} multiLine={MultiLine} → field={Field?.ToString() ?? "none"}";
+        $"textInputActive={TextInputActive} owner={OwnerLabel} uiHidden={UiHidden} windowActive={WindowActive} imeEnabled={ImeEnabled} multiLine={MultiLine} maxLine={MaxLine} maxByte={MaxByte} group={Group?.ToString() ?? "-"} → field={Field?.ToString() ?? "none"}";
 }
 
 [GameEdge]
@@ -67,7 +78,9 @@ internal static unsafe class TextFieldFocus
             addon->Id,
             NodePath(node),
             data.Flags1.HasFlag(TextInputFlags1.EnableIME),
-            data.Flags2.HasFlag(TextInputFlags2.MultiLine)
+            data.Flags2.HasFlag(TextInputFlags2.MultiLine),
+            data.MaxLine,
+            data.MaxByte
         );
     }
 

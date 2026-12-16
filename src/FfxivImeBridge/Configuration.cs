@@ -1,4 +1,5 @@
 using Dalamud.Configuration;
+using Dalamud.Game;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using FfxivImeBridge.Capture;
@@ -45,6 +46,10 @@ internal sealed class Configuration : IPluginConfiguration
 
     public bool Forwarding { get; set; }
 
+    public bool? GameFields { get; set; }
+
+    public bool PlayerFields { get; set; } = true;
+
     [JsonIgnore]
     public bool InitialForwarding =>
         Startup switch
@@ -53,6 +58,15 @@ internal sealed class Configuration : IPluginConfiguration
             StartupBehaviour.AlwaysOff => false,
             StartupBehaviour.RememberLast => Forwarding,
             _ => Forwarding,
+        };
+
+    public bool Composes(TextFieldGroup group, ClientLanguage language) =>
+        group switch
+        {
+            TextFieldGroup.ChatBox => true,
+            TextFieldGroup.Game => GameFields ?? language == ClientLanguage.Japanese,
+            TextFieldGroup.Player => PlayerFields,
+            _ => PlayerFields,
         };
 
     public static Configuration Upgrade(Configuration? loaded) => loaded is { Version: >= CurrentVersion } ? loaded : new Configuration();

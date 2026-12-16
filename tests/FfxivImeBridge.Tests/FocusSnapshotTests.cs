@@ -121,4 +121,110 @@ public sealed class FocusSnapshotTests
 
         Assert.Equal(5, answers.Distinct().Count());
     }
+
+    private static TextFieldGroup? GroupOf(string window, string node, uint maxLine, uint maxByte, bool multiLine) =>
+        (In(window, ime: true, multiLine) with { OwnerNodePath = node, MaxLine = maxLine, MaxByte = maxByte }).Group;
+
+    // FFIB-59's plan: the window, node and limits of all 70 fields as read from the game's files, version 2026.11.25.
+    // Where no window name was found, the layout file's name stands in for it.
+    [Theory]
+    [InlineData("SupportDesk", "31", 0, 0, false)]
+    [InlineData("SupportDeskEdit", "10", 0, 0, false)]
+    [InlineData("SupportDeskEdit", "12", 0, 0, true)]
+    [InlineData("TofuImport", "3", 30, 0, true)]
+    [InlineData("AOZNotebookFilterSettings", "5", 1, 0, false)]
+    [InlineData("CabinetWithdraw", "8", 1, 0, false)]
+    [InlineData("Description", "12", 1, 0, false)]
+    [InlineData("DescriptionDD", "13", 1, 0, false)]
+    [InlineData("Emote", "45", 1, 0, false)]
+    [InlineData("FishGuide2", "123", 1, 0, false)]
+    [InlineData("GatheringNote", "4", 1, 0, false)]
+    [InlineData("HousingCatalogPreview", "6", 1, 0, false)]
+    [InlineData("HousingGoods", "15", 1, 0, false)]
+    [InlineData("HowToList", "3", 1, 0, false)]
+    [InlineData("ItemSearch", "5", 1, 0, false)]
+    [InlineData("Journal", "7", 1, 0, false)]
+    [InlineData("MinionNoteBook", "21", 1, 0, false)]
+    [InlineData("MiragePrismPrismBox", "15", 1, 0, false)]
+    [InlineData("MiragePrismPrismBoxFilter", "18", 1, 0, false)]
+    [InlineData("MJIHousingGoods", "16", 1, 0, false)]
+    [InlineData("MJIMinionNoteBook", "22", 1, 0, false)]
+    [InlineData("MountNoteBook", "21", 1, 0, false)]
+    [InlineData("Orchestrion", "25", 1, 0, false)]
+    [InlineData("OrchestrionPlayListSelect", "25", 1, 0, false)]
+    [InlineData("OrnamentNoteBook", "21", 1, 0, false)]
+    [InlineData("RecipeNote", "26", 1, 0, false)]
+    [InlineData("RetainerTaskSupply", "8", 1, 0, false)]
+    [InlineData("XBMMonsterNotebookFilterSetting", "5", 1, 0, false)]
+    public void Searches_the_support_desk_and_share_codes_are_game_fields(string window, string node, uint maxLine, uint maxByte, bool multiLine)
+    {
+        Assert.Equal(TextFieldGroup.Game, GroupOf(window, node, maxLine, maxByte, multiLine));
+    }
+
+    [Theory]
+    [InlineData("?134b819b", "3", 2, 192, true)]
+    [InlineData("AlarmSettings", "32", 0, 0, false)]
+    [InlineData("AOZActiveSetInputString", "6", 0, 0, false)]
+    [InlineData("BeginnerChatKick", "4", 4, 300, true)]
+    [InlineData("BlackListInputMemo", "5", 1, 96, false)]
+    [InlineData("charamake_datainputstring", "4", 4, 120, true)]
+    [InlineData("CircleBookWriteMessage", "3", 2, 96, true)]
+    [InlineData("CircleFinderHighlight", "12", 1, 36, false)]
+    [InlineData("CircleFinderHighlight", "7", 1, 36, false)]
+    [InlineData("CircleFinderSetting", "27", 2, 192, true)]
+    [InlineData("CircleNameInputString", "7", 1, 60, false)]
+    [InlineData("CircleBookQuestion", "10", 1, 96, false)]
+    [InlineData("CircleBookQuestion", "24/4", 1, 36, false)]
+    [InlineData("CircleBookQuestion", "25/4", 1, 36, false)]
+    [InlineData("CircleBookQuestion", "26/4", 1, 36, false)]
+    [InlineData("CircleBookQuestion", "27/4", 1, 36, false)]
+    [InlineData("CircleBookQuestion", "28/4", 1, 36, false)]
+    [InlineData("LogFilterInputString", "4", 0, 0, false)]
+    [InlineData("LogFilterInputString", "7", 0, 0, true)]
+    [InlineData("FreeCompanyInputMessage", "3", 2, 192, true)]
+    [InlineData("FreeCompanyInputString", "2", 1, 96, false)]
+    [InlineData("FreeCompanyInputString", "3", 2, 192, true)]
+    [InlineData("FreeCompanyProfileEdit", "4", 2, 192, true)]
+    [InlineData("HousingEditMessage", "2", 2, 192, true)]
+    [InlineData("InputMessage", "2", 1, 96, false)]
+    [InlineData("InputMessage", "3", 2, 192, true)]
+    [InlineData("InputSearchComment", "2", 4, 192, true)]
+    [InlineData("InputString", "12", 0, 0, false)]
+    [InlineData("InputString", "14", 0, 0, false)]
+    [InlineData("InputString", "17", 0, 0, false)]
+    [InlineData("InputString", "9", 0, 0, false)]
+    [InlineData("LetterEditor", "5", 10, 600, true)]
+    [InlineData("LookingForGroupCondition", "22", 2, 192, true)]
+    [InlineData("LookingForGroupSearch", "53", 0, 0, false)]
+    [InlineData("LookingForGroupSearch", "54", 0, 0, false)]
+    [InlineData("Macro", "118", 0, 60, false)]
+    [InlineData("Macro", "119", 15, 180, true)]
+    [InlineData("MJIAnimalNameInput", "7", 1, 60, false)]
+    [InlineData("NgWordEdit", "4", 1, 500, false)]
+    [InlineData("SocialDetailA", "92", 4, 192, true)]
+    [InlineData("TofuSaveDialog", "11", 1, 96, false)]
+    [InlineData("TofuSaveDialog", "8", 1, 96, false)]
+    public void Every_other_field_the_game_has_is_a_player_field(string window, string node, uint maxLine, uint maxByte, bool multiLine)
+    {
+        Assert.Equal(TextFieldGroup.Player, GroupOf(window, node, maxLine, maxByte, multiLine));
+    }
+
+    // FFIB-59's plan: a field a later patch adds sorts by its limits alone.
+    [Theory]
+    [InlineData(1, 0, false, "Game")]
+    [InlineData(1, 96, false, "Player")]
+    [InlineData(0, 0, false, "Player")]
+    [InlineData(2, 0, false, "Player")]
+    [InlineData(1, 0, true, "Player")]
+    public void An_unlisted_field_is_a_game_field_only_with_one_line_and_no_byte_limit(uint maxLine, uint maxByte, bool multiLine, string group)
+    {
+        Assert.Equal(group, GroupOf("AddedByALaterPatch", "3", maxLine, maxByte, multiLine).ToString());
+    }
+
+    [Fact]
+    public void The_chat_box_is_in_neither_group_and_a_field_that_does_not_count_has_none()
+    {
+        Assert.Equal(TextFieldGroup.ChatBox, GroupOf("ChatLog", "7", maxLine: 1, maxByte: 0, multiLine: false));
+        Assert.Null((In("ItemSearch", ime: false) with { MaxLine = 1 }).Group);
+    }
 }

@@ -43,7 +43,8 @@ public sealed class Plugin : IDalamudPlugin
         IGameGui gui,
         IFramework framework,
         IToastGui toast,
-        ITextureProvider textures
+        ITextureProvider textures,
+        IClientState clientState
     )
     {
         this.pluginInterface = pluginInterface;
@@ -53,7 +54,7 @@ public sealed class Plugin : IDalamudPlugin
         config = ConfigStore.Load(pluginInterface, log);
         probe = new ProbeRunner(log, chat);
         writer = new NativeWriter(gui, log, chat);
-        bridge = new Bridge(gui, log, chat, toast, probe, writer, config);
+        bridge = new Bridge(gui, log, chat, toast, probe, writer, config, clientState.ClientLanguage);
         driver = new GameThreadDriver(bridge, new Win32KeyStateReader(), field => TextFieldAccess.CommandPlaceOf(gui, field), () => overlay?.LastPlan);
         framework.Update += OnFrameworkUpdate;
         overlayFont = new OverlayFont(pluginInterface.UiBuilder, config, log);

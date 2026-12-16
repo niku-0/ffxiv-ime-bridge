@@ -13,13 +13,16 @@ whatever its flags read, as it always has. The Keybound Brawler window,
 name or a share code, gets every key untouched.
 
 The flag is read from the focused field each time focus is read, because the
-game changes it at run time. There is no list of windows in the plugin.
+game changes it at run time. No list of windows decides which fields count.
 
 The slash rule applies where the game reads commands: an empty Chat Box, and
 the start of a line of the Macro window's text, component node 119. Everywhere
 else a slash goes to fcitx5 like any other key.
 
-Forwarding stays one switch for every field: it is on or off for all of them.
+Forwarding stays one switch. It reaches the Chat Box and every Text Field whose
+Field Group is turned on; in a field whose group is off, every key goes to the
+game. How fields are sorted into groups, by their limits and three window names,
+is [ADR-0006](0006-a-fields-limits-sort-it-into-a-group.md).
 
 ## Considered options
 

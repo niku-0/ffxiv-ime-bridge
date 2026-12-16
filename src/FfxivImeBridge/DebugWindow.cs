@@ -124,7 +124,9 @@ internal sealed class DebugWindow : Window
 
         var focus = hook.ReadFocus();
         ImGui.PushStyleColor(ImGuiCol.Text, focus.Field is not null ? Passed : Skipped);
-        ImGui.TextUnformatted($"Focus: {focus}");
+        ImGui.PushTextWrapPos();
+        ImGui.TextUnformatted(FocusLine(focus));
+        ImGui.PopTextWrapPos();
         ImGui.PopStyleColor();
 
         ImGui.TextUnformatted(
@@ -235,6 +237,9 @@ internal sealed class DebugWindow : Window
         return sb.ToString();
     }
 
+    private string FocusLine(FocusSnapshot focus) =>
+        focus.Group is { } group ? $"Focus: {focus} ({group} fields {(bridge.Composes(group) ? "on" : "off")})" : $"Focus: {focus}";
+
     private string SessionSummary(Session.ForwardingSession? session) =>
         session is null
             ? (bridge.Inert ? "Session: inert (fcitx5 not reachable)" : "Session: connecting…")
@@ -261,7 +266,7 @@ internal sealed class DebugWindow : Window
             $"{SessionSummary(bridge.Session)} seen={capture.Seen} swallowed={capture.Swallowed} asked={capture.Asked} wait max={capture.MaxWaitMs:0.0}ms mean={capture.MeanWaitMs:0.0}ms"
         );
         sb.AppendLine(CompositionSummary(bridge.Session, focus.ChatBoxFocused));
-        sb.AppendLine($"focus: {focus}");
+        sb.AppendLine(FocusLine(focus));
         foreach (var entry in capture.Trace)
             sb.AppendLine(entry.ToString());
         return sb.ToString();
