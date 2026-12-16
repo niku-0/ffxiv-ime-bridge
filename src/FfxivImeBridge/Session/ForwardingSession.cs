@@ -129,10 +129,11 @@ internal sealed class ForwardingSession : IAsyncDisposable
 
     public bool FieldFocused => focusedField is not null;
 
-    public IndicatorGlyph? IndicatorGlyph =>
+    /// <summary>fcitx5 names the input method only on focus; a new context starts on the keyboard layout.</summary>
+    public IndicatorGlyph IndicatorGlyph =>
         Degraded ? Session.IndicatorGlyph.Degraded
         : CurrentInputMethod is { } im ? Session.IndicatorGlyph.For(im, TrayIcon)
-        : null;
+        : Session.IndicatorGlyph.KeyboardLayout;
 
     /// <summary>The game lets the Chat Box be addressed without focus; any other field's Commit is dropped unless that field is still focused.</summary>
     public bool TryTakeCommit(out FieldCommit commit)

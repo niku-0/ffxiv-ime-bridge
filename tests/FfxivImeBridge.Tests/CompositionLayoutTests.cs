@@ -490,7 +490,7 @@ public sealed class CursorLineAnchorTests
     }
 
     [Fact]
-    public void The_indicator_and_the_preedit_share_one_glyph_top_on_the_cursor_line()
+    public void The_preedit_glyph_top_lines_its_baseline_up_with_the_text_on_the_cursor_line()
     {
         var anchor = CursorAnchor.OfCursorNode(x: 100, y: 162, textNodeTop: 122, multiLine: true, Pitch);
 

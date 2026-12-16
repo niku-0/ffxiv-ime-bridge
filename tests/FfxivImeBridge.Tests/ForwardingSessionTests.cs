@@ -236,7 +236,7 @@ public sealed class ForwardingSessionTests
         session.Forwarding = true;
         Context.RaiseInputMethod(uniqueName);
         session.Tick();
-        Assert.Equal(glyph, session.IndicatorGlyph?.Text);
+        Assert.Equal(glyph, session.IndicatorGlyph.Text);
     }
 
     [Theory]
@@ -248,7 +248,7 @@ public sealed class ForwardingSessionTests
         session.Forwarding = true;
         Context.RaiseInputMethod(uniqueName);
         session.Tick();
-        Assert.Equal(hiragana, session.IndicatorGlyph?.State == IndicatorState.Hiragana);
+        Assert.Equal(hiragana, session.IndicatorGlyph.State == IndicatorState.Hiragana);
     }
 
     [Theory]
@@ -279,15 +279,15 @@ public sealed class ForwardingSessionTests
         Context.RaiseInputMethod("mozc");
         fcitx.ChangeTrayIcon("fcitx_mozc_hiragana");
         session.Tick();
-        Assert.Equal("あ", session.IndicatorGlyph?.Text);
+        Assert.Equal("あ", session.IndicatorGlyph.Text);
 
         fcitx.ChangeTrayIcon("fcitx_mozc_direct");
         session.Tick();
-        Assert.Equal("A", session.IndicatorGlyph?.Text);
+        Assert.Equal("A", session.IndicatorGlyph.Text);
 
         fcitx.ChangeTrayIcon("fcitx_mozc_hiragana");
         session.Tick();
-        Assert.Equal("あ", session.IndicatorGlyph?.Text);
+        Assert.Equal("あ", session.IndicatorGlyph.Text);
     }
 
     [Fact]
@@ -364,10 +364,27 @@ public sealed class ForwardingSessionTests
     }
 
     [Fact]
-    public void The_indicator_has_no_glyph_before_fcitx5_has_named_an_input_method()
+    public void Forwarding_on_before_any_field_had_focus_already_shows_the_keyboard_layout_glyph()
     {
         session.Forwarding = true;
-        Assert.Null(session.IndicatorGlyph);
+        session.Tick();
+        Assert.Null(session.FocusedField);
+        Assert.Equal(new IndicatorGlyph(IndicatorState.Letter, "A"), session.IndicatorGlyph);
+    }
+
+    [Fact]
+    public void The_glyph_stays_on_the_last_mode_after_every_field_loses_focus()
+    {
+        session.Forwarding = true;
+        session.ObserveFocus(Fields.MarketSearch);
+        Context.RaiseInputMethod("mozc");
+        fcitx.ChangeTrayIcon("fcitx_mozc_katakana_full");
+        session.Tick();
+
+        session.ObserveFocus(null);
+        session.Tick();
+
+        Assert.Equal(new IndicatorGlyph(IndicatorState.Letter, "ア"), session.IndicatorGlyph);
     }
 
     [Fact]

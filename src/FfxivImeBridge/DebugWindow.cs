@@ -238,7 +238,7 @@ internal sealed class DebugWindow : Window
     private string SessionSummary(Session.ForwardingSession? session) =>
         session is null
             ? (bridge.Inert ? "Session: inert (fcitx5 not reachable)" : "Session: connecting…")
-            : $"Session: forwarding={(session.Forwarding ? "on" : "off")} degraded={session.Degraded} gate={(session.GateActive ? "active" : "idle")} input method={session.CurrentInputMethod?.UniqueName ?? "-"} tray icon={session.TrayIcon ?? "-"} glyph={session.IndicatorGlyph?.Text ?? "-"}";
+            : $"Session: forwarding={(session.Forwarding ? "on" : "off")} degraded={session.Degraded} gate={(session.GateActive ? "active" : "idle")} input method={session.CurrentInputMethod?.UniqueName ?? "-"} tray icon={session.TrayIcon ?? "-"} glyph={session.IndicatorGlyph.Text}";
 
     internal static string CompositionSummary(Session.ForwardingSession? session, bool withText = true)
     {

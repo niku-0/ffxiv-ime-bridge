@@ -12,7 +12,7 @@ _Avoid_: IC, IME session, connection
 **Composition**: The span from the first forwarded keystroke to a commit or cancel, while fcitx5 owns the typed keys.
 _Avoid_: conversion, typing session
 
-**Preedit**: The uncommitted text fcitx5 asks the plugin to display during a Composition, with per-segment formatting.
+**Preedit**: The uncommitted text fcitx5 asks the plugin to display during a Composition, with per-segment formatting, drawn in the Chat Box's own green in every Text Field.
 _Avoid_: composition string, pre-edit, buffer
 
 **Candidate**: One alternative conversion fcitx5 offers for the current Preedit segment.
@@ -42,7 +42,7 @@ _Avoid_: retry, reload, restart
 **Toggle Key**: The modifier-and-key chord that flips Forwarding while a Text Field has focus, matched by scancode so it names a physical key; swallowed from the game.
 _Avoid_: hotkey, keybind, shortcut
 
-**Indicator**: The single-glyph badge beside the channel name in the Chat Box, and just left of the text in any other Text Field, that shows the input method while Forwarding is on; for Mozc it shows the mode from fcitx5's tray icon (あ hiragana, A direct input, 半 and 全 for half- and full-width alphanumerics, ア and ｱ for full- and half-width katakana), and A for a keyboard layout.
+**Indicator**: The single-glyph badge beside the channel name in the Chat Box that shows the input method whenever Forwarding is on, whichever Text Field has focus or none; other Text Fields have none of their own; for Mozc it shows the mode from fcitx5's tray icon (あ hiragana, A direct input, 半 and 全 for half- and full-width alphanumerics, ア and ｱ for full- and half-width katakana), and A for a keyboard layout.
 _Avoid_: status icon, mode label, overlay
 
 **Slash Bypass**: The rule that a leading `/` and the command word after it are never Forwarded into an empty Chat Box or at the start of a line of the Macro window's text, so game commands stay typeable. It applies nowhere else.

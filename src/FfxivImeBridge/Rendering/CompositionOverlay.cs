@@ -38,7 +38,7 @@ internal sealed class CompositionOverlay(GameThreadDriver driver, IGameGui gui, 
                 {
                     LastPlan = plan;
                     LastPreedit = new PreeditPlacement(anchor.TextTop, anchor.Y, plan.PreeditBox.Y, metrics.Ascent, chatAscent);
-                    DrawPlan(plan, imFont, fontSize, style.PreeditInk ?? Ink);
+                    DrawPlan(plan, imFont, fontSize, TextFieldAccess.PreeditInk(gui) ?? Ink);
                     return Unit.Value;
                 }
             );

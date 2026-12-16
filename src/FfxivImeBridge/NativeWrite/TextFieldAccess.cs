@@ -1,3 +1,4 @@
+using System.Numerics;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -40,20 +41,22 @@ internal static unsafe class TextFieldAccess
         return new CommandPlace(at.LineStart == at.Cursor, at.Line);
     }
 
-    public static ScreenBox? TextNodeBox(IGameGui gui, TextFieldId field)
-    {
-        var input = Find(gui, field);
-        return input == null || input->AtkTextNode == null ? null : Box(&input->AtkTextNode->AtkResNode);
-    }
-
+    /// <summary>
+    /// Null while the chat window is not on screen; the game hides its windows in cutscenes and loading screens.
+    /// The input's text node reports hidden while the Chat Box is empty, but the game keeps its position up to date.
+    /// </summary>
     public static ChannelLabel? ChannelLabel(IGameGui gui)
     {
         var addon = gui.GetAddonByName<AddonChatLog>(TextFieldId.ChatLogAddon);
-        if (addon == null || addon->CurrentChannelTextNode == null)
+        if (addon == null || !addon->IsVisible || addon->CurrentChannelTextNode == null)
+            return null;
+        var input = addon->TextInput;
+        if (input == null || input->AtkTextNode == null)
             return null;
         var text = addon->CurrentChannelTextNode;
         return new ChannelLabel(
             Box(&text->AtkResNode)!.Value,
+            input->AtkTextNode->AtkResNode.ScreenX,
             text->FontSize,
             AccumulatedScaleY(&text->AtkResNode),
             text->TextColor.RGBA,
@@ -67,6 +70,15 @@ internal static unsafe class TextFieldAccess
         return input == null ? null : Style(input);
     }
 
+    /// <summary>
+    /// The Chat Box's IME colour, for every Text Field: the game's window files give the Chat Box a green of its own and the other fields only an entry of the theme's colour table.
+    /// </summary>
+    public static Vector4? PreeditInk(IGameGui gui)
+    {
+        var input = FindChatBox(gui);
+        return input == null ? null : Style(input).PreeditInk;
+    }
+
     private static ChatBoxStyle Style(AtkComponentTextInput* input)
     {
         var text = input->AtkTextNode;
@@ -77,8 +89,7 @@ internal static unsafe class TextFieldAccess
             Scale: text == null ? 1f : AccumulatedScaleY(&text->AtkResNode),
             ImeColor: input->ComponentTextData.IMEColor.RGBA,
             HandlerImeColor: IntValue(handlerColour) is { } v ? unchecked((uint)v) : null,
-            CandidateColor: input->ComponentTextData.CandidateColor.RGBA,
-            MultiLine: input->ComponentTextData.Flags2.HasFlag(TextInputFlags2.MultiLine)
+            CandidateColor: input->ComponentTextData.CandidateColor.RGBA
         );
     }
 

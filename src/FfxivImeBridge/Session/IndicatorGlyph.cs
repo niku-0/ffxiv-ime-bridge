@@ -15,6 +15,8 @@ internal readonly record struct IndicatorGlyph(IndicatorState State, string Text
 {
     public static readonly IndicatorGlyph Degraded = new(IndicatorState.Degraded, "!");
 
+    public static readonly IndicatorGlyph KeyboardLayout = new(IndicatorState.Letter, "A");
+
     private static readonly IndicatorGlyph Hiragana = new(IndicatorState.Hiragana, "あ");
 
     private static readonly Dictionary<string, IndicatorGlyph> MozcModes = new()
@@ -30,7 +32,7 @@ internal readonly record struct IndicatorGlyph(IndicatorState State, string Text
         inputMethod.UniqueName switch
         {
             "mozc" => trayIcon is not null && MozcModes.TryGetValue(trayIcon, out var mode) ? mode : Hiragana,
-            var name when name.StartsWith("keyboard-", StringComparison.Ordinal) => new(IndicatorState.Letter, "A"),
+            var name when name.StartsWith("keyboard-", StringComparison.Ordinal) => KeyboardLayout,
             var name => new(IndicatorState.Letter, name[..1].ToUpperInvariant()),
         };
 }

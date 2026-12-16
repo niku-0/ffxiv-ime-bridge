@@ -14,11 +14,7 @@ namespace FfxivImeBridge;
 [GameEdge]
 internal sealed class Indicator(Bridge bridge, IGameGui gui, ConfigStore config, OverlayFont font, ITextureProvider textures, string assetsDirectory)
 {
-    private const float Gap = 4f;
-
     private const float LeftOfTextEdge = 2f;
-    private static readonly Vector4 Ink = new(1f, 1f, 1f, 1f);
-    private static readonly Vector4 Shadow = new(0f, 0f, 0f, 0.85f);
     private static readonly Vector4 Warning = new(1f, 0.55f, 0.4f, 1f);
     private static readonly Vector2[] Outline = [new(-1, 0), new(1, 0), new(0, -1), new(0, 1)];
 
@@ -39,34 +35,18 @@ internal sealed class Indicator(Bridge bridge, IGameGui gui, ConfigStore config,
 
     public void Draw()
     {
-        if (!Visible || gui.GameUiHidden || bridge.Session is not { Forwarding: true, FocusedField: { } field, IndicatorGlyph: { } glyph })
+        if (!Visible || gui.GameUiHidden || bridge.Session is not { Forwarding: true } session || TextFieldAccess.ChannelLabel(gui) is not { } label)
             return;
-        // The text node reports hidden while the box is empty, but its position is still valid.
-        if (TextFieldAccess.TextNodeBox(gui, field) is not { } text || TextFieldAccess.Style(gui, field) is not { } style)
-            return;
+        var glyph = session.IndicatorGlyph;
         var warning = glyph.State == IndicatorState.Degraded;
 
-        if (field.IsChatBox && TextFieldAccess.ChannelLabel(gui) is { } label)
-        {
-            using var pushed = font.PushForIndicator(label.FontSizePt, label.Scale);
-            var size = pushed.Measure(glyph.Text);
-            var left = text.X - LeftOfTextEdge * label.Scale;
-            var centreY = label.Box.Y + label.Box.Height / 2;
-            if (config.Current.IndicatorStyle == IndicatorStyle.Badge && BadgeFor(glyph) is { } badge)
-                DrawBadge(pushed, badge, left, centreY, glyph, warning ? Warning : label.Edge, label.Scale);
-            else
-                DrawOutlined(pushed, new Vector2(left, centreY - size.Y / 2), glyph.Text, warning ? Warning : label.Ink, label.Edge);
-        }
+        using var pushed = font.PushForIndicator(label.FontSizePt, label.Scale);
+        var left = label.InputTextLeft - LeftOfTextEdge * label.Scale;
+        var centreY = label.Box.Y + label.Box.Height / 2;
+        if (config.Current.IndicatorStyle == IndicatorStyle.Badge && BadgeFor(glyph) is { } badge)
+            DrawBadge(pushed, badge, left, centreY, glyph, warning ? Warning : label.Edge, label.Scale);
         else
-        {
-            using var pushed = font.PushFor(style);
-            var size = pushed.Measure(glyph.Text);
-            var y = text.Y + (text.Height - size.Y) / 2;
-            if (style.MultiLine && TextFieldAccess.CursorAnchor(gui, field) is { } anchor)
-                y = anchor.GlyphTop(pushed.AscentAt(OverlayFontSize.ChatTextPx(style.FontSizePt, style.Scale)), pushed.Ascent);
-            var at = new Vector2(text.X - size.X - Gap, y);
-            DrawOutlined(pushed, at, glyph.Text, warning ? Warning : style.PreeditInk ?? Ink, Shadow);
-        }
+            DrawOutlined(pushed, new Vector2(left, centreY - pushed.Measure(glyph.Text).Y / 2), glyph.Text, warning ? Warning : label.Ink, label.Edge);
     }
 
     private static void DrawOutlined(PushedFont pushed, Vector2 at, string glyph, Vector4 ink, Vector4 edge)

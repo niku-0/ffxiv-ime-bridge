@@ -106,7 +106,9 @@ after it go to the game untouched, so `/tell Name` and then Japanese work
 without toggling off. A `/` in the middle of text is ordinary text. The same
 holds at the start of a line of macro text; in any other field a `/` is text.
 
-**The Indicator**, shown while the chat box or another text field is focused and forwarding is on, left of the channel name in the chat box and just left of the text elsewhere:
+**The Indicator** sits left of the channel name in the chat box whenever forwarding
+is on and the chat window is on screen, whether you are typing in the chat box, in
+another text field or nowhere. Other text fields have none of their own. It shows:
 
 | Glyph | Meaning |
 | --- | --- |
@@ -166,8 +168,9 @@ one failing.
 
 This plugin was developed with AI assistance, and every behavioural claim in
 this repository was verified in-game, except the text fields other than the chat
-box, which have not been checked in the game yet. The tickets that recorded those
-checks are at the tag `v0.1.2` under `.scratch/ffxiv-ime-bridge/issues/`.
+box and the Indicator while the chat box is not focused, which have not been checked
+in the game yet. The tickets that recorded those checks are at the tag `v0.1.2` under
+`.scratch/ffxiv-ime-bridge/issues/`.
 
 Building from source: [`docs/dev-plugin.md`](docs/dev-plugin.md).
 

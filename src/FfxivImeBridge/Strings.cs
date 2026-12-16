@@ -58,7 +58,7 @@ internal static class Strings
     public const string FontSizeSlider = "px";
     public const string ShowIndicator = "Show Indicator";
     public const string ShowIndicatorHelp =
-        "Shows a small symbol for the active input method while Forwarding is on: before the channel name in the chat box, and left of the text in other text fields.";
+        "Shows a small symbol for the active input method before the channel name in the chat box.\nIt is there whenever Forwarding is on, whichever text field you are typing in, or none.";
     public const string IndicatorStyleLabel = "Plain symbol";
     public const string IndicatorStyleBadge = "Badge (like on Windows)";
     public const string StartupHeading = "When the plugin loads, Forwarding is:";
