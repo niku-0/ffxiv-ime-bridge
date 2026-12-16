@@ -42,6 +42,7 @@ internal static class Strings
     public const string Reconnect = "Reconnect";
     public const string ForwardingLabel = "Forward typing to fcitx5";
     public const string TextFieldsLabel = "Text fields";
+    public const string TextFieldsHelp = "Select which text fields get Japanese input";
     public const string ChatBoxLabel = "Chat box";
     public const string GameFieldsLabel = "Game and system";
     public const string GameFieldsHelp =

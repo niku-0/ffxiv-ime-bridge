@@ -19,6 +19,7 @@ internal sealed class SettingsWindow : Window
     private const float SliderWidthInFontHeights = 8f;
     private const float BubbleWidthInFontHeights = 23f;
     private const float StatusDotInFontHeights = 0.75f;
+    private const float GroupGapInFontHeights = 0.5f;
 
     private readonly Bridge bridge;
     private readonly KeyboardCapture? capture;
@@ -129,6 +130,7 @@ internal sealed class SettingsWindow : Window
 
         ImGui.Indent();
         RowLabel(Strings.TextFieldsLabel, column);
+        Bubble(Strings.TextFieldsHelp);
         var chatBox = true;
         using (ImRaii.Disabled())
             ImGui.Checkbox(Strings.ChatBoxLabel, ref chatBox);
@@ -136,6 +138,7 @@ internal sealed class SettingsWindow : Window
         DrawFieldGroup(Strings.GameFieldsLabel, Strings.GameFieldsHelp, TextFieldGroup.Game, on => Current.GameFields = on);
         ImGui.SetCursorPosX(column);
         DrawFieldGroup(Strings.PlayerFieldsLabel, Strings.PlayerFieldsHelp, TextFieldGroup.Player, on => Current.PlayerFields = on);
+        ImGui.Dummy(new Vector2(0, ImGui.GetFontSize() * GroupGapInFontHeights));
         DrawToggleKey(hook, column);
         DrawStartup(column);
         ImGui.Unindent();
