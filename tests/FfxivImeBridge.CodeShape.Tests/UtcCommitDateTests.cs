@@ -128,4 +128,25 @@ public sealed class UtcCommitDateTests : IDisposable
         Assert.Equal(alreadyUtc, scratch.Git(Utc, "rev-parse", "main~1^2").Succeeded());
         Assert.Equal(scratch.RemoteMain(), scratch.Git(Utc, "rev-parse", "main~3").Succeeded());
     }
+
+    [Fact]
+    public void A_merge_commit_made_with_the_hooks_folder_turned_off_is_re_dated_as_it_lands()
+    {
+        scratch.Git(Utc, "config", "hook.redate-utc.event", "post-merge").Succeeded();
+        scratch.Git(Utc, "config", "hook.redate-utc.command", Path.Combine(ProductionCode.RepositoryRoot(), "tools", "redate-utc.sh")).Succeeded();
+        scratch.Git(Utc, "checkout", "--quiet", "-b", "side").Succeeded();
+        scratch.Commit("b.txt", "Fail the build on missing enum arms", "2026-12-13T21:38:23+00:00");
+        var side = scratch.Head();
+        scratch.Git(Utc, "checkout", "--quiet", "main").Succeeded();
+        scratch.Commit("a.txt", "Remove dead code", "2026-12-13T21:35:05+00:00");
+        var main = scratch.Head();
+
+        scratch.Git(Local, "-c", "core.hooksPath=/dev/null", "merge", "--quiet", "--no-ff", "--message", "Integrate task work", "side").Succeeded();
+
+        Assert.Matches(
+            $@"^{main} {side} \| \S+ \S+ \+0000 \| \S+ \S+ \+0000 \| Integrate task work$",
+            scratch.Git(Utc, "log", "-1", "--format=%P | %ai | %ci | %s").Succeeded()
+        );
+        Assert.Equal("", scratch.Git(Utc, "status", "--porcelain").Succeeded());
+    }
 }
