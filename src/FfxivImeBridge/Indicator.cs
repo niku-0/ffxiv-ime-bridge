@@ -18,7 +18,7 @@ internal sealed class Indicator(Bridge bridge, IGameGui gui, ConfigStore config,
     private static readonly Vector4 Warning = new(1f, 0.55f, 0.4f, 1f);
     private static readonly Vector2[] Outline = [new(-1, 0), new(1, 0), new(0, -1), new(0, 1)];
 
-    private const string HiraganaBadge = "badge-hiragana.png";
+    internal const string HiraganaBadge = "badge-hiragana.png";
     private const string FrameBadge = "badge-frame.png";
     private static readonly Rect FrameInterior = new(2f, 2f, 19f, 20f);
 

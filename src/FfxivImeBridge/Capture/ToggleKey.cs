@@ -36,18 +36,8 @@ internal readonly record struct ToggleKey(ChordModifiers Modifiers, int ScanCode
         return modifiers;
     }
 
-    public string Describe(Func<int, string?> keyName)
-    {
-        if (!IsBound)
-            return Strings.ToggleKeyUnbound;
-        var parts = new List<string>(4);
-        if (Modifiers.HasFlag(ChordModifiers.Ctrl))
-            parts.Add("Ctrl");
-        if (Modifiers.HasFlag(ChordModifiers.Alt))
-            parts.Add("Alt");
-        if (Modifiers.HasFlag(ChordModifiers.Shift))
-            parts.Add("Shift");
-        parts.Add(keyName(ScanCode) is { Length: > 0 } name ? name : $"sc 0x{ScanCode:X2}");
-        return string.Join('+', parts);
-    }
+    public string DescribeKey(Func<int, string?> keyName) =>
+        !IsBound ? Strings.ToggleKeyUnbound
+        : keyName(ScanCode) is { Length: > 0 } name ? name
+        : $"sc 0x{ScanCode:X2}";
 }

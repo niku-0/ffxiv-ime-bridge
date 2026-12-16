@@ -58,12 +58,13 @@ public sealed class Plugin : IDalamudPlugin
         driver = new GameThreadDriver(bridge, new Win32KeyStateReader(), field => TextFieldAccess.CommandPlaceOf(gui, field), () => overlay?.LastPlan);
         framework.Update += OnFrameworkUpdate;
         overlayFont = new OverlayFont(pluginInterface.UiBuilder, config, log);
-        indicator = new Indicator(bridge, gui, config, overlayFont, textures, Path.Combine(pluginInterface.AssemblyLocation.DirectoryName!, "Assets"));
+        var assetsDirectory = Path.Combine(pluginInterface.AssemblyLocation.DirectoryName!, "Assets");
+        indicator = new Indicator(bridge, gui, config, overlayFont, textures, assetsDirectory);
         overlay = new CompositionOverlay(driver, gui, overlayFont);
         var wine = Util.IsWine();
         if (wine)
             capture = new KeyboardCapture(driver, interop, framework, log);
-        settingsWindow = new SettingsWindow(bridge, capture, config);
+        settingsWindow = new SettingsWindow(bridge, capture, config, textures, assetsDirectory);
         debugWindow = new DebugWindow(probe, bridge, capture, writer, overlay);
         windows.AddWindow(settingsWindow);
         windows.AddWindow(debugWindow);

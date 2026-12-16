@@ -393,17 +393,17 @@ public sealed class KeyboardGateTests
         Assert.Equal(GateVerdict.Pass, Verdict(SysDown(VkNumpad7, ScNumpad7)));
         Verdict(SysUp(VkNumpad7, ScNumpad7));
         Assert.Equal(KeyboardRule.Toggle, Rule(KeyMessage.Of(WindowMessage.SysKeyDown, VkHome, LParam(ScNumpad7, extended: true, alt: true))));
-        Assert.Equal("Alt+sc 0xE047", captured.Value.Describe(_ => null));
+        Assert.Equal("sc 0xE047", captured.Value.DescribeKey(_ => null));
     }
 
     [Fact]
-    public void The_chord_describes_itself_as_modifiers_plus_the_layouts_character_or_the_scancode()
+    public void The_key_button_names_the_key_alone_by_the_layouts_character_or_the_scancode()
     {
-        Assert.Equal("Alt+§", ToggleKey.Default.Describe(sc => sc == ScSection ? "§" : null));
-        Assert.Equal("Alt+sc 0x29", ToggleKey.Default.Describe(_ => null));
-        Assert.Equal("Alt+sc 0x29", ToggleKey.Default.Describe(_ => ""));
-        Assert.Equal("Ctrl+Alt+Shift+J", new ToggleKey(ChordModifiers.Ctrl | ChordModifiers.Alt | ChordModifiers.Shift, ScJ).Describe(_ => "J"));
-        Assert.Equal("unbound", new ToggleKey(ChordModifiers.None, ScJ).Describe(_ => "J"));
+        Assert.Equal("§", ToggleKey.Default.DescribeKey(sc => sc == ScSection ? "§" : null));
+        Assert.Equal("sc 0x29", ToggleKey.Default.DescribeKey(_ => null));
+        Assert.Equal("sc 0x29", ToggleKey.Default.DescribeKey(_ => ""));
+        Assert.Equal("J", new ToggleKey(ChordModifiers.Ctrl | ChordModifiers.Alt | ChordModifiers.Shift, ScJ).DescribeKey(_ => "J"));
+        Assert.Equal("unbound", new ToggleKey(ChordModifiers.None, ScJ).DescribeKey(_ => "J"));
     }
 
     [Fact]
